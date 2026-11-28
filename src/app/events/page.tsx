@@ -2,23 +2,26 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { FEATURED_EVENTS } from '@/lib/data';
+import { getEvents } from '@/lib/data-store';
 import { Button } from '@/components/ui/Button';
 import { Search, MapPin, Trophy, Users, ArrowRight } from 'lucide-react';
+import { EventItem } from '@/types';
 
 export function EventsDirectoryPage() {
-  const [eventsList, setEventsList] = React.useState(FEATURED_EVENTS);
+  const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
   const [selectedCategory, setSelectedCategory] = React.useState<string>('All');
   const [searchQuery, setSearchQuery] = React.useState<string>('');
 
-  React.useEffect(() => {
-    const saved = localStorage.getItem('edc_events_registry');
-    if (saved) {
-      try {
-        setEventsList(JSON.parse(saved));
-      } catch {}
-    }
+  const loadData = React.useCallback(() => {
+    setEventsList(getEvents());
   }, []);
+
+  React.useEffect(() => {
+    loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, [loadData]);
 
   const categories = ['All', 'Conclaves', 'Hackathons', 'Bootcamps', 'Pitch Days'];
 

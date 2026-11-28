@@ -2,13 +2,31 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SensitiveWatermark } from '@/components/security/SensitiveWatermark';
-import { FEATURED_EVENTS, INCUBATED_STARTUPS } from '@/lib/data';
-import { EventItem, EventStatus, Announcement } from '@/types';
+import { EventItem, Startup } from '@/types';
+import { 
+  getHeroConfig, 
+  saveHeroConfig, 
+  HeroConfig,
+  getStartups, 
+  saveStartup, 
+  deleteStartup,
+  getMentors, 
+  saveMentor, 
+  deleteMentor, 
+  MentorMember,
+  getEvents, 
+  saveEvent, 
+  deleteEvent,
+  getRoles, 
+  saveRole, 
+  deleteRole, 
+  TalentRole 
+} from '@/lib/data-store';
 import { 
   ShieldCheck, 
   Calendar, 
@@ -24,225 +42,380 @@ import {
   X, 
   Clock, 
   AlertTriangle,
-  ToggleLeft,
-  ToggleRight,
   ExternalLink,
-  QrCode,
   Mail,
   MessageSquare,
-  Sparkles
+  Sparkles,
+  Briefcase,
+  Award,
+  TrendingUp,
+  Sliders,
+  Layers,
+  Building2,
+  RefreshCw
 } from 'lucide-react';
 
 export default function AdminConsolePage() {
-  const [activeTab, setActiveTab] = React.useState<'events' | 'participants' | 'announcements' | 'startups' | 'inquiries'>('events');
+  const [activeTab, setActiveTab] = React.useState<
+    'broadcast' | 'startups' | 'governance' | 'events' | 'talent' | 'participants' | 'inquiries'
+  >('broadcast');
 
-  // Event State (with persistent overrides)
-  const [eventsList, setEventsList] = React.useState<EventItem[]>(FEATURED_EVENTS);
-  const [selectedEventId, setSelectedEventId] = React.useState<string>(FEATURED_EVENTS[0].id);
+  // =========================================================================
+  // STATE MANAGEMENT
+  // =========================================================================
 
-  // Participant Management State
-  const [registrations, setRegistrations] = React.useState<any[]>([
-    {
-      id: 'reg-01',
-      reg_code: 'HITAM-CONC-8912',
-      event_id: 'concept-fusion-2026',
-      lead: { name: 'Arun Kumar', email: 'arun@hitam.org', phone: '+91 98480 12345', college: 'HITAM', department: 'CSE' },
-      team_name: 'CogniTech Titans',
-      reg_type: 'team',
-      status: 'Confirmed',
-      attended: true,
-      timestamp: '2026-10-18T10:14:00Z'
-    },
-    {
-      id: 'reg-02',
-      reg_code: 'HITAM-CONC-8913',
-      event_id: 'concept-fusion-2026',
-      lead: { name: 'Divya Srikanth', email: 'divya.s@hitam.org', phone: '+91 98480 54321', college: 'HITAM', department: 'ECE' },
-      team_name: 'SolarGrid Pioneers',
-      reg_type: 'team',
-      status: 'Confirmed',
-      attended: false,
-      timestamp: '2026-10-19T14:22:00Z'
-    },
-    {
-      id: 'reg-03',
-      reg_code: 'HITAM-CONC-8914',
-      event_id: 'concept-fusion-2026',
-      lead: { name: 'Rahul Varma', email: 'rahul.v@cbit.ac.in', phone: '+91 98480 99887', college: 'CBIT Hyderabad', department: 'IT' },
-      team_name: 'CyberHawks',
-      reg_type: 'team',
-      status: 'Pending',
-      attended: false,
-      timestamp: '2026-10-20T09:05:00Z'
-    },
-    {
-      id: 'reg-04',
-      reg_code: 'HITAM-ESUM-1044',
-      event_id: 'hitam-e-summit-2026',
-      lead: { name: 'Sahithi Reddy', email: 'sahithi@vce.ac.in', phone: '+91 91234 56789', college: 'VNR VJIET', department: 'CSE' },
-      team_name: null,
-      reg_type: 'individual',
-      status: 'Waitlisted',
-      attended: false,
-      timestamp: '2026-10-21T18:40:00Z'
-    }
-  ]);
+  // 1. Hero & Broadcast State
+  const [heroConfig, setHeroConfigState] = React.useState<HeroConfig>(getHeroConfig());
+  const [isSavedHero, setIsSavedHero] = React.useState(false);
 
+  // 2. Startups State
+  const [startupsList, setStartupsList] = React.useState<Startup[]>([]);
+  const [editingStartup, setEditingStartup] = React.useState<Startup | null>(null);
+  const [isStartupModalOpen, setIsStartupModalOpen] = React.useState(false);
+  const [startupSearch, setStartupSearch] = React.useState('');
+
+  // 3. Mentors & Governance State
+  const [mentorsList, setMentorsList] = React.useState<MentorMember[]>([]);
+  const [editingMentor, setEditingMentor] = React.useState<MentorMember | null>(null);
+  const [isMentorModalOpen, setIsMentorModalOpen] = React.useState(false);
+  const [mentorCategoryFilter, setMentorCategoryFilter] = React.useState('All');
+
+  // 4. Events State
+  const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
+  const [editingEvent, setEditingEvent] = React.useState<EventItem | null>(null);
+  const [isEventModalOpen, setIsEventModalOpen] = React.useState(false);
+  const [selectedEventId, setSelectedEventId] = React.useState<string>('');
+
+  // 5. Talent Ledger State
+  const [rolesList, setRolesList] = React.useState<TalentRole[]>([]);
+  const [editingRole, setEditingRole] = React.useState<TalentRole | null>(null);
+  const [isRoleModalOpen, setIsRoleModalOpen] = React.useState(false);
+
+  // 6. Registrations State
+  const [registrations, setRegistrations] = React.useState<any[]>([]);
   const [searchParticipant, setSearchParticipant] = React.useState('');
   const [participantStatusFilter, setParticipantStatusFilter] = React.useState('All');
 
-  // Popup & Announcement State
-  const [announcementActive, setAnnouncementActive] = React.useState(true);
-  const [popupTitle, setPopupTitle] = React.useState('Concept Fusion 2026 Registrations Open!');
-  const [popupMessage, setPopupMessage] = React.useState('HITAM Flagship Innovation Conclave. ₹2.5L Prize Pool, Maker Labs Access & Seed Grants.');
-  const [popupCtaLabel, setPopupCtaLabel] = React.useState('Register Now');
-  const [popupCtaUrl, setPopupCtaUrl] = React.useState('/events/concept-fusion-2026');
-  const [popupRepeatPolicy, setPopupRepeatPolicy] = React.useState('once_ever');
-  const [popupIsUrgent, setPopupIsUrgent] = React.useState(false);
-  const [isSavedNotice, setIsSavedNotice] = React.useState(false);
-
-  // Startups & Moderation State
-  const [startupsList, setStartupsList] = React.useState<any[]>(INCUBATED_STARTUPS);
-  const [collabRequests, setCollabRequests] = React.useState<any[]>([]);
-
-  // Inquiries State
+  // 7. Inquiries State
   const [inquiries, setInquiries] = React.useState<any[]>([]);
 
-  // New Event Modal
-  const [isCreateEventOpen, setIsCreateEventOpen] = React.useState(false);
-  const [newEventTitle, setNewEventTitle] = React.useState('');
-  const [newEventSlug, setNewEventSlug] = React.useState('');
-  const [newEventTagline, setNewEventTagline] = React.useState('');
-  const [newEventCategory, setNewEventCategory] = React.useState('Hackathon');
-  const [newEventVenue, setNewEventVenue] = React.useState('HITAM Green Campus Arena');
-  const [newEventCapacity, setNewEventCapacity] = React.useState(300);
-  const [newEventPrize, setNewEventPrize] = React.useState(100000);
-
-  // Load and synchronize all persistent registries on mount
-  React.useEffect(() => {
-    // 1. Events persistent state
-    const savedEvents = localStorage.getItem('edc_events_registry');
-    if (savedEvents) {
-      try {
-        setEventsList(JSON.parse(savedEvents));
-      } catch {}
+  // =========================================================================
+  // SYNCHRONIZATION ON MOUNT
+  // =========================================================================
+  const reloadAllData = React.useCallback(() => {
+    setHeroConfigState(getHeroConfig());
+    setStartupsList(getStartups());
+    setMentorsList(getMentors());
+    const evts = getEvents();
+    setEventsList(evts);
+    if (evts.length > 0 && !selectedEventId) {
+      setSelectedEventId(evts[0].id);
     }
+    setRolesList(getRoles());
 
-    // 2. Registrations persistent state
-    const savedAllRegs = localStorage.getItem('edc_all_registrations');
-    if (savedAllRegs) {
+    // Registrations
+    const savedRegs = localStorage.getItem('edc_all_registrations');
+    if (savedRegs) {
       try {
-        setRegistrations(JSON.parse(savedAllRegs));
+        setRegistrations(JSON.parse(savedRegs));
       } catch {}
     } else {
-      // Merge user local registrations if present
-      const localRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
-      if (localRegs.length > 0) {
-        const mapped = localRegs.map((r: any, idx: number) => ({
-          id: `local-${idx}`,
-          reg_code: r.reg_code,
-          event_id: r.event_id,
-          lead: r.lead,
-          team_name: r.team_name,
-          reg_type: r.reg_type,
+      const defaultRegs = [
+        {
+          id: 'reg-01',
+          reg_code: 'HITAM-CONC-8912',
+          event_id: 'concept-fusion-2026',
+          lead: { name: 'Arun Kumar', email: 'arun@hitam.org', phone: '+91 98480 12345', college: 'HITAM', department: 'CSE' },
+          team_name: 'CogniTech Titans',
+          reg_type: 'team',
+          status: 'Confirmed',
+          attended: true,
+          timestamp: '2026-10-18T10:14:00Z'
+        },
+        {
+          id: 'reg-02',
+          reg_code: 'HITAM-CONC-8913',
+          event_id: 'concept-fusion-2026',
+          lead: { name: 'Divya Srikanth', email: 'divya.s@hitam.org', phone: '+91 98480 54321', college: 'HITAM', department: 'ECE' },
+          team_name: 'SolarGrid Pioneers',
+          reg_type: 'team',
           status: 'Confirmed',
           attended: false,
-          timestamp: r.timestamp
-        }));
-        setRegistrations(prev => [...mapped, ...prev]);
-      }
+          timestamp: '2026-10-19T14:22:00Z'
+        },
+        {
+          id: 'reg-03',
+          reg_code: 'HITAM-CONC-8914',
+          event_id: 'concept-fusion-2026',
+          lead: { name: 'Rahul Varma', email: 'rahul.v@cbit.ac.in', phone: '+91 98480 99887', college: 'CBIT Hyderabad', department: 'IT' },
+          team_name: 'CyberHawks',
+          reg_type: 'team',
+          status: 'Pending',
+          attended: false,
+          timestamp: '2026-10-20T09:05:00Z'
+        },
+        {
+          id: 'reg-04',
+          reg_code: 'HITAM-ESUM-1044',
+          event_id: 'hitam-e-summit-2026',
+          lead: { name: 'Sahithi Reddy', email: 'sahithi@vce.ac.in', phone: '+91 91234 56789', college: 'VNR VJIET', department: 'CSE' },
+          team_name: null,
+          reg_type: 'individual',
+          status: 'Waitlisted',
+          attended: false,
+          timestamp: '2026-10-21T18:40:00Z'
+        }
+      ];
+      setRegistrations(defaultRegs);
+      localStorage.setItem('edc_all_registrations', JSON.stringify(defaultRegs));
     }
 
-    // 3. Custom announcement state
-    const customAnn = localStorage.getItem('edc_custom_announcement');
-    if (customAnn) {
-      try {
-        const parsed = JSON.parse(customAnn);
-        setPopupTitle(parsed.title || popupTitle);
-        setPopupMessage(parsed.message || popupMessage);
-        setPopupCtaLabel(parsed.cta_label || popupCtaLabel);
-        setPopupCtaUrl(parsed.cta_url || popupCtaUrl);
-        setPopupRepeatPolicy(parsed.repeat_policy || 'once_ever');
-        setAnnouncementActive(parsed.is_active ?? true);
-        setPopupIsUrgent(parsed.is_urgent ?? false);
-      } catch {}
-    }
-
-    // 4. Startups pipeline state (merge user submitted blueprints)
-    const userBlueprints = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
-    if (userBlueprints.length > 0) {
-      setStartupsList(prev => [...userBlueprints, ...prev]);
-    }
-
-    // 5. Contact Inquiries state
+    // Inquiries
     const savedInquiries = JSON.parse(localStorage.getItem('edc_inquiries') || '[]');
     setInquiries(savedInquiries);
+  }, [selectedEventId]);
 
-    // 6. Collab / Co-Founder match requests
-    const savedCollabs = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');
-    setCollabRequests(savedCollabs);
-  }, []);
+  React.useEffect(() => {
+    reloadAllData();
+    const handleUpdate = () => reloadAllData();
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, [reloadAllData]);
 
-  // Filtered Participants
-  const filteredParticipants = registrations.filter((reg) => {
-    const matchesEvent = reg.event_id === selectedEventId;
-    const matchesStatus = participantStatusFilter === 'All' || reg.status === participantStatusFilter;
-    const matchesSearch = reg.lead.name.toLowerCase().includes(searchParticipant.toLowerCase()) ||
-                          reg.lead.email.toLowerCase().includes(searchParticipant.toLowerCase()) ||
-                          reg.reg_code.toLowerCase().includes(searchParticipant.toLowerCase()) ||
-                          (reg.team_name && reg.team_name.toLowerCase().includes(searchParticipant.toLowerCase()));
-    return matchesEvent && matchesStatus && matchesSearch;
-  });
-
-  // Toggle Event Registration Status (Open / Closed) with persistent memory
-  const handleToggleRegistration = (id: string) => {
-    const updated = eventsList.map(e => e.id === id ? { ...e, registration_open: !e.registration_open } : e);
-    setEventsList(updated);
-    localStorage.setItem('edc_events_registry', JSON.stringify(updated));
+  // =========================================================================
+  // ACTIONS: HERO & BROADCAST
+  // =========================================================================
+  const handleSaveHeroBroadcast = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveHeroConfig(heroConfig);
+    setIsSavedHero(true);
+    setTimeout(() => setIsSavedHero(false), 3000);
   };
 
-  // Toggle Participant Attendance with persistence
+  const handleUpdateStat = (idx: number, field: 'label' | 'value' | 'subtext', val: string) => {
+    const updatedStats = [...heroConfig.stats];
+    updatedStats[idx] = { ...updatedStats[idx], [field]: val };
+    setHeroConfigState({ ...heroConfig, stats: updatedStats });
+  };
+
+  // =========================================================================
+  // ACTIONS: STARTUPS
+  // =========================================================================
+  const handleOpenStartupModal = (st?: Startup) => {
+    if (st) {
+      setEditingStartup(st);
+    } else {
+      setEditingStartup({
+        id: `st-${Date.now()}`,
+        user_id: 'master-admin',
+        name: '',
+        tagline: '',
+        description: '',
+        sector: 'AgriTech',
+        stage: 'MVP_Built',
+        founded_year: 2026,
+        founder_names: ['Student Founder (HITAM 26)'],
+        co_founders_count: 1,
+        traction_metric: 'Campus Prototype Tested',
+        funding_raised_inr: 0,
+        is_incubated: true,
+        incubation_cohort: 'Catalyst Cohort V',
+        lab_allocated: 'Green Campus Makerspace Bay 3',
+        skills_needed: ['Firmware', 'Next.js', 'CAD'],
+        status: 'Published',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    setIsStartupModalOpen(true);
+  };
+
+  const handleSaveStartupModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingStartup || !editingStartup.name) return;
+    saveStartup(editingStartup);
+    setIsStartupModalOpen(false);
+    setEditingStartup(null);
+  };
+
+  const handleDeleteStartup = (id: string, name: string) => {
+    if (confirm(`Are you sure you want to delete startup "${name}"? This will immediately remove it from the public directory.`)) {
+      deleteStartup(id);
+    }
+  };
+
+  // =========================================================================
+  // ACTIONS: MENTORS & GOVERNANCE
+  // =========================================================================
+  const handleOpenMentorModal = (mentor?: MentorMember) => {
+    if (mentor) {
+      setEditingMentor(mentor);
+    } else {
+      setEditingMentor({
+        id: `mentor-${Date.now()}`,
+        name: '',
+        role: '',
+        category: 'Faculty Advisory',
+        department: 'HITAM Hyderabad',
+        affiliation: 'Faculty Advisory Board',
+        responsibility: '',
+        email: '',
+      });
+    }
+    setIsMentorModalOpen(true);
+  };
+
+  const handleSaveMentorModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMentor || !editingMentor.name || !editingMentor.role) return;
+    saveMentor(editingMentor);
+    setIsMentorModalOpen(false);
+    setEditingMentor(null);
+  };
+
+  const handleDeleteMentor = (id: string, name: string) => {
+    if (confirm(`Are you sure you want to remove "${name}" from governance & leadership?`)) {
+      deleteMentor(id);
+    }
+  };
+
+  // =========================================================================
+  // ACTIONS: EVENTS & CONCLAVES
+  // =========================================================================
+  const handleOpenEventModal = (evt?: EventItem) => {
+    if (evt) {
+      setEditingEvent(evt);
+    } else {
+      const slug = `event-${Date.now()}`;
+      setEditingEvent({
+        id: slug,
+        title: '',
+        slug,
+        tagline: '',
+        category: 'Hackathon',
+        description: '',
+        about: '',
+        banner_url: '/images/events/ConceptFusion-headerbanner.png',
+        poster_url: '/images/events/ConceptFusion-Poster.jpeg',
+        start_time: '2026-12-01T09:00:00+05:30',
+        end_time: '2026-12-02T18:00:00+05:30',
+        venue: 'HITAM Green Campus Arena',
+        location: 'Medchal, Hyderabad',
+        max_registrations: 100,
+        current_registrations: 0,
+        prize_pool_inr: 100000,
+        is_team_event: true,
+        min_team_size: 1,
+        max_team_size: 4,
+        registration_fee_inr: 0,
+        status: 'Published',
+        registration_open: true,
+        registration_deadline: '2026-11-30T23:59:00+05:30',
+        waitlist_enabled: true,
+        require_approval: false,
+        is_featured: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    setIsEventModalOpen(true);
+  };
+
+  const handleSaveEventModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingEvent || !editingEvent.title || !editingEvent.slug) return;
+    saveEvent(editingEvent);
+    setIsEventModalOpen(false);
+    setEditingEvent(null);
+  };
+
+  const handleDeleteEvent = (id: string, title: string) => {
+    if (confirm(`Are you sure you want to delete event "${title}"?`)) {
+      deleteEvent(id);
+    }
+  };
+
+  const handleToggleRegistration = (id: string) => {
+    const target = eventsList.find(e => e.id === id);
+    if (target) {
+      saveEvent({ ...target, registration_open: !target.registration_open });
+    }
+  };
+
+  // =========================================================================
+  // ACTIONS: TALENT LEDGER / OPEN ROLES
+  // =========================================================================
+  const handleOpenRoleModal = (role?: TalentRole) => {
+    if (role) {
+      setEditingRole(role);
+    } else {
+      setEditingRole({
+        id: `role-${Date.now()}`,
+        title: '',
+        startup: startupsList[0]?.name || 'HITAM Venture',
+        founderLead: 'Student Founder, 2026',
+        stack: ['Next.js', 'C++', 'CAD'],
+        commitment: 'Part-Time / Campus Bay',
+        compensation: 'Equity Vesting (3–5%)',
+      });
+    }
+    setIsRoleModalOpen(true);
+  };
+
+  const handleSaveRoleModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRole || !editingRole.title || !editingRole.startup) return;
+    saveRole(editingRole);
+    setIsRoleModalOpen(false);
+    setEditingRole(null);
+  };
+
+  const handleDeleteRole = (id: string, title: string) => {
+    if (confirm(`Are you sure you want to delete role posting "${title}"?`)) {
+      deleteRole(id);
+    }
+  };
+
+  // =========================================================================
+  // ACTIONS: PARTICIPANTS & CSV
+  // =========================================================================
   const handleToggleAttendance = (id: string) => {
     const updated = registrations.map(r => r.id === id ? { ...r, attended: !r.attended } : r);
     setRegistrations(updated);
     localStorage.setItem('edc_all_registrations', JSON.stringify(updated));
   };
 
-  // Status Change for Participant with persistence
   const handleUpdateParticipantStatus = (id: string, newStatus: string) => {
     const updated = registrations.map(r => r.id === id ? { ...r, status: newStatus } : r);
     setRegistrations(updated);
     localStorage.setItem('edc_all_registrations', JSON.stringify(updated));
   };
 
-  // CSV Cell Sanitization preventing CSV Injection (OWASP Formula Injection defense)
   const sanitizeCsvCell = (val: any): string => {
     if (val === null || val === undefined) return '""';
     let str = String(val).replace(/"/g, '""');
-    // If the cell begins with formula characters, prefix with single quote
     if (/^[=\+\-@\t\r]/.test(str)) {
       str = `'${str}`;
     }
     return `"${str}"`;
   };
 
-  // CSV Export Function
   const handleExportCSV = () => {
     const selectedEvent = eventsList.find(e => e.id === selectedEventId);
     const headers = ['Registration Code', 'Full Name', 'Email', 'Phone', 'College', 'Department', 'Team Name', 'Type', 'Status', 'Attended', 'Registered At'];
     
     const rows = filteredParticipants.map(r => [
       sanitizeCsvCell(r.reg_code),
-      sanitizeCsvCell(r.lead.name),
-      sanitizeCsvCell(r.lead.email),
-      sanitizeCsvCell(r.lead.phone),
-      sanitizeCsvCell(r.lead.college),
-      sanitizeCsvCell(r.lead.department),
+      sanitizeCsvCell(r.lead?.name || 'N/A'),
+      sanitizeCsvCell(r.lead?.email || 'N/A'),
+      sanitizeCsvCell(r.lead?.phone || 'N/A'),
+      sanitizeCsvCell(r.lead?.college || 'N/A'),
+      sanitizeCsvCell(r.lead?.department || 'N/A'),
       sanitizeCsvCell(r.team_name || 'N/A'),
-      sanitizeCsvCell(r.reg_type),
-      sanitizeCsvCell(r.status),
+      sanitizeCsvCell(r.reg_type || 'individual'),
+      sanitizeCsvCell(r.status || 'Confirmed'),
       sanitizeCsvCell(r.attended ? 'Yes' : 'No'),
-      sanitizeCsvCell(new Date(r.timestamp).toISOString())
+      sanitizeCsvCell(new Date(r.timestamp || Date.now()).toISOString())
     ]);
 
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
@@ -255,132 +428,58 @@ export default function AdminConsolePage() {
     document.body.removeChild(link);
   };
 
-  // Save Announcement Settings with persistence across public site
-  const handleSaveAnnouncement = (e: React.FormEvent) => {
-    e.preventDefault();
-    const noticeConfig = {
-      id: 'ann-broadcast-' + Date.now(),
-      title: popupTitle,
-      message: popupMessage,
-      cta_label: popupCtaLabel,
-      cta_url: popupCtaUrl,
-      repeat_policy: popupRepeatPolicy,
-      is_active: announcementActive,
-      is_urgent: popupIsUrgent,
-      version: Date.now(),
-      updated_at: new Date().toISOString()
-    };
-    localStorage.setItem('edc_custom_announcement', JSON.stringify(noticeConfig));
-    try {
-      window.dispatchEvent(new CustomEvent('edc_announcement_updated'));
-    } catch {}
-    setIsSavedNotice(true);
-    setTimeout(() => setIsSavedNotice(false), 3000);
-  };
-
-  // Allocate Bay Space for Startup
-  const handleAllocateBay = (startupId: string) => {
-    const bayNumber = prompt('Enter Makerspace Bay Number to Allocate (e.g. Bay 4 IoT Telemetry Lab):', 'Makerspace Bay 3');
-    if (!bayNumber) return;
-
-    const updated = startupsList.map(s => s.id === startupId ? { ...s, lab_allocated: bayNumber, status: 'Incubated' } : s);
-    setStartupsList(updated);
-    localStorage.setItem('edc_my_startups', JSON.stringify(updated));
-    alert(`Makerspace bay "${bayNumber}" successfully allocated to venture.`);
-  };
-
-  // Assign Mentor for Startup
-  const handleAssignMentor = (startupId: string) => {
-    const mentorName = prompt('Enter Faculty / Industry Mentor Name:', 'Dr. Sheela Singh (Dean Incubation)');
-    if (!mentorName) return;
-
-    const updated = startupsList.map(s => s.id === startupId ? { ...s, assigned_mentor: mentorName } : s);
-    setStartupsList(updated);
-    localStorage.setItem('edc_my_startups', JSON.stringify(updated));
-    alert(`Mentor "${mentorName}" assigned to venture.`);
-  };
-
-  // Mark Inquiry as Responded
-  const handleToggleInquiryStatus = (inquiryId: string) => {
-    const updated = inquiries.map(inq => inq.id === inquiryId ? { ...inq, status: inq.status === 'Responded' ? 'New' : 'Responded' } : inq);
-    setInquiries(updated);
-    localStorage.setItem('edc_inquiries', JSON.stringify(updated));
-  };
-
-  // Create Event Handler
-  const handleCreateEvent = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newEventTitle || !newEventSlug) return;
-
-    const newEvent: EventItem = {
-      id: newEventSlug,
-      title: newEventTitle,
-      slug: newEventSlug,
-      tagline: newEventTagline,
-      category: newEventCategory as any,
-      description: 'Event created via EDC Administration Studio.',
-      start_time: '2026-12-01T09:00:00+05:30',
-      end_time: '2026-12-02T18:00:00+05:30',
-      venue: newEventVenue,
-      max_registrations: Number(newEventCapacity),
-      current_registrations: 0,
-      prize_pool_inr: Number(newEventPrize),
-      is_team_event: true,
-      min_team_size: 1,
-      max_team_size: 4,
-      registration_fee_inr: 0,
-      status: 'Published',
-      registration_open: true,
-      registration_deadline: '2026-11-28T23:59:00+05:30',
-      waitlist_enabled: true,
-      require_approval: false,
-      is_featured: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    const updated = [newEvent, ...eventsList];
-    setEventsList(updated);
-    localStorage.setItem('edc_events_registry', JSON.stringify(updated));
-    setIsCreateEventOpen(false);
-    setNewEventTitle('');
-    setNewEventSlug('');
-    setNewEventTagline('');
-  };
+  // Filtered Participants
+  const filteredParticipants = registrations.filter((reg) => {
+    const matchesEvent = !selectedEventId || reg.event_id === selectedEventId;
+    const matchesStatus = participantStatusFilter === 'All' || reg.status === participantStatusFilter;
+    const q = searchParticipant.toLowerCase();
+    const matchesSearch = !q || 
+      (reg.lead?.name && reg.lead.name.toLowerCase().includes(q)) ||
+      (reg.lead?.email && reg.lead.email.toLowerCase().includes(q)) ||
+      (reg.reg_code && reg.reg_code.toLowerCase().includes(q)) ||
+      (reg.team_name && reg.team_name.toLowerCase().includes(q));
+    return matchesEvent && matchesStatus && matchesSearch;
+  });
 
   return (
-    <div className="bg-slate-50 text-slate-800 min-h-screen pb-24">
+    <div className="bg-white text-slate-800 min-h-screen pb-24">
       
-      {/* Admin Top Header */}
-      <section className="py-6 border-b border-[#376996]/50 bg-[#1D3461] text-white">
+      {/* =========================================================================
+          ADMIN TOP HEADER (DARK #1D3461 CANVAS)
+      ========================================================================= */}
+      <section className="py-6 border-b border-[#376996]/60 bg-[#1D3461] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-400">
+              <div className="p-2.5 rounded-md bg-[#174581] border border-[#376996] text-[#F59E0B]">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight font-heading">EDC HITAM Command Center</h1>
-                  <Badge variant="amber" className="text-[10px]">Super Admin</Badge>
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight font-heading">
+                    EDC HITAM Command & Governance Center
+                  </h1>
+                  <Badge variant="amber" className="text-[10px] font-mono">Master Admin</Badge>
                 </div>
-                <p className="text-xs text-slate-200 mt-0.5">
-                  Authenticated Role: Super Administrator (edc.hitam.website@hitam.org)
+                <p className="text-xs text-slate-300 mt-0.5 font-mono">
+                  Super Administrator: edc.hitam.website@hitam.org · Total Site Authority Active
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Link href="/">
+            <div className="flex items-center gap-2.5">
+              <Link href="/" target="_blank">
                 <Button 
-                  variant="outline" 
+                  variant="outline-dark" 
                   size="sm" 
-                  className="text-xs border-[#376996] text-white bg-[#174581] hover:bg-[#1D3461]"
+                  className="text-xs gap-1.5"
                 >
-                  View Website
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  View Public Website
                 </Button>
               </Link>
+
               <Button 
                 variant="outline" 
                 size="sm" 
@@ -390,7 +489,7 @@ export default function AdminConsolePage() {
                   localStorage.removeItem('edc_current_user');
                   window.location.href = '/auth/login';
                 }}
-                className="text-xs border-red-900/50 bg-red-950/30 text-red-300 hover:bg-red-900/40"
+                className="text-xs border-red-900/60 bg-red-950/40 text-red-300 hover:bg-red-900/60"
               >
                 Sign Out
               </Button>
@@ -400,86 +499,557 @@ export default function AdminConsolePage() {
         </div>
       </section>
 
-      {/* Admin Section Tabs */}
-      <section className="border-b border-slate-200 bg-white sticky top-16 z-10 shadow-subtle">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-6 overflow-x-auto">
+      {/* =========================================================================
+          ADMIN NAVIGATION TABS (STICKY EDITORIAL BAR)
+      ========================================================================= */}
+      <section className="border-b border-[#E2E8F0] bg-[#F8FAFC] sticky top-16 z-20 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-2 sm:gap-6 overflow-x-auto py-1">
+          
+          <button
+            onClick={() => setActiveTab('broadcast')}
+            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+              activeTab === 'broadcast'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <BellRing className="h-4 w-4" />
+            1. Hero & Ticker Broadcast
+          </button>
+
+          <button
+            onClick={() => setActiveTab('startups')}
+            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+              activeTab === 'startups'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <Rocket className="h-4 w-4" />
+            2. Startups ({startupsList.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab('governance')}
+            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+              activeTab === 'governance'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            3. Mentors & Governance ({mentorsList.length})
+          </button>
+
           <button
             onClick={() => setActiveTab('events')}
-            className={`py-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
               activeTab === 'events'
                 ? 'border-[#174581] text-[#174581]'
                 : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
             <Calendar className="h-4 w-4" />
-            Event Studio & Controls ({eventsList.length})
+            4. Events & Conclaves ({eventsList.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab('talent')}
+            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+              activeTab === 'talent'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <Briefcase className="h-4 w-4" />
+            5. Talent Ledger ({rolesList.length})
           </button>
 
           <button
             onClick={() => setActiveTab('participants')}
-            className={`py-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
               activeTab === 'participants'
-                ? 'border-navy-900 text-navy-900'
-                : 'border-transparent text-slate-500 hover:text-navy-900'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
-            <Users className="h-4 w-4" />
-            Participant Management & CSV ({registrations.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('announcements')}
-            className={`py-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'announcements'
-                ? 'border-navy-900 text-navy-900'
-                : 'border-transparent text-slate-500 hover:text-navy-900'
-            }`}
-          >
-            <BellRing className="h-4 w-4" />
-            Announcement & Popup Engine
-          </button>
-
-          <button
-            onClick={() => setActiveTab('startups')}
-            className={`py-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'startups'
-                ? 'border-navy-900 text-navy-900'
-                : 'border-transparent text-slate-500 hover:text-navy-900'
-            }`}
-          >
-            <Rocket className="h-4 w-4" />
-            Incubation Pipeline Moderation ({startupsList.length})
+            <Download className="h-4 w-4" />
+            6. Attendees & CSV ({registrations.length})
           </button>
 
           <button
             onClick={() => setActiveTab('inquiries')}
-            className={`py-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
               activeTab === 'inquiries'
-                ? 'border-navy-900 text-navy-900'
-                : 'border-transparent text-slate-500 hover:text-navy-900'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
             <MessageSquare className="h-4 w-4" />
-            Secretariat & Inquiries ({inquiries.length})
+            7. Inquiries ({inquiries.length})
           </button>
+
         </div>
       </section>
 
-      {/* Main Workspace */}
-      <section className="py-10">
+      {/* =========================================================================
+          MAIN WORKSPACE CONTAINER
+      ========================================================================= */}
+      <section className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
+
           {/* =====================================================================
-              TAB 1: EVENT STUDIO & INDEPENDENT REGISTRATION CONTROLS
+              TAB 1: HERO, TICKER & METRICS BROADCAST
+          ===================================================================== */}
+          {activeTab === 'broadcast' && (
+            <div className="space-y-6 max-w-4xl">
+              <div>
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                  Global Site Configuration
+                </span>
+                <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                  Hero Headline, Live Announcement Ticker & Monospace Metrics
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Direct master control over the homepage display banner, hero headline, the 5 official metrics, and top announcement ticker.
+                </p>
+              </div>
+
+              {isSavedHero && (
+                <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-300 text-xs text-emerald-800 flex items-center gap-2 font-mono">
+                  <Check className="h-4 w-4 text-emerald-600" />
+                  <span>Hero headline, announcement ticker, and metrics broadcasted live to the entire website!</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSaveHeroBroadcast} className="space-y-6">
+                
+                {/* 1. Live Innovation Ticker */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#1D3461] font-heading">
+                        1. EDC Live Ticker (Top Announcement Banner)
+                      </h3>
+                      <p className="text-xs text-slate-500">Appears at the very top of all pages across the website</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setHeroConfigState({ ...heroConfig, tickerActive: !heroConfig.tickerActive })}
+                        className={`px-3 py-1 rounded text-xs font-mono font-bold transition-colors ${
+                          heroConfig.tickerActive ? 'bg-[#174581] text-white' : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {heroConfig.tickerActive ? 'ACTIVE' : 'HIDDEN'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHeroConfigState({ ...heroConfig, tickerUrgent: !heroConfig.tickerUrgent })}
+                        className={`px-3 py-1 rounded text-xs font-mono font-bold transition-colors ${
+                          heroConfig.tickerUrgent ? 'bg-rose-700 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200'
+                        }`}
+                      >
+                        {heroConfig.tickerUrgent ? 'URGENT MODE (RED)' : 'NORMAL'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      Ticker Announcement Text
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={heroConfig.tickerText}
+                      onChange={(e) => setHeroConfigState({ ...heroConfig, tickerText: e.target.value })}
+                      className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#437BC1] focus:bg-white"
+                    />
+                  </div>
+                </Card>
+
+                {/* 2. Editorial Hero Headlines */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading">
+                      2. Homepage Hero Editorial Copy
+                    </h3>
+                    <p className="text-xs text-slate-500">The primary display title and descriptive institutional copy</p>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      Primary Headline
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={heroConfig.headline}
+                      onChange={(e) => setHeroConfigState({ ...heroConfig, headline: e.target.value })}
+                      className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-[#437BC1] focus:bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      Subheadline / Institutional Mission Statement
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={heroConfig.subheadline}
+                      onChange={(e) => setHeroConfigState({ ...heroConfig, subheadline: e.target.value })}
+                      className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#437BC1] focus:bg-white leading-relaxed"
+                    />
+                  </div>
+                </Card>
+
+                {/* 3. Flagship Conclave Hero Quota Card */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading">
+                      3. Flagship Conclave Snapshot (Hero Card Metrics)
+                    </h3>
+                    <p className="text-xs text-slate-500">Controls the live registration progress bar and numbers on the hero</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Total Capacity (Teams)
+                      </label>
+                      <input
+                        type="number"
+                        value={heroConfig.conclaveSpotsTotal}
+                        onChange={(e) => setHeroConfigState({ ...heroConfig, conclaveSpotsTotal: Number(e.target.value) })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Registered Teams
+                      </label>
+                      <input
+                        type="number"
+                        value={heroConfig.conclaveSpotsRegistered}
+                        onChange={(e) => setHeroConfigState({ ...heroConfig, conclaveSpotsRegistered: Number(e.target.value) })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Prize Pool
+                      </label>
+                      <input
+                        type="text"
+                        value={heroConfig.conclavePrize}
+                        onChange={(e) => setHeroConfigState({ ...heroConfig, conclavePrize: e.target.value })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Conclave Dates
+                      </label>
+                      <input
+                        type="text"
+                        value={heroConfig.conclaveDates}
+                        onChange={(e) => setHeroConfigState({ ...heroConfig, conclaveDates: e.target.value })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                </Card>
+
+                {/* 4. Five Key Hero Monospace Statistics */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading">
+                      4. Five Key Institutional Statistics Strip
+                    </h3>
+                    <p className="text-xs text-slate-500">Edit the 5 figures displayed directly on the hero and footer</p>
+                  </div>
+
+                  <div className="space-y-3">
+                    {heroConfig.stats.slice(0, 5).map((st, idx) => (
+                      <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded bg-[#F8FAFC] border border-[#E2E8F0]">
+                        <span className="sm:col-span-1 text-xs font-mono font-bold text-slate-400">
+                          #{idx + 1}
+                        </span>
+                        <div className="sm:col-span-3">
+                          <input
+                            type="text"
+                            value={st.value}
+                            onChange={(e) => handleUpdateStat(idx, 'value', e.target.value)}
+                            placeholder="e.g. 45+"
+                            className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono font-bold text-[#1D3461]"
+                          />
+                        </div>
+                        <div className="sm:col-span-4">
+                          <input
+                            type="text"
+                            value={st.label}
+                            onChange={(e) => handleUpdateStat(idx, 'label', e.target.value)}
+                            placeholder="e.g. Startups Incubated"
+                            className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-medium text-slate-700"
+                          />
+                        </div>
+                        <div className="sm:col-span-4">
+                          <input
+                            type="text"
+                            value={st.subtext}
+                            onChange={(e) => handleUpdateStat(idx, 'subtext', e.target.value)}
+                            placeholder="Subtext"
+                            className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-[11px] text-slate-500"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                <div className="flex justify-end pt-2">
+                  <Button
+                    type="submit"
+                    variant="steel-primary"
+                    size="lg"
+                    className="text-xs font-bold gap-2 px-8"
+                  >
+                    <Check className="h-4 w-4" />
+                    Save & Broadcast Changes Globally
+                  </Button>
+                </div>
+
+              </form>
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 2: STARTUPS & VENTURE REGISTRY
+          ===================================================================== */}
+          {activeTab === 'startups' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                    Venture Portfolio
+                  </span>
+                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                    Campus Startups & Spinouts Directory ({startupsList.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Add, edit, or delete any startup. Edits instantly update the public showcase grid and startups directory.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <div className="relative w-48 sm:w-64">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Filter startups..."
+                      value={startupSearch}
+                      onChange={(e) => setStartupSearch(e.target.value)}
+                      className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs text-slate-900"
+                    />
+                  </div>
+
+                  <Button
+                    variant="steel-primary"
+                    size="sm"
+                    onClick={() => handleOpenStartupModal()}
+                    className="text-xs font-bold gap-1.5 shrink-0"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add New Venture
+                  </Button>
+                </div>
+              </div>
+
+              {/* Startups Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {startupsList
+                  .filter(s => !startupSearch || s.name.toLowerCase().includes(startupSearch.toLowerCase()))
+                  .map((st) => (
+                    <Card key={st.id} className="p-5 border-[#E2E8F0] space-y-3 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2 mb-2">
+                          <span className="text-[10px] font-mono font-bold text-[#174581] bg-[#174581]/10 px-2 py-0.5 rounded">
+                            [{st.incubation_cohort || 'Cohort'} · {st.stage?.replace(/_/g, ' ') || 'Stage'}]
+                          </span>
+                          <span className="text-[11px] font-mono text-slate-500">
+                            {st.sector?.replace(/_/g, ' ')}
+                          </span>
+                        </div>
+
+                        <h3 className="text-base font-bold text-[#1D3461] font-heading">
+                          {st.name}
+                        </h3>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Founders: {Array.isArray(st.founder_names) ? st.founder_names.join(', ') : st.founder_names}
+                        </p>
+                        <p className="text-xs text-slate-600 line-clamp-2 mt-2 leading-relaxed">
+                          {st.tagline || st.description}
+                        </p>
+
+                        <div className="mt-3 p-2 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-mono text-[#1D3461] font-semibold truncate">
+                          {st.traction_metric || 'Campus Venture'}
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
+                        <span className="text-[10px] font-mono text-slate-400">
+                          ID: {st.id}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenStartupModal(st)}
+                            className="text-xs gap-1 py-1"
+                          >
+                            <Edit className="h-3.5 w-3.5 text-[#437BC1]" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDeleteStartup(st.id, st.name)}
+                            className="text-xs gap-1 py-1 text-red-600 border-red-200 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                            Delete
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 3: FACULTY, MENTORS & GOVERNANCE
+          ===================================================================== */}
+          {activeTab === 'governance' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                    Institutional Governance
+                  </span>
+                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                    Mentors, Faculty Advisory & Student Steering Committee
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Add, edit, or remove leadership profiles displayed on the official Team & Governance page.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <select
+                    value={mentorCategoryFilter}
+                    onChange={(e) => setMentorCategoryFilter(e.target.value)}
+                    className="p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                  >
+                    <option value="All">All Categories</option>
+                    <option value="Faculty Advisory">Faculty Advisory</option>
+                    <option value="Student Steering Committee">Student Steering Committee</option>
+                    <option value="Industry Mentor">Industry Mentor</option>
+                  </select>
+
+                  <Button
+                    variant="steel-primary"
+                    size="sm"
+                    onClick={() => handleOpenMentorModal()}
+                    className="text-xs font-bold gap-1.5 shrink-0"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Member
+                  </Button>
+                </div>
+              </div>
+
+              {/* Mentors List */}
+              <div className="border border-[#E2E8F0] rounded-md divide-y divide-[#E2E8F0] bg-white shadow-xs">
+                {mentorsList
+                  .filter(m => mentorCategoryFilter === 'All' || m.category === mentorCategoryFilter)
+                  .map((m) => (
+                    <div key={m.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC]">
+                      <div className="space-y-1 max-w-xl">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-mono font-bold text-[#437BC1] uppercase">
+                            {m.role}
+                          </span>
+                          <Badge variant="teal" className="text-[10px]">{m.category}</Badge>
+                        </div>
+                        <h4 className="text-base font-bold text-[#1D3461] font-heading">
+                          {m.name}
+                        </h4>
+                        <p className="text-xs text-slate-500 font-mono">
+                          {m.department} · {m.affiliation}
+                        </p>
+                        <p className="text-xs text-slate-600">
+                          {m.responsibility || m.bio}
+                        </p>
+                        {m.email && (
+                          <span className="text-[11px] font-mono text-[#174581]">
+                            {m.email}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenMentorModal(m)}
+                          className="text-xs gap-1"
+                        >
+                          <Edit className="h-3.5 w-3.5 text-[#437BC1]" />
+                          Edit
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDeleteMentor(m.id, m.name)}
+                          className="text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 4: EVENTS & CONCLAVES STUDIO
           ===================================================================== */}
           {activeTab === 'events' && (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-bold text-navy-900 font-heading">Event Creation & Independent Lifecycle Controls</h2>
-                  <p className="text-xs text-slate-500">Configure deadlines, capacities, open/closed switches without code changes</p>
+                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                    Event Operations
+                  </span>
+                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                    Events, Sprints & Conclave Lifecycle Controls ({eventsList.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Create new competitions, toggle registration switches, edit venue/prize parameters, and delete events.
+                  </p>
                 </div>
-                <Button variant="navy" size="sm" onClick={() => setIsCreateEventOpen(true)} className="text-xs gap-1.5 shadow-sm">
+
+                <Button
+                  variant="steel-primary"
+                  size="sm"
+                  onClick={() => handleOpenEventModal()}
+                  className="text-xs font-bold gap-1.5 shadow-xs"
+                >
                   <Plus className="h-4 w-4" />
                   Create New Event
                 </Button>
@@ -487,60 +1057,74 @@ export default function AdminConsolePage() {
 
               <div className="grid grid-cols-1 gap-4">
                 {eventsList.map((evt) => (
-                  <Card key={evt.id} className="border-slate-200 bg-white p-5 shadow-card hover:shadow-lg transition-all">
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                      
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-lg font-bold text-navy-900 font-heading">{evt.title}</h3>
-                          <Badge variant="teal" className="text-[10px]">{evt.category}</Badge>
-                          {evt.is_featured && <Badge variant="amber" className="text-[10px]">Featured</Badge>}
-                        </div>
-                        <p className="text-xs text-slate-500">{evt.tagline}</p>
-                        <div className="flex flex-wrap gap-4 text-xs text-slate-600 pt-1">
-                          <span>Venue: <strong className="text-slate-800">{evt.venue}</strong></span>
-                          <span>Capacity: <strong className="text-slate-800">{evt.current_registrations} / {evt.max_registrations}</strong></span>
-                          <span>Prize Pool: <strong className="text-teal-700">₹{evt.prize_pool_inr.toLocaleString('en-IN')}</strong></span>
-                        </div>
+                  <Card key={evt.id} className="p-5 border-[#E2E8F0] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-lg font-bold text-[#1D3461] font-heading">{evt.title}</h3>
+                        <Badge variant="teal" className="text-[10px]">{evt.category}</Badge>
+                        {evt.is_featured && <Badge variant="amber" className="text-[10px]">Featured</Badge>}
                       </div>
+                      <p className="text-xs text-slate-500">{evt.tagline}</p>
+                      <div className="flex flex-wrap gap-4 text-xs text-slate-600 pt-1 font-mono">
+                        <span>Venue: <strong className="text-slate-800">{evt.venue}</strong></span>
+                        <span>Capacity: <strong className="text-slate-800">{evt.current_registrations} / {evt.max_registrations}</strong></span>
+                        <span>Prize Pool: <strong className="text-teal-700">₹{evt.prize_pool_inr.toLocaleString('en-IN')}</strong></span>
+                      </div>
+                    </div>
 
-                      {/* Independent Action Switches */}
-                      <div className="flex flex-wrap items-center gap-3 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100">
-                        {/* Registration Toggle */}
-                        <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
-                          <span className="text-slate-600 font-medium">Registration:</span>
-                          <button
-                            onClick={() => handleToggleRegistration(evt.id)}
-                            className={`px-3 py-1 rounded-lg font-bold text-[11px] transition-colors ${
-                              evt.registration_open 
-                                ? 'bg-emerald-600 text-white shadow-sm' 
-                                : 'bg-red-100 text-red-700 border border-red-200'
-                            }`}
-                          >
-                            {evt.registration_open ? 'OPEN' : 'CLOSED'}
-                          </button>
-                        </div>
-
-                        <Link href={`/events/${evt.slug}`} target="_blank">
-                          <Button variant="outline" size="sm" className="text-xs gap-1">
-                            <ExternalLink className="h-3.5 w-3.5" />
-                            Live Page
-                          </Button>
-                        </Link>
-
-                        <Button 
-                          variant="secondary" 
-                          size="sm" 
-                          onClick={() => {
-                            setSelectedEventId(evt.id);
-                            setActiveTab('participants');
-                          }}
-                          className="text-xs"
+                    <div className="flex flex-wrap items-center gap-2.5 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100">
+                      {/* Registration Toggle */}
+                      <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded border border-[#E2E8F0] text-xs font-mono">
+                        <span className="text-slate-600 font-medium">Status:</span>
+                        <button
+                          onClick={() => handleToggleRegistration(evt.id)}
+                          className={`px-2.5 py-0.5 rounded font-bold text-[10px] transition-colors ${
+                            evt.registration_open 
+                              ? 'bg-emerald-600 text-white' 
+                              : 'bg-red-100 text-red-700 border border-red-200'
+                          }`}
                         >
-                          View Rosters
-                        </Button>
+                          {evt.registration_open ? 'OPEN' : 'CLOSED'}
+                        </button>
                       </div>
 
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenEventModal(evt)}
+                        className="text-xs gap-1"
+                      >
+                        <Edit className="h-3.5 w-3.5 text-[#437BC1]" />
+                        Edit
+                      </Button>
+
+                      <Link href={`/events/${evt.slug}`} target="_blank">
+                        <Button variant="outline" size="sm" className="text-xs gap-1">
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Live
+                        </Button>
+                      </Link>
+
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => {
+                          setSelectedEventId(evt.id);
+                          setActiveTab('participants');
+                        }}
+                        className="text-xs"
+                      >
+                        Roster
+                      </Button>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleDeleteEvent(evt.id, evt.title)}
+                        className="text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                      </Button>
                     </div>
                   </Card>
                 ))}
@@ -549,35 +1133,121 @@ export default function AdminConsolePage() {
           )}
 
           {/* =====================================================================
-              TAB 2: PARTICIPANT MANAGEMENT & CSV EXPORT
+              TAB 5: TALENT LEDGER & CO-FOUNDER ROLES
+          ===================================================================== */}
+          {activeTab === 'talent' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                    Campus Talent Matching
+                  </span>
+                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                    Open Engineering & Co-Founder Roles ({rolesList.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Post and manage open roles across incubated startups. Updates appear instantly in the talent ledger.
+                  </p>
+                </div>
+
+                <Button
+                  variant="steel-primary"
+                  size="sm"
+                  onClick={() => handleOpenRoleModal()}
+                  className="text-xs font-bold gap-1.5 shadow-xs"
+                >
+                  <Plus className="h-4 w-4" />
+                  Post New Role
+                </Button>
+              </div>
+
+              <div className="border border-[#E2E8F0] rounded-md divide-y divide-[#E2E8F0] bg-white shadow-xs">
+                {rolesList.map((r) => (
+                  <div key={r.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC]">
+                    <div className="space-y-1 max-w-xl">
+                      <h4 className="text-sm font-bold text-[#1D3461] font-heading">
+                        {r.title}
+                      </h4>
+                      <div className="text-[11px] font-mono text-slate-500">
+                        <span className="font-semibold text-[#174581]">{r.startup}</span> · {r.founderLead}
+                      </div>
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {(r.stack || []).map((s, idx) => (
+                          <span key={idx} className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600">
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-500 pt-1">
+                        Commitment: <strong className="text-slate-700">{r.commitment}</strong> · Compensation: <strong className="text-[#5A83B5]">{r.compensation}</strong>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenRoleModal(r)}
+                        className="text-xs gap-1"
+                      >
+                        <Edit className="h-3.5 w-3.5 text-[#437BC1]" />
+                        Edit
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleDeleteRole(r.id, r.title)}
+                        className="text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 6: PARTICIPANTS & ATTENDANCE ROSTER
           ===================================================================== */}
           {activeTab === 'participants' && (
             <div className="space-y-6">
-              
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-bold text-navy-900 font-heading">Participant Rosters & Attendance Registry</h2>
-                  <p className="text-xs text-slate-500">Review submissions, approve delegates, record attendance, and export authorized CSVs</p>
+                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                    Accredited Rosters
+                  </span>
+                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                    Participant Rosters & Attendance Registry
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Review submissions, approve delegates, record attendance, and export authorized CSVs.
+                  </p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <Button variant="navy" size="sm" onClick={handleExportCSV} className="text-xs gap-1.5 shadow-sm">
-                    <Download className="h-4 w-4" />
-                    Export CSV Roster
-                  </Button>
-                </div>
+                <Button 
+                  variant="steel-primary" 
+                  size="sm" 
+                  onClick={handleExportCSV} 
+                  className="text-xs gap-1.5 shadow-xs"
+                >
+                  <Download className="h-4 w-4" />
+                  Export Authorized CSV
+                </Button>
               </div>
 
               {/* Event Selector & Filters */}
-              <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-card flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="p-4 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col md:flex-row items-center justify-between gap-4">
                 
                 {/* Select Event */}
                 <div className="flex items-center gap-2 w-full md:w-auto">
-                  <span className="text-xs font-semibold text-slate-700 shrink-0">Selected Event:</span>
+                  <span className="text-xs font-semibold text-slate-700 shrink-0">Event:</span>
                   <select
                     value={selectedEventId}
                     onChange={(e) => setSelectedEventId(e.target.value)}
-                    className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="p-2 bg-white border border-[#E2E8F0] rounded text-xs font-mono text-slate-900"
                   >
                     {eventsList.map((e) => (
                       <option key={e.id} value={e.id}>{e.title}</option>
@@ -591,10 +1261,10 @@ export default function AdminConsolePage() {
                     <button
                       key={st}
                       onClick={() => setParticipantStatusFilter(st)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                      className={`px-2.5 py-1 rounded text-xs font-mono font-semibold transition-all ${
                         participantStatusFilter === st
-                          ? 'bg-navy-900 text-white shadow-sm'
-                          : 'bg-slate-100 text-slate-600 hover:text-navy-900 hover:bg-slate-200 border border-slate-200'
+                          ? 'bg-[#174581] text-white'
+                          : 'bg-white text-slate-600 border border-[#E2E8F0]'
                       }`}
                     >
                       {st}
@@ -610,16 +1280,14 @@ export default function AdminConsolePage() {
                     placeholder="Search applicant or code..."
                     value={searchParticipant}
                     onChange={(e) => setSearchParticipant(e.target.value)}
-                    className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full pl-9 pr-3 py-1.5 bg-white border border-[#E2E8F0] rounded text-xs text-slate-900 placeholder-slate-400"
                   />
                 </div>
 
               </div>
 
-              {/* Roster Table with Anti-Screenshot Watermarking */}
-              <div className="relative rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-card">
-                
-                {/* Discrete Security Watermark */}
+              {/* Table with Anti-Screenshot Watermarking */}
+              <div className="relative rounded-md border border-[#E2E8F0] bg-white overflow-hidden shadow-xs">
                 <SensitiveWatermark 
                   identifier="EDC-HITAM-ADMIN-SECURE"
                   subText="CONFIDENTIAL ATTENDANCE ROSTER"
@@ -628,46 +1296,46 @@ export default function AdminConsolePage() {
 
                 <div className="relative z-10 overflow-x-auto">
                   <table className="w-full text-left text-xs text-slate-700">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                    <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-mono font-bold text-slate-600 uppercase tracking-wider">
                       <tr>
-                        <th className="p-3.5 pl-5">Code</th>
-                        <th className="p-3.5">Candidate / Team</th>
-                        <th className="p-3.5">Contact</th>
-                        <th className="p-3.5">College</th>
-                        <th className="p-3.5">Status</th>
-                        <th className="p-3.5">Attendance</th>
-                        <th className="p-3.5 pr-5 text-right">Actions</th>
+                        <th className="p-3 pl-4">Code</th>
+                        <th className="p-3">Candidate / Team</th>
+                        <th className="p-3">Contact</th>
+                        <th className="p-3">College</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3">Attendance</th>
+                        <th className="p-3 pr-4 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white/90">
+                    <tbody className="divide-y divide-slate-100 bg-white/95">
                       {filteredParticipants.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="p-8 text-center text-slate-400">
+                          <td colSpan={7} className="p-8 text-center text-slate-400 font-mono text-xs">
                             No participants found for this event and filter combination.
                           </td>
                         </tr>
                       ) : (
                         filteredParticipants.map((reg) => (
-                          <tr key={reg.id} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="p-3.5 pl-5 font-mono font-bold text-navy-900">
+                          <tr key={reg.id} className="hover:bg-slate-50 transition-colors">
+                            <td className="p-3 pl-4 font-mono font-bold text-[#1D3461]">
                               {reg.reg_code}
                             </td>
-                            <td className="p-3.5">
-                              <span className="font-bold text-slate-900 block">{reg.lead.name}</span>
+                            <td className="p-3">
+                              <span className="font-bold text-slate-900 block">{reg.lead?.name}</span>
                               {reg.team_name && (
-                                <span className="text-[11px] text-teal-700 font-medium">Team: {reg.team_name}</span>
+                                <span className="text-[11px] text-[#437BC1] font-mono font-medium">Team: {reg.team_name}</span>
                               )}
                             </td>
-                            <td className="p-3.5">
-                              <div className="font-medium text-slate-800">{reg.lead.email}</div>
-                              <div className="text-slate-400 text-[10px]">{reg.lead.phone}</div>
+                            <td className="p-3">
+                              <div className="font-mono text-slate-800">{reg.lead?.email}</div>
+                              <div className="text-slate-400 text-[10px] font-mono">{reg.lead?.phone}</div>
                             </td>
-                            <td className="p-3.5">
-                              <div className="text-slate-800">{reg.lead.college}</div>
-                              <div className="text-slate-400 text-[10px]">{reg.lead.department}</div>
+                            <td className="p-3">
+                              <div className="text-slate-800">{reg.lead?.college}</div>
+                              <div className="text-slate-400 text-[10px]">{reg.lead?.department}</div>
                             </td>
-                            <td className="p-3.5">
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            <td className="p-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
                                 reg.status === 'Confirmed' 
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
                                   : reg.status === 'Waitlisted'
@@ -677,35 +1345,35 @@ export default function AdminConsolePage() {
                                 {reg.status}
                               </span>
                             </td>
-                            <td className="p-3.5">
+                            <td className="p-3">
                               <button
                                 onClick={() => handleToggleAttendance(reg.id)}
-                                className={`px-2.5 py-1 rounded text-[10px] font-bold transition-all ${
+                                className={`px-2 py-1 rounded text-[10px] font-mono font-bold transition-all ${
                                   reg.attended
-                                    ? 'bg-teal-700 text-white shadow-sm'
-                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
+                                    ? 'bg-emerald-700 text-white'
+                                    : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
                                 }`}
                               >
                                 {reg.attended ? 'Checked In' : 'Not Present'}
                               </button>
                             </td>
-                            <td className="p-3.5 pr-5 text-right space-x-1.5">
+                            <td className="p-3 pr-4 text-right space-x-1.5">
                               {reg.status !== 'Confirmed' && (
                                 <button
                                   onClick={() => handleUpdateParticipantStatus(reg.id, 'Confirmed')}
-                                  className="p-1.5 rounded-lg hover:bg-emerald-50 text-emerald-700 border border-transparent hover:border-emerald-200"
+                                  className="p-1 rounded hover:bg-emerald-50 text-emerald-700 border border-transparent hover:border-emerald-200"
                                   title="Approve & Confirm"
                                 >
-                                  <Check className="h-4 w-4" />
+                                  <Check className="h-3.5 w-3.5" />
                                 </button>
                               )}
                               {reg.status !== 'Waitlisted' && (
                                 <button
                                   onClick={() => handleUpdateParticipantStatus(reg.id, 'Waitlisted')}
-                                  className="p-1.5 rounded-lg hover:bg-amber-50 text-amber-700 border border-transparent hover:border-amber-200"
+                                  className="p-1 rounded hover:bg-amber-50 text-amber-700 border border-transparent hover:border-amber-200"
                                   title="Move to Waitlist"
                                 >
-                                  <Clock className="h-4 w-4" />
+                                  <Clock className="h-3.5 w-3.5" />
                                 </button>
                               )}
                             </td>
@@ -721,266 +1389,48 @@ export default function AdminConsolePage() {
           )}
 
           {/* =====================================================================
-              TAB 3: REUSABLE ANNOUNCEMENT & POPUP ENGINE
-          ===================================================================== */}
-          {activeTab === 'announcements' && (
-            <div className="space-y-6 max-w-4xl">
-              <div>
-                <h2 className="text-xl font-bold text-navy-900 font-heading">Institutional Popup & Alert Configuration</h2>
-                <p className="text-xs text-slate-500">Broadcast important notifications across the website with repeat policies and persistent dismissal tracking</p>
-              </div>
-
-              {isSavedNotice && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-center gap-2">
-                  <Check className="h-4 w-4 text-emerald-600" />
-                  <span>Announcement configuration saved and published live across website!</span>
-                </div>
-              )}
-
-              <Card className="border-slate-200 bg-white shadow-card p-6 sm:p-8">
-                <form onSubmit={handleSaveAnnouncement} className="space-y-4">
-                  
-                  {/* Master Enable Toggle */}
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
-                    <div>
-                      <span className="font-bold text-navy-900 text-sm block">Enable Announcement Popup & Banner</span>
-                      <span className="text-xs text-slate-500">Controls whether students receive this alert upon visiting</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setAnnouncementActive(!announcementActive)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                        announcementActive ? 'bg-navy-900 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {announcementActive ? 'ENABLED' : 'DISABLED'}
-                    </button>
-                  </div>
-
-                  {/* Urgency Switch */}
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
-                    <div>
-                      <span className="font-bold text-navy-900 text-sm block">Urgent Notice Mode</span>
-                      <span className="text-xs text-slate-500">Displays red priority indicator for deadlines or critical cancellations</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPopupIsUrgent(!popupIsUrgent)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                        popupIsUrgent ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {popupIsUrgent ? 'URGENT (RED)' : 'NORMAL'}
-                    </button>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">Popup Heading *</label>
-                    <input
-                      type="text"
-                      required
-                      value={popupTitle}
-                      onChange={(e) => setPopupTitle(e.target.value)}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">Message Content *</label>
-                    <textarea
-                      rows={3}
-                      required
-                      value={popupMessage}
-                      onChange={(e) => setPopupMessage(e.target.value)}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">CTA Button Label</label>
-                      <input
-                        type="text"
-                        value={popupCtaLabel}
-                        onChange={(e) => setPopupCtaLabel(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">Target URL</label>
-                      <input
-                        type="text"
-                        value={popupCtaUrl}
-                        onChange={(e) => setPopupCtaUrl(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">Repeat Policy</label>
-                    <select
-                      value={popupRepeatPolicy}
-                      onChange={(e) => setPopupRepeatPolicy(e.target.value)}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-                    >
-                      <option value="once_ever">Show Once per User (Never Repeat after Dismissal)</option>
-                      <option value="once_per_session">Show Once per Browser Session</option>
-                      <option value="always_until_dismissed">Show Until User Clicks Dismiss</option>
-                      <option value="on_version_update">Re-trigger for Everyone on New Version Bump</option>
-                    </select>
-                  </div>
-
-                  <div className="pt-4 flex justify-end">
-                    <Button type="submit" variant="navy" size="md" className="text-xs px-6 shadow-sm">
-                      Publish Announcement Settings
-                    </Button>
-                  </div>
-
-                </form>
-              </Card>
-
-            </div>
-          )}
-
-          {/* =====================================================================
-              TAB 4: STARTUP PIPELINE MODERATION
-          ===================================================================== */}
-          {activeTab === 'startups' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-bold text-navy-900 font-heading">Incubation Pipeline & Idea Submissions</h2>
-                <p className="text-xs text-slate-500">Review student blueprints submitted via the Venture Foundry, assign mentors, and allocate labs</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {startupsList.map((st) => (
-                  <Card key={st.id} className="border-slate-200 bg-white shadow-card p-6 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <Badge variant="teal" className="text-[10px]">{st.sector ? st.sector.replace(/_/g, ' ') : 'General'}</Badge>
-                      <span className="text-xs text-navy-900 font-bold">{st.stage ? st.stage.replace(/_/g, ' ') : 'Ideation'}</span>
-                    </div>
-
-                    <h3 className="text-lg font-bold text-navy-900 font-heading">{st.name}</h3>
-                    <p className="text-xs text-slate-600 line-clamp-2">{st.tagline || st.problem}</p>
-                    
-                    <div className="text-xs text-slate-500 pt-2 border-t border-slate-100 space-y-1">
-                      <div>Founders: <span className="text-slate-900 font-medium">{Array.isArray(st.founder_names) ? st.founder_names.join(', ') : st.founder_names || 'Student Team'}</span></div>
-                      {st.lab_allocated && (
-                        <div className="text-teal-700 font-medium">Allocated: {st.lab_allocated}</div>
-                      )}
-                      {st.assigned_mentor && (
-                        <div className="text-amber-700 font-medium">Mentor: {st.assigned_mentor}</div>
-                      )}
-                    </div>
-
-                    <div className="pt-2 flex justify-end gap-2">
-                      <Button variant="outline" size="sm" onClick={() => handleAssignMentor(st.id)} className="text-xs">
-                        Assign Mentor
-                      </Button>
-                      <Button variant="navy" size="sm" onClick={() => handleAllocateBay(st.id)} className="text-xs">
-                        Allocate Bay Space
-                      </Button>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-
-              {/* Co-Founder & Talent Matching Desk */}
-              <div className="pt-6 border-t border-slate-200">
-                <div className="mb-4">
-                  <h3 className="text-lg font-bold text-navy-900 font-heading">Co-Founder & Talent Applications ({collabRequests.length})</h3>
-                  <p className="text-xs text-slate-500">Student applications to join venture teams submitted via the public Startup Hub</p>
-                </div>
-
-                {collabRequests.length === 0 ? (
-                  <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
-                    No co-founder applications received yet.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {collabRequests.map((collab, cIdx) => (
-                      <Card key={cIdx} className="border-slate-200 bg-white p-5 shadow-card space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <Badge variant="teal" className="text-[10px]">Applied Role: {collab.applied_role || 'General'}</Badge>
-                          <span className="text-[11px] text-slate-400">{new Date(collab.timestamp || Date.now()).toLocaleDateString()}</span>
-                        </div>
-                        <h4 className="text-sm font-bold text-navy-900 font-heading">Target Venture: {collab.startup_name}</h4>
-                        <p className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100 italic">
-                          &ldquo;{collab.message}&rdquo;
-                        </p>
-                        <div className="text-xs text-slate-700 flex items-center justify-between pt-1">
-                          <span className="font-semibold">{collab.applicant_name}</span>
-                          <a href={`mailto:${collab.applicant_email}?subject=Regarding Your Application for ${encodeURIComponent(collab.startup_name || '')}`} className="text-teal-700 hover:underline font-medium">
-                            {collab.applicant_email}
-                          </a>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* =====================================================================
-              TAB 5: SECRETARIAT & INCOMING INQUIRIES
+              TAB 7: SECRETARIAT & INQUIRIES
           ===================================================================== */}
           {activeTab === 'inquiries' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-bold text-navy-900 font-heading">Secretariat & Student Inquiries</h2>
-                <p className="text-xs text-slate-500">Real-time incoming inquiries submitted from the official Contact desk</p>
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                  Secretariat Communications
+                </span>
+                <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                  Student & Industry Inquiries ({inquiries.length})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Direct inquiries received from the public Contact portal desk.
+                </p>
               </div>
 
               {inquiries.length === 0 ? (
-                <Card className="border-slate-200 bg-white p-12 text-center max-w-md mx-auto shadow-card">
-                  <Mail className="h-10 w-10 text-slate-400 mx-auto mb-3" />
-                  <h3 className="text-base font-bold text-navy-900 font-heading">No New Inquiries</h3>
-                  <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                    Direct inquiries submitted via the Contact page will appear here immediately for response.
+                <Card className="p-12 text-center max-w-md mx-auto border-[#E2E8F0]">
+                  <Mail className="h-8 w-8 text-slate-400 mx-auto mb-2" />
+                  <h3 className="text-sm font-bold text-[#1D3461] font-heading">No Incoming Inquiries</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Student messages submitted from the Contact desk will arrive here.
                   </p>
                 </Card>
               ) : (
-                <div className="grid grid-cols-1 gap-4">
-                  {inquiries.map((inq) => (
-                    <Card key={inq.id} className="border-slate-200 bg-white p-5 shadow-card hover:shadow-lg transition-all space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-navy-900 text-sm">{inq.name}</span>
-                          <span className="text-xs text-slate-500">&lt;{inq.email}&gt;</span>
-                          <Badge variant={inq.status === 'Responded' ? 'outline' : 'teal'} className="text-[10px]">
-                            {inq.status || 'New'}
-                          </Badge>
-                        </div>
-                        <span className="text-[11px] text-slate-400">
-                          {new Date(inq.created_at).toLocaleString()}
-                        </span>
+                <div className="space-y-3">
+                  {inquiries.map((inq, idx) => (
+                    <Card key={idx} className="p-4 border-[#E2E8F0] space-y-2">
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+                        <span className="font-bold text-xs text-[#1D3461]">{inq.name} &lt;{inq.email}&gt;</span>
+                        <span className="text-[10px] font-mono text-slate-400">{inq.timestamp}</span>
                       </div>
-
-                      <div>
-                        <span className="text-xs font-semibold text-teal-700 block">Topic: {inq.subject}</span>
-                        <p className="text-xs text-slate-700 mt-1 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
-                          {inq.message}
-                        </p>
-                      </div>
-
-                      <div className="flex justify-end gap-2 pt-1">
-                        <a href={`mailto:${inq.email}?subject=Re: ${encodeURIComponent(inq.subject)} — EDC HITAM`}>
-                          <Button variant="outline" size="sm" className="text-xs gap-1.5">
-                            <Mail className="h-3.5 w-3.5" />
-                            Email Applicant
+                      <p className="text-xs text-slate-700 bg-[#F8FAFC] p-3 rounded border border-[#E2E8F0]">
+                        {inq.message}
+                      </p>
+                      <div className="flex justify-end">
+                        <a href={`mailto:${inq.email}?subject=EDC HITAM Response`}>
+                          <Button variant="steel-primary" size="sm" className="text-xs gap-1">
+                            <Mail className="h-3 w-3" />
+                            Reply via Email
                           </Button>
                         </a>
-                        <Button 
-                          variant="secondary" 
-                          size="sm" 
-                          onClick={() => handleToggleInquiryStatus(inq.id)}
-                          className="text-xs"
-                        >
-                          {inq.status === 'Responded' ? 'Mark as New' : 'Mark as Responded'}
-                        </Button>
                       </div>
                     </Card>
                   ))}
@@ -992,115 +1442,477 @@ export default function AdminConsolePage() {
         </div>
       </section>
 
-      {/* CREATE EVENT MODAL */}
+      {/* =========================================================================
+          MODAL: CREATE / EDIT STARTUP
+      ========================================================================= */}
       <Modal
-        isOpen={isCreateEventOpen}
-        onClose={() => setIsCreateEventOpen(false)}
+        isOpen={isStartupModalOpen}
+        onClose={() => setIsStartupModalOpen(false)}
         maxWidth="lg"
       >
-        <div>
-          <div className="mb-4">
-            <Badge variant="teal" className="mb-1 text-[10px]">Event Studio</Badge>
-            <h3 className="text-xl font-bold text-navy-900 font-heading">Create New Conclave or Sprint</h3>
+        <div className="space-y-4">
+          <div className="border-b border-[#E2E8F0] pb-2">
+            <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
+              Venture Registry
+            </span>
+            <h3 className="text-lg font-bold text-[#1D3461] font-heading">
+              {editingStartup?.name ? `Edit: ${editingStartup.name}` : 'Register New Campus Venture'}
+            </h3>
           </div>
 
-          <form onSubmit={handleCreateEvent} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {editingStartup && (
+            <form onSubmit={handleSaveStartupModal} className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Venture Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingStartup.name}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, name: e.target.value })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Sector *</label>
+                  <select
+                    value={editingStartup.sector}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, sector: e.target.value as any })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  >
+                    <option value="AgriTech">AgriTech</option>
+                    <option value="CleanTech_Hardware">CleanTech Hardware</option>
+                    <option value="AI_SaaS">AI & SaaS</option>
+                    <option value="Consumer_D2C">Consumer D2C</option>
+                    <option value="DeepTech">DeepTech</option>
+                    <option value="HealthTech">HealthTech</option>
+                    <option value="EdTech">EdTech</option>
+                    <option value="FinTech">FinTech</option>
+                    <option value="BioTech_Robotics">BioTech & Robotics</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Stage</label>
+                  <select
+                    value={editingStartup.stage}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, stage: e.target.value as any })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  >
+                    <option value="Ideation">Ideation</option>
+                    <option value="Problem_Validated">Problem Validated</option>
+                    <option value="MVP_Built">MVP Built</option>
+                    <option value="Pre_Seed">Pre-Seed</option>
+                    <option value="Early_Traction">Early Traction</option>
+                    <option value="Seed_Funded">Seed Funded</option>
+                    <option value="Series_A_Plus">Series A+</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Incubation Cohort</label>
+                  <input
+                    type="text"
+                    value={editingStartup.incubation_cohort || ''}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, incubation_cohort: e.target.value })}
+                    placeholder="e.g. Catalyst Cohort IV"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Event Title *</label>
+                <label className="font-bold text-slate-700 block mb-1">Founders (Names & Batch)</label>
+                <input
+                  type="text"
+                  value={Array.isArray(editingStartup.founder_names) ? editingStartup.founder_names.join(', ') : editingStartup.founder_names}
+                  onChange={(e) => setEditingStartup({ ...editingStartup, founder_names: e.target.value.split(',').map(s => s.trim()) })}
+                  placeholder="Sai Kiran Reddy (ECE 2026), Manoj Varma (CSE 2026)"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Tagline / One-Liner</label>
+                <input
+                  type="text"
+                  value={editingStartup.tagline || ''}
+                  onChange={(e) => setEditingStartup({ ...editingStartup, tagline: e.target.value })}
+                  placeholder="Autonomous IoT soil nutrient telemetry..."
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Traction Metric</label>
+                <input
+                  type="text"
+                  value={editingStartup.traction_metric || ''}
+                  onChange={(e) => setEditingStartup({ ...editingStartup, traction_metric: e.target.value })}
+                  placeholder="e.g. ₹18.4L ARR • 14 Pilot Villages in Medchal"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Detailed Description</label>
+                <textarea
+                  rows={3}
+                  value={editingStartup.description || ''}
+                  onChange={(e) => setEditingStartup({ ...editingStartup, description: e.target.value })}
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded leading-relaxed"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#E2E8F0] flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setIsStartupModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
+                  Save Venture
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </Modal>
+
+      {/* =========================================================================
+          MODAL: CREATE / EDIT MENTOR
+      ========================================================================= */}
+      <Modal
+        isOpen={isMentorModalOpen}
+        onClose={() => setIsMentorModalOpen(false)}
+        maxWidth="md"
+      >
+        <div className="space-y-4">
+          <div className="border-b border-[#E2E8F0] pb-2">
+            <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
+              Governance Profile
+            </span>
+            <h3 className="text-lg font-bold text-[#1D3461] font-heading">
+              {editingMentor?.name ? `Edit: ${editingMentor.name}` : 'Add Governance Member'}
+            </h3>
+          </div>
+
+          {editingMentor && (
+            <form onSubmit={handleSaveMentorModal} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Full Name *</label>
                 <input
                   type="text"
                   required
-                  value={newEventTitle}
-                  onChange={(e) => {
-                    setNewEventTitle(e.target.value);
-                    setNewEventSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
-                  }}
-                  placeholder="e.g. HITAM AI Hackathon 2026"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                  value={editingMentor.name}
+                  onChange={(e) => setEditingMentor({ ...editingMentor, name: e.target.value })}
+                  placeholder="e.g. Dr. J. Shiva Kumar"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">URL Slug *</label>
+                <label className="font-bold text-slate-700 block mb-1">Role / Designation *</label>
                 <input
                   type="text"
                   required
-                  value={newEventSlug}
-                  onChange={(e) => setNewEventSlug(e.target.value)}
-                  placeholder="hitam-ai-hackathon-2026"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                  value={editingMentor.role}
+                  onChange={(e) => setEditingMentor({ ...editingMentor, role: e.target.value })}
+                  placeholder="e.g. Dean — Innovation, Incubation & Entrepreneurship"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">Tagline</label>
-              <input
-                type="text"
-                value={newEventTagline}
-                onChange={(e) => setNewEventTagline(e.target.value)}
-                placeholder="Brief one-line summary"
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-              />
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Category</label>
+                  <select
+                    value={editingMentor.category}
+                    onChange={(e) => setEditingMentor({ ...editingMentor, category: e.target.value as any })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  >
+                    <option value="Faculty Advisory">Faculty Advisory</option>
+                    <option value="Student Steering Committee">Student Steering Committee</option>
+                    <option value="Industry Mentor">Industry Mentor</option>
+                  </select>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Category</label>
-                <select
-                  value={newEventCategory}
-                  onChange={(e) => setNewEventCategory(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-                >
-                  <option value="Hackathon">Hackathon</option>
-                  <option value="Flagship_Conclave">Flagship Conclave</option>
-                  <option value="Pitch_Showdown">Pitch Showdown</option>
-                  <option value="Workshop_Bootcamp">Workshop & Bootcamp</option>
-                  <option value="Ideathon">Ideathon</option>
-                </select>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Department / Branch</label>
+                  <input
+                    type="text"
+                    value={editingMentor.department}
+                    onChange={(e) => setEditingMentor({ ...editingMentor, department: e.target.value })}
+                    placeholder="e.g. Department of ECE"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Capacity</label>
+                <label className="font-bold text-slate-700 block mb-1">Official Email</label>
                 <input
-                  type="number"
-                  value={newEventCapacity}
-                  onChange={(e) => setNewEventCapacity(Number(e.target.value))}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                  type="email"
+                  value={editingMentor.email || ''}
+                  onChange={(e) => setEditingMentor({ ...editingMentor, email: e.target.value })}
+                  placeholder="mentor@hitam.org"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Prize Pool (INR)</label>
-                <input
-                  type="number"
-                  value={newEventPrize}
-                  onChange={(e) => setNewEventPrize(Number(e.target.value))}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                <label className="font-bold text-slate-700 block mb-1">Focus / Key Responsibility</label>
+                <textarea
+                  rows={2}
+                  value={editingMentor.responsibility || ''}
+                  onChange={(e) => setEditingMentor({ ...editingMentor, responsibility: e.target.value })}
+                  placeholder="Overall institutional incubation strategy..."
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded leading-relaxed"
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">Venue</label>
-              <input
-                type="text"
-                value={newEventVenue}
-                onChange={(e) => setNewEventVenue(e.target.value)}
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
-              />
-            </div>
+              <div className="pt-3 border-t border-[#E2E8F0] flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setIsMentorModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
+                  Save Member
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </Modal>
 
-            <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateEventOpen(false)} className="text-xs">
-                Cancel
-              </Button>
-              <Button type="submit" variant="navy" size="sm" className="text-xs">
-                Create & Publish
-              </Button>
-            </div>
-          </form>
+      {/* =========================================================================
+          MODAL: CREATE / EDIT EVENT
+      ========================================================================= */}
+      <Modal
+        isOpen={isEventModalOpen}
+        onClose={() => setIsEventModalOpen(false)}
+        maxWidth="lg"
+      >
+        <div className="space-y-4">
+          <div className="border-b border-[#E2E8F0] pb-2">
+            <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
+              Conclave Studio
+            </span>
+            <h3 className="text-lg font-bold text-[#1D3461] font-heading">
+              {editingEvent?.title ? `Edit: ${editingEvent.title}` : 'Create New Event'}
+            </h3>
+          </div>
+
+          {editingEvent && (
+            <form onSubmit={handleSaveEventModal} className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingEvent.title}
+                    onChange={(e) => setEditingEvent({ 
+                      ...editingEvent, 
+                      title: e.target.value,
+                      slug: editingEvent.slug || e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+                    })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">URL Slug *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingEvent.slug}
+                    onChange={(e) => setEditingEvent({ ...editingEvent, slug: e.target.value })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Tagline</label>
+                <input
+                  type="text"
+                  value={editingEvent.tagline || ''}
+                  onChange={(e) => setEditingEvent({ ...editingEvent, tagline: e.target.value })}
+                  placeholder="Brief one-line summary"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Category</label>
+                  <select
+                    value={editingEvent.category}
+                    onChange={(e) => setEditingEvent({ ...editingEvent, category: e.target.value as any })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  >
+                    <option value="Flagship_Conclave">Flagship Conclave</option>
+                    <option value="Hackathon">Hackathon</option>
+                    <option value="Pitch_Showdown">Pitch Showdown</option>
+                    <option value="Workshop_Bootcamp">Workshop & Bootcamp</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Max Capacity</label>
+                  <input
+                    type="number"
+                    value={editingEvent.max_registrations}
+                    onChange={(e) => setEditingEvent({ ...editingEvent, max_registrations: Number(e.target.value) })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Prize Pool (INR)</label>
+                  <input
+                    type="number"
+                    value={editingEvent.prize_pool_inr}
+                    onChange={(e) => setEditingEvent({ ...editingEvent, prize_pool_inr: Number(e.target.value) })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Venue</label>
+                <input
+                  type="text"
+                  value={editingEvent.venue}
+                  onChange={(e) => setEditingEvent({ ...editingEvent, venue: e.target.value })}
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Description / Rules</label>
+                <textarea
+                  rows={3}
+                  value={editingEvent.description}
+                  onChange={(e) => setEditingEvent({ ...editingEvent, description: e.target.value })}
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded leading-relaxed"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#E2E8F0] flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setIsEventModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
+                  Save Event
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </Modal>
+
+      {/* =========================================================================
+          MODAL: CREATE / EDIT TALENT ROLE
+      ========================================================================= */}
+      <Modal
+        isOpen={isRoleModalOpen}
+        onClose={() => setIsRoleModalOpen(false)}
+        maxWidth="md"
+      >
+        <div className="space-y-4">
+          <div className="border-b border-[#E2E8F0] pb-2">
+            <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
+              Talent Ledger Posting
+            </span>
+            <h3 className="text-lg font-bold text-[#1D3461] font-heading">
+              {editingRole?.title ? `Edit Role: ${editingRole.title}` : 'Post New Venture Role'}
+            </h3>
+          </div>
+
+          {editingRole && (
+            <form onSubmit={handleSaveRoleModal} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Role Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingRole.title}
+                  onChange={(e) => setEditingRole({ ...editingRole, title: e.target.value })}
+                  placeholder="e.g. Lead Embedded IoT Firmware Engineer"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Target Startup *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingRole.startup}
+                  onChange={(e) => setEditingRole({ ...editingRole, startup: e.target.value })}
+                  placeholder="e.g. AgroSense AI"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Founder Lead</label>
+                <input
+                  type="text"
+                  value={editingRole.founderLead}
+                  onChange={(e) => setEditingRole({ ...editingRole, founderLead: e.target.value })}
+                  placeholder="e.g. Vikram Reddy, ECE 2026"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Technical Stack (Comma-separated)</label>
+                <input
+                  type="text"
+                  value={(editingRole.stack || []).join(', ')}
+                  onChange={(e) => setEditingRole({ ...editingRole, stack: e.target.value.split(',').map(s => s.trim()) })}
+                  placeholder="ESP32, FreeRTOS, LoRaWAN, C++"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Commitment</label>
+                  <input
+                    type="text"
+                    value={editingRole.commitment}
+                    onChange={(e) => setEditingRole({ ...editingRole, commitment: e.target.value })}
+                    placeholder="e.g. Part-Time / Campus Bay"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Compensation / Equity</label>
+                  <input
+                    type="text"
+                    value={editingRole.compensation}
+                    onChange={(e) => setEditingRole({ ...editingRole, compensation: e.target.value })}
+                    placeholder="e.g. Equity Vesting (3–5%)"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#E2E8F0] flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setIsRoleModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
+                  Save Role
+                </Button>
+              </div>
+            </form>
+          )}
         </div>
       </Modal>
 

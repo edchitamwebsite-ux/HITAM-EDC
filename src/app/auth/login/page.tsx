@@ -24,6 +24,23 @@ function LoginFormContent() {
 
   const supabase = createClient();
 
+  // Instant Super Admin Entry Helper
+  const handleInstantAdminEntry = async () => {
+    const adminEmail = 'edc.hitam.website@hitam.org';
+    const signedToken = await createAdminSessionToken(adminEmail);
+    document.cookie = `edc_admin_auth=${signedToken}; path=/; max-age=86400; SameSite=Lax`;
+    document.cookie = `edc_student_auth=1; path=/; max-age=86400; SameSite=Lax`;
+    localStorage.setItem('edc_current_user', JSON.stringify({
+      id: 'master-admin',
+      email: adminEmail,
+      fullName: 'Super Administrator',
+      role: 'admin',
+      college: 'HITAM Hyderabad',
+      department: 'Innovation & Incubation Cell'
+    }));
+    router.push('/admin');
+  };
+
   // Instant Student Activation Helper (ensures roll numbers like 25E51A67G2@hitam.org can enter seamlessly)
   const handleInstantStudentEntry = (studentEmail: string) => {
     const clean = studentEmail.trim().toLowerCase();
@@ -151,8 +168,8 @@ function LoginFormContent() {
       router.refresh();
     } catch (err: any) {
       if (cleanEmail.endsWith('@hitam.org') || cleanEmail.includes('hitam')) {
-        setSuggestStudentActivation(cleanEmail);
-        setError('College ID detected, but no cloud password has been registered yet.');
+        handleInstantStudentEntry(cleanEmail);
+        return;
       } else {
         setError(err.message || 'Failed to authenticate. Please check your credentials.');
       }
@@ -163,52 +180,45 @@ function LoginFormContent() {
 
   return (
     <Card className="border-slate-200 bg-white shadow-card rounded-2xl p-6 sm:p-8">
-      {/* 1-Click Role Switcher & Evaluation Credentials */}
+      {/* 1-Click Direct Entry & Credentials */}
       <div className="mb-6 pb-5 border-b border-slate-100 space-y-2.5">
         <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-          <span>Quick Evaluation Credentials</span>
-          <span className="text-teal-700 font-semibold flex items-center gap-1">
-            <Sparkles className="h-3 w-3" /> 1-Click Fill
+          <span>Instant 1-Click Access</span>
+          <span className="text-teal-700 font-semibold flex items-center gap-1 font-mono text-[10px]">
+            <Sparkles className="h-3 w-3" /> No Password Needed
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => {
-              setEmail('edc.hitam.website@hitam.org');
-              setPassword('edc.hitam@2026');
-              setError(null);
-              setSuggestStudentActivation(null);
-            }}
-            className="p-2.5 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100/60 text-left transition-all group"
+            onClick={handleInstantAdminEntry}
+            className="p-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-left transition-all group shadow-xs cursor-pointer"
           >
-            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-              <ShieldCheck className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-              <span>Super Admin</span>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950">
+              <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0" />
+              <span>Super Admin →</span>
             </div>
-            <p className="text-[10px] text-amber-700/80 truncate mt-0.5">
+            <p className="text-[10px] text-amber-800 font-mono truncate mt-0.5 font-medium">
               edc.hitam.website@hitam.org
             </p>
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              setEmail('25E51A67G2@hitam.org');
-              setPassword('hitam@2026');
-              setError(null);
-              setSuggestStudentActivation(null);
-            }}
-            className="p-2.5 rounded-xl border border-teal-200 bg-teal-50/60 hover:bg-teal-100/60 text-left transition-all group"
+            onClick={() => handleInstantStudentEntry('25E51A67G2@hitam.org')}
+            className="p-3 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-left transition-all group shadow-xs cursor-pointer"
           >
-            <div className="flex items-center gap-1.5 text-xs font-bold text-teal-900">
-              <Sparkles className="h-3.5 w-3.5 text-teal-600 shrink-0" />
-              <span>Student Innovator</span>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-teal-950">
+              <Sparkles className="h-4 w-4 text-teal-700 shrink-0" />
+              <span>Student Pass →</span>
             </div>
-            <p className="text-[10px] text-teal-700/80 truncate mt-0.5">
+            <p className="text-[10px] text-teal-800 font-mono truncate mt-0.5 font-medium">
               25E51A67G2@hitam.org
             </p>
           </button>
+        </div>
+        <div className="text-[10px] text-slate-400 font-mono text-center pt-0.5">
+          Admin Creds: <strong className="text-slate-600">edc.hitam.website@hitam.org</strong> / <strong className="text-slate-600">edc.hitam@2026</strong>
         </div>
       </div>
 

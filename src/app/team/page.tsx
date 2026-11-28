@@ -4,58 +4,24 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Mail, ArrowUpRight, Award } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { getMentors, MentorMember } from '@/lib/data-store';
 
 export default function TeamPage() {
-  const leadership = [
-    {
-      role: 'Dean — Innovation, Incubation & Entrepreneurship',
-      name: 'Dr. J. Shiva Kumar',
-      affiliation: 'Professor & Dean, HITAM',
-      responsibility: 'Overall institutional incubation strategy, university patent funding allocation, and T-Hub liaison.',
-      email: 'dean.innovation@hitam.org',
-    },
-    {
-      role: 'Chief Faculty Coordinator — EDC HITAM',
-      name: 'Dr. K. Rajeshwar',
-      affiliation: 'Associate Professor, Department of ECE',
-      responsibility: 'Makerspace lab governance, hardware seed grant reviews, and NITI Aayog AIC pipeline curation.',
-      email: 'edc.coordinator@hitam.org',
-    },
-    {
-      role: 'Head of Industry Relations & Venture Mentorship',
-      name: 'Prof. V. Sunitha',
-      affiliation: 'Department of Computer Science',
-      responsibility: 'Corporate sponsor alliances, angel syndicate Demo Day invitations, and MSME cluster outreach.',
-      email: 'alliances.edc@hitam.org',
-    },
-  ];
+  const [mentors, setMentors] = React.useState<MentorMember[]>([]);
 
-  const steeringGroup = [
-    {
-      position: 'President — Student Steering Committee',
-      name: 'Arun Kumar',
-      department: 'CSE · Class of 2026',
-      focus: 'General operations, conclave track logistics, and student venture intake.',
-    },
-    {
-      position: 'Vice President — Prototyping & Hardware Bays',
-      name: 'Divya Srikanth',
-      department: 'ECE · Class of 2026',
-      focus: '24/7 Green Makerspace management, PCB miller allocations, and IoT testing rigs.',
-    },
-    {
-      position: 'Head — Capital Access & Pitch Days',
-      name: 'Sai Kiran Reddy',
-      department: 'ECE · Class of 2026',
-      focus: 'Concept Fusion investor demo decks, pitch clinics, and seed grant compliance.',
-    },
-    {
-      position: 'Lead — Community & Talent Matching',
-      name: 'Sneha Patel',
-      department: 'MECH · Class of 2026',
-      focus: 'Cross-department founder team formation, CAD workshop facilitation, and hackathon sprints.',
-    },
-  ];
+  const loadData = React.useCallback(() => {
+    setMentors(getMentors());
+  }, []);
+
+  React.useEffect(() => {
+    loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, [loadData]);
+
+  const facultyList = mentors.filter(m => m.category === 'Faculty Advisory' || m.category === 'Industry Mentor');
+  const studentList = mentors.filter(m => m.category === 'Student Steering Committee' || m.category === 'Executive Council');
 
   return (
     <div className="bg-white text-slate-700 min-h-screen pb-20">
@@ -93,8 +59,8 @@ export default function TeamPage() {
           </div>
 
           <div className="border border-[#E2E8F0] rounded-md overflow-hidden bg-white shadow-xs divide-y divide-[#E2E8F0]">
-            {leadership.map((item, idx) => (
-              <div key={idx} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors">
+            {facultyList.map((item) => (
+              <div key={item.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors">
                 <div className="space-y-1 max-w-xl">
                   <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1] block">
                     {item.role}
@@ -103,21 +69,23 @@ export default function TeamPage() {
                     {item.name}
                   </h3>
                   <p className="text-xs text-slate-500 font-mono">
-                    {item.affiliation}
+                    {item.affiliation || item.department}
                   </p>
                   <p className="text-xs text-slate-600 leading-relaxed pt-1">
-                    {item.responsibility}
+                    {item.responsibility || item.bio}
                   </p>
                 </div>
-                <div className="shrink-0 text-left sm:text-right">
-                  <a
-                    href={`mailto:${item.email}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#E2E8F0] bg-white text-xs font-mono text-[#174581] hover:bg-slate-50 transition-colors"
-                  >
-                    <Mail className="h-3.5 w-3.5 text-[#5A83B5]" />
-                    <span>Contact</span>
-                  </a>
-                </div>
+                {item.email && (
+                  <div className="shrink-0 text-left sm:text-right">
+                    <a
+                      href={`mailto:${item.email}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#E2E8F0] bg-white text-xs font-mono text-[#174581] hover:bg-slate-50 transition-colors"
+                    >
+                      <Mail className="h-3.5 w-3.5 text-[#5A83B5]" />
+                      <span>Contact</span>
+                    </a>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -140,14 +108,14 @@ export default function TeamPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {steeringGroup.map((member, idx) => (
+            {studentList.map((member) => (
               <div
-                key={idx}
+                key={member.id}
                 className="p-5 rounded-md border border-[#E2E8F0] bg-white shadow-xs space-y-2 hover:border-[#376996]/50 transition-colors"
               >
                 <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
                   <span className="text-[10px] font-mono font-bold text-[#174581] uppercase">
-                    {member.position}
+                    {member.role}
                   </span>
                   <span className="text-[10px] font-mono text-slate-400">
                     {member.department}
@@ -157,8 +125,18 @@ export default function TeamPage() {
                   {member.name}
                 </h4>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Focus: {member.focus}
+                  {member.responsibility || member.bio || 'Steering committee operations & leadership.'}
                 </p>
+                {member.email && (
+                  <div className="pt-2">
+                    <a
+                      href={`mailto:${member.email}`}
+                      className="text-[11px] font-mono text-[#437BC1] hover:underline"
+                    >
+                      {member.email}
+                    </a>
+                  </div>
+                )}
               </div>
             ))}
           </div>

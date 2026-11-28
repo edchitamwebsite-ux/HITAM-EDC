@@ -4,18 +4,34 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Trophy, MapPin, Users, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { getHeroConfig, HeroConfig } from '@/lib/data-store';
 
 export function FlagshipConclaveCard() {
+  const [config, setConfig] = React.useState<HeroConfig | null>(null);
+
+  const loadData = React.useCallback(() => {
+    setConfig(getHeroConfig());
+  }, []);
+
+  React.useEffect(() => {
+    loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, [loadData]);
+
   const handleOpenRegister = () => {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('open_event_register_modal'));
     }
   };
 
-  const totalCapacity = 100;
-  const registeredTeams = 74;
-  const spotsLeft = totalCapacity - registeredTeams; // Exactly 26
-  const progressPercent = (registeredTeams / totalCapacity) * 100;
+  const totalCapacity = config?.conclaveSpotsTotal ?? 100;
+  const registeredTeams = config?.conclaveSpotsRegistered ?? 74;
+  const spotsLeft = Math.max(0, totalCapacity - registeredTeams);
+  const progressPercent = Math.min(100, (registeredTeams / (totalCapacity || 1)) * 100);
+  const prizePool = config?.conclavePrize || '₹2,50,000 Prize Pool';
+  const eventDates = config?.conclaveDates || 'March 18–20, 2026';
 
   return (
     <div className="bg-[#174581] border border-[#376996] rounded-md p-6 text-white shadow-sm flex flex-col justify-between">
@@ -48,7 +64,7 @@ export function FlagshipConclaveCard() {
         <div className="mt-5 grid grid-cols-2 gap-2 text-xs border-t border-[#376996]/60 pt-4">
           <div className="flex items-center gap-2 text-slate-200">
             <Trophy className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
-            <span className="font-mono text-[11px]">₹2,50,000 Prize Pool</span>
+            <span className="font-mono text-[11px]">{prizePool}</span>
           </div>
           <div className="flex items-center gap-2 text-slate-200">
             <MapPin className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
@@ -56,7 +72,7 @@ export function FlagshipConclaveCard() {
           </div>
           <div className="flex items-center gap-2 text-slate-200">
             <Calendar className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
-            <span className="font-mono text-[11px]">March 18–20, 2026</span>
+            <span className="font-mono text-[11px]">{eventDates}</span>
           </div>
           <div className="flex items-center gap-2 text-slate-200">
             <Users className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
@@ -88,7 +104,7 @@ export function FlagshipConclaveCard() {
           </div>
           <div className="w-full h-1.5 rounded bg-[#1D3461] overflow-hidden border border-[#376996]/60">
             <div 
-              className="h-full bg-[#5A83B5] rounded" 
+              className="h-full bg-[#5A83B5] rounded transition-all duration-300" 
               style={{ width: `${progressPercent}%` }} 
             />
           </div>

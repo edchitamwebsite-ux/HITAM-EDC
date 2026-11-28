@@ -20,8 +20,22 @@ import { FlagshipConclaveCard } from '@/components/events/FlagshipConclaveCard';
 import { VentureLifecycleStepper } from '@/components/ui/VentureLifecycleStepper';
 import { VentureShowcaseGrid } from '@/components/startups/VentureShowcaseGrid';
 import { TalentLedger } from '@/components/opportunities/TalentLedger';
+import { getHeroConfig, HeroConfig } from '@/lib/data-store';
 
 export default function HomePage() {
+  const [heroConfig, setHeroConfig] = React.useState<HeroConfig | null>(null);
+
+  const loadData = React.useCallback(() => {
+    setHeroConfig(getHeroConfig());
+  }, []);
+
+  React.useEffect(() => {
+    loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, [loadData]);
+
   const handleOpenPitchModal = () => {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('open_pitch_modal'));
@@ -33,6 +47,14 @@ export default function HomePage() {
       window.dispatchEvent(new Event('open_event_register_modal'));
     }
   };
+
+  const stats = heroConfig?.stats || [
+    { label: 'Startups Incubated', value: '45+', subtext: 'From campus ideation to incorporation' },
+    { label: 'Capital Facilitated', value: '₹14.2 Cr', subtext: 'Grants, angel syndicates & state funds' },
+    { label: 'Active Mentors & VCs', value: '65+', subtext: 'Founders, VCs, and IIT-H / T-Hub leaders' },
+    { label: 'Students Impacted', value: '18,500+', subtext: 'Across 120+ colleges in Telangana & AP' },
+    { label: 'Conclave Footfall', value: '5,000+', subtext: 'Delegates, hackers & angel investors' },
+  ];
 
   return (
     <div className="flex flex-col min-h-screen bg-white text-slate-700">
@@ -57,15 +79,19 @@ export default function HomePage() {
 
               {/* Display Headline */}
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12] font-heading">
-                Where Student Ingenuity Becomes <br className="hidden sm:inline" />
-                <span className="text-white underline decoration-[#437BC1] decoration-4 underline-offset-8">
-                  Venture-Grade
-                </span> Innovation.
+                {heroConfig?.headline || (
+                  <>
+                    Where Student Ingenuity Becomes <br className="hidden sm:inline" />
+                    <span className="text-white underline decoration-[#437BC1] decoration-4 underline-offset-8">
+                      Venture-Grade
+                    </span> Innovation.
+                  </>
+                )}
               </h1>
 
               {/* Factual, Grounded Description */}
               <p className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
-                Backing undergraduate engineers, hardware makers, and researchers at HITAM through dedicated electronics prototyping bays, full patent legal grants, and direct investor acceleration.
+                {heroConfig?.subheadline || 'Backing undergraduate engineers, hardware makers, and researchers at HITAM through dedicated electronics prototyping bays, full patent legal grants, and direct investor acceleration.'}
               </p>
 
               {/* Dual Action Buttons (High Contrast Rules) */}
@@ -116,46 +142,16 @@ export default function HomePage() {
           {/* Bottom Hero Metrics Bar (Monospace Figures & Hairline Dividers) */}
           <div className="mt-14 pt-8 border-t border-[#376996]/50">
             <div className="grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-[#376996]/50 gap-4 md:gap-0">
-              <div className="md:px-4 text-left">
-                <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono block">
-                  45+
-                </span>
-                <span className="text-[11px] font-mono text-slate-300 uppercase tracking-tight mt-0.5 block">
-                  Startups Incubated
-                </span>
-              </div>
-              <div className="md:px-4 text-left pt-3 md:pt-0">
-                <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono block">
-                  ₹14.2 Cr
-                </span>
-                <span className="text-[11px] font-mono text-slate-300 uppercase tracking-tight mt-0.5 block">
-                  Capital Facilitated
-                </span>
-              </div>
-              <div className="md:px-4 text-left pt-3 md:pt-0">
-                <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono block">
-                  65+
-                </span>
-                <span className="text-[11px] font-mono text-slate-300 uppercase tracking-tight mt-0.5 block">
-                  Active Mentors & VCs
-                </span>
-              </div>
-              <div className="md:px-4 text-left pt-3 md:pt-0">
-                <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono block">
-                  18,500+
-                </span>
-                <span className="text-[11px] font-mono text-slate-300 uppercase tracking-tight mt-0.5 block">
-                  Students Impacted
-                </span>
-              </div>
-              <div className="md:px-4 text-left pt-3 md:pt-0">
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#5A83B5] font-mono block">
-                  5,000+
-                </span>
-                <span className="text-[11px] font-mono text-slate-300 uppercase tracking-tight mt-0.5 block">
-                  Conclave Footfall
-                </span>
-              </div>
+              {stats.slice(0, 5).map((stat, idx) => (
+                <div key={idx} className={`md:px-4 text-left ${idx > 0 ? 'pt-3 md:pt-0' : ''}`}>
+                  <span className={`text-2xl sm:text-3xl font-extrabold font-mono block ${idx === 4 ? 'text-[#5A83B5]' : 'text-white'}`}>
+                    {stat.value}
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-300 uppercase tracking-tight mt-0.5 block">
+                    {stat.label}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 

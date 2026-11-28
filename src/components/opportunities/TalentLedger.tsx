@@ -3,37 +3,21 @@
 import * as React from 'react';
 import { ArrowRight, Briefcase } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { getRoles, TalentRole } from '@/lib/data-store';
 
 export function TalentLedger() {
-  const roles = [
-    {
-      id: 'role-1',
-      title: 'Lead Embedded IoT Firmware Engineer',
-      startup: 'AgroSense AI',
-      founderLead: 'Vikram Reddy, ECE 2026',
-      stack: ['ESP32', 'FreeRTOS', 'LoRaWAN', 'C++'],
-      commitment: 'Part-Time / Campus Bay',
-      compensation: 'Equity Vesting (3–5%)',
-    },
-    {
-      id: 'role-2',
-      title: 'Mechanical Design & Thermal CAD Lead',
-      startup: 'CleanWatt Dynamics',
-      founderLead: 'Sneha Patel, Mech 2026',
-      stack: ['SolidWorks', 'Ansys FEA', 'Sheet Metal BOM'],
-      commitment: 'Hardware Fab Lab Hours',
-      compensation: 'Founder Grant Pool + Equity',
-    },
-    {
-      id: 'role-3',
-      title: 'Full-Stack Next.js & Edge ML Engineer',
-      startup: 'MedPulse Diagnostic',
-      founderLead: 'Shaik Rehan, CSE 2026',
-      stack: ['Next.js App Router', 'TensorFlow Lite', 'Supabase'],
-      commitment: 'Hybrid / 10–12 hrs/wk',
-      compensation: 'Seed Stipend + Co-Founder Equity',
-    },
-  ];
+  const [roles, setRoles] = React.useState<TalentRole[]>([]);
+
+  const loadData = React.useCallback(() => {
+    setRoles(getRoles());
+  }, []);
+
+  React.useEffect(() => {
+    loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, [loadData]);
 
   const handleApply = (roleTitle: string, startupName: string) => {
     if (typeof window !== 'undefined') {
@@ -76,7 +60,7 @@ export function TalentLedger() {
 
             {/* Stack Tags */}
             <div className="hidden md:flex md:col-span-4 flex-wrap gap-1">
-              {item.stack.map((s, idx) => (
+              {(item.stack || []).map((s, idx) => (
                 <span
                   key={idx}
                   className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600"
