@@ -1,8 +1,7 @@
 -- ==============================================================================
 -- EDC HITAM PLATFORM — CONSOLIDATED MASTER PRODUCTION SCHEMA (POSTGRESQL 15+)
 -- Target: Supabase Cloud Database (Reference: zuqysklqojrsnfumxhrc)
--- Architecture: Complete Relational Schema, Live Event Ops, Founder Workspace,
---               Institutional Governance, Audit Logging & Watertight RLS
+-- Idempotent Migration: Safely upgrades existing databases and initializes new ones
 -- ==============================================================================
 
 -- 0. EXTENSIONS
@@ -10,22 +9,8 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- ==============================================================================
--- 1. ENUMS & DOMAIN TYPES
+-- 1. ENUMS & DOMAIN TYPES (SAFE DEFINITIONS)
 -- ==============================================================================
-
-DO $$ BEGIN
-    CREATE TYPE user_role AS ENUM (
-        'student',
-        'founder',
-        'mentor',
-        'judge',
-        'campus_ambassador',
-        'faculty_advisor',
-        'coordinator',
-        'admin'
-    );
-EXCEPTION WHEN duplicate_object THEN null;
-END $$;
 
 DO $$ BEGIN
     CREATE TYPE startup_sector AS ENUM (
@@ -102,24 +87,24 @@ EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
 -- ==============================================================================
--- 2. CORE TABLES
+-- 2. CORE TABLES & IDEMPOTENT COLUMN UPGRADES
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- 2.1 USERS & PROFILES TABLE (Linked with Supabase Auth)
+-- 2.1 USERS & PROFILES TABLE
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    auth_id UUID UNIQUE, -- References auth.users(id)
+    auth_id UUID UNIQUE,
     email VARCHAR(255) NOT NULL UNIQUE,
     full_name VARCHAR(150) NOT NULL,
     phone VARCHAR(20),
-    role user_role NOT NULL DEFAULT 'student',
+    role VARCHAR(50) NOT NULL DEFAULT 'student',
     college_name VARCHAR(255) NOT NULL DEFAULT 'HITAM',
     department VARCHAR(100),
     graduation_year INT CHECK (graduation_year BETWEEN 2020 AND 2035),
     roll_no VARCHAR(50),
-    status VARCHAR(50) NOT NULL DEFAULT 'Active', -- Active, Suspended, Pending_Verification
+    status VARCHAR(50) NOT NULL DEFAULT 'Active',
     is_hitam_student BOOLEAN DEFAULT TRUE,
     skills TEXT[] DEFAULT '{}',
     interests TEXT[] DEFAULT '{}',
@@ -130,6 +115,24 @@ CREATE TABLE IF NOT EXISTS public.users (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Safely migrate any existing public.users table from prior runs
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS roll_no VARCHAR(50);
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Active';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS is_hitam_student BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS skills TEXT[] DEFAULT '{}';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS interests TEXT[] DEFAULT '{}';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS linkedin_url TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS github_url TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS bio TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+-- Safely ensure role column supports all institutional roles
+DO $$ BEGIN
+    ALTER TABLE public.users ALTER COLUMN role TYPE VARCHAR(50);
+EXCEPTION WHEN OTHERS THEN null;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON public.users (email);
 CREATE INDEX IF NOT EXISTS idx_users_role ON public.users (role);
@@ -203,6 +206,9 @@ CREATE TABLE IF NOT EXISTS public.events (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS is_featured BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS current_registrations INT DEFAULT 0;
+
 CREATE INDEX IF NOT EXISTS idx_events_slug ON public.events (slug);
 CREATE INDEX IF NOT EXISTS idx_events_status ON public.events (status);
 CREATE INDEX IF NOT EXISTS idx_events_start_time ON public.events (start_time);
@@ -214,20 +220,24 @@ CREATE TABLE IF NOT EXISTS public.event_teams (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     event_id VARCHAR(100) NOT NULL,
     team_name VARCHAR(150) NOT NULL,
-    invite_code VARCHAR(20) UNIQUE NOT NULL, -- e.g. EDC-CF84
+    invite_code VARCHAR(20) UNIQUE NOT NULL,
     track VARCHAR(150) NOT NULL,
     lead_name VARCHAR(150) NOT NULL,
     lead_email VARCHAR(255) NOT NULL,
     lead_roll_no VARCHAR(50) NOT NULL,
-    qr_token VARCHAR(100) UNIQUE NOT NULL, -- e.g. EDC-TOKEN-CF84-99824
+    qr_token VARCHAR(100) UNIQUE NOT NULL,
     checked_in BOOLEAN NOT NULL DEFAULT FALSE,
     checked_in_at TIMESTAMPTZ,
     checked_in_by VARCHAR(150),
     amount_paid_inr NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
-    badge_type VARCHAR(50) NOT NULL DEFAULT 'DELEGATE', -- DELEGATE, VIP, SPEAKER, JURY
+    badge_type VARCHAR(50) NOT NULL DEFAULT 'DELEGATE',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.event_teams ADD COLUMN IF NOT EXISTS badge_type VARCHAR(50) DEFAULT 'DELEGATE';
+ALTER TABLE public.event_teams ADD COLUMN IF NOT EXISTS amount_paid_inr NUMERIC(10, 2) DEFAULT 0.00;
+ALTER TABLE public.event_teams ADD COLUMN IF NOT EXISTS checked_in_by VARCHAR(150);
 
 CREATE INDEX IF NOT EXISTS idx_event_teams_qr_token ON public.event_teams (qr_token);
 CREATE INDEX IF NOT EXISTS idx_event_teams_invite_code ON public.event_teams (invite_code);
@@ -287,6 +297,13 @@ CREATE TABLE IF NOT EXISTS public.startups (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS trl_level INT DEFAULT 3;
+ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS patents_filed INT DEFAULT 0;
+ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS pilots_deployed INT DEFAULT 0;
+ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS is_incubated BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS incubation_cohort VARCHAR(100);
+ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS lab_allocated VARCHAR(100);
+
 CREATE INDEX IF NOT EXISTS idx_startups_sector ON public.startups (sector);
 CREATE INDEX IF NOT EXISTS idx_startups_stage ON public.startups (stage);
 CREATE INDEX IF NOT EXISTS idx_startups_is_incubated ON public.startups (is_incubated);
@@ -322,8 +339,8 @@ CREATE INDEX IF NOT EXISTS idx_pitches_lead_email ON public.student_pitches (lea
 -- 2.8 MAKERSPACE BAYS (PHYSICAL CAMPUS INFRASTRUCTURE)
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.makerspace_bays (
-    id VARCHAR(50) PRIMARY KEY, -- e.g. bay-1, bay-2
-    bay_number VARCHAR(20) NOT NULL, -- e.g. Bay 01
+    id VARCHAR(50) PRIMARY KEY,
+    bay_number VARCHAR(20) NOT NULL,
     name VARCHAR(150) NOT NULL,
     status bay_status NOT NULL DEFAULT 'Available',
     assigned_startup_id VARCHAR(100),
@@ -344,7 +361,7 @@ CREATE TABLE IF NOT EXISTS public.makerspace_bookings (
     date DATE NOT NULL,
     time_slot VARCHAR(50) NOT NULL,
     purpose TEXT NOT NULL,
-    status VARCHAR(50) NOT NULL DEFAULT 'confirmed', -- confirmed, cancelled, completed
+    status VARCHAR(50) NOT NULL DEFAULT 'confirmed',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -386,7 +403,7 @@ CREATE TABLE IF NOT EXISTS public.collaboration_invites (
     startup_name VARCHAR(150),
     proposed_role VARCHAR(150) NOT NULL,
     message TEXT NOT NULL,
-    status VARCHAR(50) NOT NULL DEFAULT 'Pending', -- Pending, Accepted, Declined
+    status VARCHAR(50) NOT NULL DEFAULT 'Pending',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -399,7 +416,7 @@ CREATE TABLE IF NOT EXISTS public.mentors (
     id VARCHAR(100) PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     role VARCHAR(150) NOT NULL,
-    category VARCHAR(100) NOT NULL, -- Faculty Advisory, Student Steering Committee, Executive Council, Industry Mentor
+    category VARCHAR(100) NOT NULL,
     department VARCHAR(100),
     affiliation VARCHAR(200),
     responsibility TEXT,
@@ -430,7 +447,7 @@ CREATE TABLE IF NOT EXISTS public.talent_roles (
 );
 
 -- ------------------------------------------------------------------------------
--- 2.14 INQUIRIES & CONTACT MESSAGES (From /contact)
+-- 2.14 INQUIRIES & CONTACT MESSAGES
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.inquiries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -440,7 +457,7 @@ CREATE TABLE IF NOT EXISTS public.inquiries (
     subject VARCHAR(200) NOT NULL,
     message TEXT NOT NULL,
     category VARCHAR(50) DEFAULT 'General',
-    status VARCHAR(50) NOT NULL DEFAULT 'Unread', -- Unread, In_Progress, Resolved, Archived
+    status VARCHAR(50) NOT NULL DEFAULT 'Unread',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -496,38 +513,26 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DO $$ BEGIN
-    CREATE TRIGGER tr_users_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
-EXCEPTION WHEN duplicate_object THEN null;
-END $$;
+DROP TRIGGER IF EXISTS tr_users_updated_at ON public.users;
+CREATE TRIGGER tr_users_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
-DO $$ BEGIN
-    CREATE TRIGGER tr_events_updated_at BEFORE UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
-EXCEPTION WHEN duplicate_object THEN null;
-END $$;
+DROP TRIGGER IF EXISTS tr_events_updated_at ON public.events;
+CREATE TRIGGER tr_events_updated_at BEFORE UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
-DO $$ BEGIN
-    CREATE TRIGGER tr_event_teams_updated_at BEFORE UPDATE ON public.event_teams FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
-EXCEPTION WHEN duplicate_object THEN null;
-END $$;
+DROP TRIGGER IF EXISTS tr_event_teams_updated_at ON public.event_teams;
+CREATE TRIGGER tr_event_teams_updated_at BEFORE UPDATE ON public.event_teams FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
-DO $$ BEGIN
-    CREATE TRIGGER tr_startups_updated_at BEFORE UPDATE ON public.startups FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
-EXCEPTION WHEN duplicate_object THEN null;
-END $$;
+DROP TRIGGER IF EXISTS tr_startups_updated_at ON public.startups;
+CREATE TRIGGER tr_startups_updated_at BEFORE UPDATE ON public.startups FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
-DO $$ BEGIN
-    CREATE TRIGGER tr_student_pitches_updated_at BEFORE UPDATE ON public.student_pitches FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
-EXCEPTION WHEN duplicate_object THEN null;
-END $$;
+DROP TRIGGER IF EXISTS tr_student_pitches_updated_at ON public.student_pitches;
+CREATE TRIGGER tr_student_pitches_updated_at BEFORE UPDATE ON public.student_pitches FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
-DO $$ BEGIN
-    CREATE TRIGGER tr_system_config_updated_at BEFORE UPDATE ON public.system_config FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
-EXCEPTION WHEN duplicate_object THEN null;
-END $$;
+DROP TRIGGER IF EXISTS tr_system_config_updated_at ON public.system_config;
+CREATE TRIGGER tr_system_config_updated_at BEFORE UPDATE ON public.system_config FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 -- ==============================================================================
--- 4. ROW LEVEL SECURITY (RLS) POLICIES
+-- 4. ROW LEVEL SECURITY (RLS) POLICIES (DROP & RECREATE SAFELY)
 -- ==============================================================================
 
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
@@ -547,167 +552,133 @@ ALTER TABLE public.inquiries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
--- ------------------------------------------------------------------------------
--- 4.1 USERS RLS POLICIES
--- ------------------------------------------------------------------------------
-CREATE POLICY "Public can view basic user directory"
-    ON public.users FOR SELECT
-    USING (status = 'Active');
+-- 4.1 USERS
+DROP POLICY IF EXISTS "Public can view basic user directory" ON public.users;
+CREATE POLICY "Public can view basic user directory" ON public.users FOR SELECT USING (status = 'Active');
 
-CREATE POLICY "Users can update own profile"
-    ON public.users FOR UPDATE
-    USING (auth.uid() = auth_id);
+DROP POLICY IF EXISTS "Users can update own profile" ON public.users;
+CREATE POLICY "Users can update own profile" ON public.users FOR UPDATE USING (auth.uid() = auth_id);
 
-CREATE POLICY "Service role and admins have full access to users"
-    ON public.users FOR ALL
+DROP POLICY IF EXISTS "Service role and admins have full access to users" ON public.users;
+CREATE POLICY "Service role and admins have full access to users" ON public.users FOR ALL
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
--- ------------------------------------------------------------------------------
--- 4.2 SYSTEM CONFIG & HERO TICKER
--- ------------------------------------------------------------------------------
-CREATE POLICY "Public read system config"
-    ON public.system_config FOR SELECT
-    USING (true);
+-- 4.2 SYSTEM CONFIG
+DROP POLICY IF EXISTS "Public read system config" ON public.system_config;
+CREATE POLICY "Public read system config" ON public.system_config FOR SELECT USING (true);
 
-CREATE POLICY "Admins can update system config"
-    ON public.system_config FOR UPDATE
+DROP POLICY IF EXISTS "Admins can update system config" ON public.system_config;
+CREATE POLICY "Admins can update system config" ON public.system_config FOR UPDATE
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
--- ------------------------------------------------------------------------------
--- 4.3 EVENTS RLS POLICIES
--- ------------------------------------------------------------------------------
-CREATE POLICY "Public read published events"
-    ON public.events FOR SELECT
+-- 4.3 EVENTS
+DROP POLICY IF EXISTS "Public read published events" ON public.events;
+CREATE POLICY "Public read published events" ON public.events FOR SELECT
     USING (status IN ('Published', 'Live_Ongoing', 'Completed'));
 
-CREATE POLICY "Admins have full control over events"
-    ON public.events FOR ALL
+DROP POLICY IF EXISTS "Admins have full control over events" ON public.events;
+CREATE POLICY "Admins have full control over events" ON public.events FOR ALL
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
--- ------------------------------------------------------------------------------
--- 4.4 EVENT TEAMS & DIGITAL PASSES (LIVE GATE SCANNING)
--- ------------------------------------------------------------------------------
-CREATE POLICY "Public can lookup team by invite_code or qr_token"
-    ON public.event_teams FOR SELECT
-    USING (true);
+-- 4.4 EVENT TEAMS
+DROP POLICY IF EXISTS "Public can lookup team by invite_code or qr_token" ON public.event_teams;
+CREATE POLICY "Public can lookup team by invite_code or qr_token" ON public.event_teams FOR SELECT USING (true);
 
-CREATE POLICY "Anyone can register a team"
-    ON public.event_teams FOR INSERT
-    WITH CHECK (true);
+DROP POLICY IF EXISTS "Anyone can register a team" ON public.event_teams;
+CREATE POLICY "Anyone can register a team" ON public.event_teams FOR INSERT WITH CHECK (true);
 
-CREATE POLICY "Team leads, coordinators and admins can update team checkin"
-    ON public.event_teams FOR UPDATE
-    USING (true);
+DROP POLICY IF EXISTS "Team leads, coordinators and admins can update team checkin" ON public.event_teams;
+CREATE POLICY "Team leads, coordinators and admins can update team checkin" ON public.event_teams FOR UPDATE USING (true);
 
--- ------------------------------------------------------------------------------
--- 4.5 EVENT MEMBERS (6-Character Teammate Join Flow)
--- ------------------------------------------------------------------------------
-CREATE POLICY "Public read team members"
-    ON public.event_members FOR SELECT
-    USING (true);
+-- 4.5 EVENT MEMBERS
+DROP POLICY IF EXISTS "Public read team members" ON public.event_members;
+CREATE POLICY "Public read team members" ON public.event_members FOR SELECT USING (true);
 
-CREATE POLICY "Teammates can join with invite code"
-    ON public.event_members FOR INSERT
-    WITH CHECK (true);
+DROP POLICY IF EXISTS "Teammates can join with invite code" ON public.event_members;
+CREATE POLICY "Teammates can join with invite code" ON public.event_members FOR INSERT WITH CHECK (true);
 
--- ------------------------------------------------------------------------------
--- 4.6 STARTUPS & CATALYST INCUBATION
--- ------------------------------------------------------------------------------
-CREATE POLICY "Public read incubated startups"
-    ON public.startups FOR SELECT
-    USING (true);
+-- 4.6 STARTUPS
+DROP POLICY IF EXISTS "Public read incubated startups" ON public.startups;
+CREATE POLICY "Public read incubated startups" ON public.startups FOR SELECT USING (true);
 
-CREATE POLICY "Founders can update own startup"
-    ON public.startups FOR UPDATE
+DROP POLICY IF EXISTS "Founders can update own startup" ON public.startups;
+CREATE POLICY "Founders can update own startup" ON public.startups FOR UPDATE
     USING (
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.id = user_id)
     );
 
-CREATE POLICY "Admins have full control over startups"
-    ON public.startups FOR ALL
+DROP POLICY IF EXISTS "Admins have full control over startups" ON public.startups;
+CREATE POLICY "Admins have full control over startups" ON public.startups FOR ALL
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
--- ------------------------------------------------------------------------------
--- 4.7 STUDENT STARTUP PITCHES
--- ------------------------------------------------------------------------------
-CREATE POLICY "Founders can submit pitch"
-    ON public.student_pitches FOR INSERT
-    WITH CHECK (true);
+-- 4.7 STUDENT PITCHES
+DROP POLICY IF EXISTS "Founders can submit pitch" ON public.student_pitches;
+CREATE POLICY "Founders can submit pitch" ON public.student_pitches FOR INSERT WITH CHECK (true);
 
-CREATE POLICY "Founders can view own submitted pitches"
-    ON public.student_pitches FOR SELECT
+DROP POLICY IF EXISTS "Founders can view own submitted pitches" ON public.student_pitches;
+CREATE POLICY "Founders can view own submitted pitches" ON public.student_pitches FOR SELECT
     USING (
       lead_email = (auth.jwt() ->> 'email') OR
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role IN ('admin', 'mentor', 'faculty_advisor'))
     );
 
-CREATE POLICY "Admins and mentors can review and update pitches"
-    ON public.student_pitches FOR UPDATE
+DROP POLICY IF EXISTS "Admins and mentors can review and update pitches" ON public.student_pitches;
+CREATE POLICY "Admins and mentors can review and update pitches" ON public.student_pitches FOR UPDATE
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role IN ('admin', 'mentor', 'faculty_advisor'))
     );
 
--- ------------------------------------------------------------------------------
 -- 4.8 MAKERSPACE BAYS & BOOKINGS
--- ------------------------------------------------------------------------------
-CREATE POLICY "Public can view makerspace bay statuses"
-    ON public.makerspace_bays FOR SELECT
-    USING (true);
+DROP POLICY IF EXISTS "Public can view makerspace bay statuses" ON public.makerspace_bays;
+CREATE POLICY "Public can view makerspace bay statuses" ON public.makerspace_bays FOR SELECT USING (true);
 
-CREATE POLICY "Admins can update bay status and allocation"
-    ON public.makerspace_bays FOR UPDATE
+DROP POLICY IF EXISTS "Admins can update bay status and allocation" ON public.makerspace_bays;
+CREATE POLICY "Admins can update bay status and allocation" ON public.makerspace_bays FOR UPDATE
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
-CREATE POLICY "Public can view makerspace bookings"
-    ON public.makerspace_bookings FOR SELECT
-    USING (true);
+DROP POLICY IF EXISTS "Public can view makerspace bookings" ON public.makerspace_bookings;
+CREATE POLICY "Public can view makerspace bookings" ON public.makerspace_bookings FOR SELECT USING (true);
 
-CREATE POLICY "Authenticated users can book makerspace bays"
-    ON public.makerspace_bookings FOR INSERT
-    WITH CHECK (true);
+DROP POLICY IF EXISTS "Authenticated users can book makerspace bays" ON public.makerspace_bookings;
+CREATE POLICY "Authenticated users can book makerspace bays" ON public.makerspace_bookings FOR INSERT WITH CHECK (true);
 
-CREATE POLICY "Users can cancel own booking, admins can manage all"
-    ON public.makerspace_bookings FOR UPDATE
+DROP POLICY IF EXISTS "Users can cancel own booking, admins can manage all" ON public.makerspace_bookings;
+CREATE POLICY "Users can cancel own booking, admins can manage all" ON public.makerspace_bookings FOR UPDATE
     USING (
       user_email = (auth.jwt() ->> 'email') OR
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
--- ------------------------------------------------------------------------------
--- 4.9 BUILDER PROFILES & CO-FOUNDER COLLABORATION
--- ------------------------------------------------------------------------------
-CREATE POLICY "Public read builder profiles"
-    ON public.builder_profiles FOR SELECT
-    USING (true);
+-- 4.9 BUILDER PROFILES & COLLABORATION
+DROP POLICY IF EXISTS "Public read builder profiles" ON public.builder_profiles;
+CREATE POLICY "Public read builder profiles" ON public.builder_profiles FOR SELECT USING (true);
 
-CREATE POLICY "Users can create and edit own builder profile"
-    ON public.builder_profiles FOR ALL
-    USING (true);
+DROP POLICY IF EXISTS "Users can create and edit own builder profile" ON public.builder_profiles;
+CREATE POLICY "Users can create and edit own builder profile" ON public.builder_profiles FOR ALL USING (true);
 
-CREATE POLICY "Users can send collaboration invites"
-    ON public.collaboration_invites FOR INSERT
-    WITH CHECK (true);
+DROP POLICY IF EXISTS "Users can send collaboration invites" ON public.collaboration_invites;
+CREATE POLICY "Users can send collaboration invites" ON public.collaboration_invites FOR INSERT WITH CHECK (true);
 
-CREATE POLICY "Recipients and senders can view invites"
-    ON public.collaboration_invites FOR SELECT
+DROP POLICY IF EXISTS "Recipients and senders can view invites" ON public.collaboration_invites;
+CREATE POLICY "Recipients and senders can view invites" ON public.collaboration_invites FOR SELECT
     USING (
       sender_email = (auth.jwt() ->> 'email') OR
       recipient_id = (auth.jwt() ->> 'email') OR
@@ -715,63 +686,53 @@ CREATE POLICY "Recipients and senders can view invites"
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
--- ------------------------------------------------------------------------------
 -- 4.10 MENTORS, TALENT ROLES & ANNOUNCEMENTS
--- ------------------------------------------------------------------------------
-CREATE POLICY "Public read mentors"
-    ON public.mentors FOR SELECT
-    USING (true);
+DROP POLICY IF EXISTS "Public read mentors" ON public.mentors;
+CREATE POLICY "Public read mentors" ON public.mentors FOR SELECT USING (true);
 
-CREATE POLICY "Admins can manage mentors"
-    ON public.mentors FOR ALL
+DROP POLICY IF EXISTS "Admins can manage mentors" ON public.mentors;
+CREATE POLICY "Admins can manage mentors" ON public.mentors FOR ALL
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
-CREATE POLICY "Public read talent roles"
-    ON public.talent_roles FOR SELECT
-    USING (true);
+DROP POLICY IF EXISTS "Public read talent roles" ON public.talent_roles;
+CREATE POLICY "Public read talent roles" ON public.talent_roles FOR SELECT USING (true);
 
-CREATE POLICY "Founders and admins can post talent roles"
-    ON public.talent_roles FOR ALL
-    USING (true);
+DROP POLICY IF EXISTS "Founders and admins can post talent roles" ON public.talent_roles;
+CREATE POLICY "Founders and admins can post talent roles" ON public.talent_roles FOR ALL USING (true);
 
-CREATE POLICY "Public read announcements"
-    ON public.announcements FOR SELECT
-    USING (is_active = true);
+DROP POLICY IF EXISTS "Public read announcements" ON public.announcements;
+CREATE POLICY "Public read announcements" ON public.announcements FOR SELECT USING (is_active = true);
 
-CREATE POLICY "Admins can manage announcements"
-    ON public.announcements FOR ALL
+DROP POLICY IF EXISTS "Admins can manage announcements" ON public.announcements;
+CREATE POLICY "Admins can manage announcements" ON public.announcements FOR ALL
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
--- ------------------------------------------------------------------------------
 -- 4.11 INQUIRIES & AUDIT LOGS
--- ------------------------------------------------------------------------------
-CREATE POLICY "Anyone can submit an inquiry"
-    ON public.inquiries FOR INSERT
-    WITH CHECK (true);
+DROP POLICY IF EXISTS "Anyone can submit an inquiry" ON public.inquiries;
+CREATE POLICY "Anyone can submit an inquiry" ON public.inquiries FOR INSERT WITH CHECK (true);
 
-CREATE POLICY "Only admins can view and resolve inquiries"
-    ON public.inquiries FOR ALL
+DROP POLICY IF EXISTS "Only admins can view and resolve inquiries" ON public.inquiries;
+CREATE POLICY "Only admins can view and resolve inquiries" ON public.inquiries FOR ALL
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
-CREATE POLICY "Only admins can view audit logs"
-    ON public.audit_logs FOR SELECT
+DROP POLICY IF EXISTS "Only admins can view audit logs" ON public.audit_logs;
+CREATE POLICY "Only admins can view audit logs" ON public.audit_logs FOR SELECT
     USING (
       auth.jwt() ->> 'role' = 'service_role' OR
       EXISTS (SELECT 1 FROM public.users u WHERE u.auth_id = auth.uid() AND u.role = 'admin')
     );
 
-CREATE POLICY "System can insert audit logs"
-    ON public.audit_logs FOR INSERT
-    WITH CHECK (true);
+DROP POLICY IF EXISTS "System can insert audit logs" ON public.audit_logs;
+CREATE POLICY "System can insert audit logs" ON public.audit_logs FOR INSERT WITH CHECK (true);
 
 -- ==============================================================================
 -- 5. SEED DATA (INSTITUTIONAL DEFAULTS)
