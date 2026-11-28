@@ -202,12 +202,25 @@ CREATE TABLE IF NOT EXISTS public.events (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-ALTER TABLE public.events ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Published';
-ALTER TABLE public.events ADD COLUMN IF NOT EXISTS is_featured BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS start_time TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS end_time TIMESTAMPTZ DEFAULT NOW() + INTERVAL '2 days';
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS registration_deadline TIMESTAMPTZ DEFAULT NOW() + INTERVAL '1 day';
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS venue VARCHAR(255) DEFAULT 'HITAM Green Campus Arena';
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS location VARCHAR(255) DEFAULT 'Medchal, Hyderabad';
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS max_registrations INT DEFAULT 100;
 ALTER TABLE public.events ADD COLUMN IF NOT EXISTS current_registrations INT DEFAULT 0;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS prize_pool_inr NUMERIC(12, 2) DEFAULT 0.00;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS is_team_event BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS min_team_size INT DEFAULT 1;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS max_team_size INT DEFAULT 4;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS registration_fee_inr NUMERIC(10, 2) DEFAULT 0.00;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Published';
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS registration_open BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS waitlist_enabled BOOLEAN DEFAULT TRUE;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS require_approval BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS is_featured BOOLEAN DEFAULT FALSE;
 
 CREATE INDEX IF NOT EXISTS idx_events_slug ON public.events (slug);
-CREATE INDEX IF NOT EXISTS idx_events_start_time ON public.events (start_time);
 
 -- ------------------------------------------------------------------------------
 -- 2.4 EVENT TEAMS & DIGITAL PASSES (LIVE OPS & GATE SCANNING)
@@ -301,10 +314,8 @@ ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS pilots_deployed INT DEFAULT
 ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS is_incubated BOOLEAN DEFAULT FALSE;
 ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS incubation_cohort VARCHAR(100);
 ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS lab_allocated VARCHAR(100);
-
-CREATE INDEX IF NOT EXISTS idx_startups_sector ON public.startups (sector);
-CREATE INDEX IF NOT EXISTS idx_startups_stage ON public.startups (stage);
-CREATE INDEX IF NOT EXISTS idx_startups_is_incubated ON public.startups (is_incubated);
+ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS founder_names TEXT[] DEFAULT '{}';
+ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS skills_needed TEXT[] DEFAULT '{}';
 
 -- ------------------------------------------------------------------------------
 -- 2.7 STUDENT STARTUP PITCH INTAKE (Intake at /startups/submit)
