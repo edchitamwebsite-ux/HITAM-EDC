@@ -202,11 +202,11 @@ CREATE TABLE IF NOT EXISTS public.events (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Published';
 ALTER TABLE public.events ADD COLUMN IF NOT EXISTS is_featured BOOLEAN DEFAULT FALSE;
 ALTER TABLE public.events ADD COLUMN IF NOT EXISTS current_registrations INT DEFAULT 0;
 
 CREATE INDEX IF NOT EXISTS idx_events_slug ON public.events (slug);
-CREATE INDEX IF NOT EXISTS idx_events_status ON public.events (status);
 CREATE INDEX IF NOT EXISTS idx_events_start_time ON public.events (start_time);
 
 -- ------------------------------------------------------------------------------
@@ -231,6 +231,7 @@ CREATE TABLE IF NOT EXISTS public.event_teams (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.event_teams ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Confirmed';
 ALTER TABLE public.event_teams ADD COLUMN IF NOT EXISTS badge_type VARCHAR(50) DEFAULT 'DELEGATE';
 ALTER TABLE public.event_teams ADD COLUMN IF NOT EXISTS amount_paid_inr NUMERIC(10, 2) DEFAULT 0.00;
 ALTER TABLE public.event_teams ADD COLUMN IF NOT EXISTS checked_in_by VARCHAR(150);
@@ -293,6 +294,7 @@ CREATE TABLE IF NOT EXISTS public.startups (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Under_Review';
 ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS trl_level INT DEFAULT 3;
 ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS patents_filed INT DEFAULT 0;
 ALTER TABLE public.startups ADD COLUMN IF NOT EXISTS pilots_deployed INT DEFAULT 0;
@@ -328,7 +330,7 @@ CREATE TABLE IF NOT EXISTS public.student_pitches (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_pitches_status ON public.student_pitches (status);
+ALTER TABLE public.student_pitches ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Under_Review';
 CREATE INDEX IF NOT EXISTS idx_pitches_lead_email ON public.student_pitches (lead_email);
 
 -- ------------------------------------------------------------------------------
@@ -457,7 +459,7 @@ CREATE TABLE IF NOT EXISTS public.inquiries (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_inquiries_status ON public.inquiries (status);
+ALTER TABLE public.inquiries ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Unread';
 
 -- ------------------------------------------------------------------------------
 -- 2.15 REUSABLE ANNOUNCEMENTS & POPUP MODALS
@@ -550,7 +552,7 @@ ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- 4.1 USERS
 DROP POLICY IF EXISTS "Public can view basic user directory" ON public.users;
-CREATE POLICY "Public can view basic user directory" ON public.users FOR SELECT USING (status = 'Active');
+CREATE POLICY "Public can view basic user directory" ON public.users FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "Users can update own profile" ON public.users;
 CREATE POLICY "Users can update own profile" ON public.users FOR UPDATE USING (auth.uid() = auth_id);
@@ -575,8 +577,7 @@ CREATE POLICY "Admins can update system config" ON public.system_config FOR UPDA
 
 -- 4.3 EVENTS
 DROP POLICY IF EXISTS "Public read published events" ON public.events;
-CREATE POLICY "Public read published events" ON public.events FOR SELECT
-    USING (status IN ('Published', 'Live_Ongoing', 'Completed'));
+CREATE POLICY "Public read published events" ON public.events FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "Admins have full control over events" ON public.events;
 CREATE POLICY "Admins have full control over events" ON public.events FOR ALL
