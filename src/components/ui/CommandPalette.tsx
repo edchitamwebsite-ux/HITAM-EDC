@@ -64,7 +64,10 @@ export function CommandPalette() {
       { id: 'p-community', title: 'Community & Mentors', subtitle: 'Founder networks, discussion hubs & clubs', category: 'Pages', url: '/community' },
       { id: 'p-team', title: 'Secretariat & Team', subtitle: 'Faculty coordinators & student leaders', category: 'Pages', url: '/team' },
       { id: 'p-contact', title: 'Contact Desk', subtitle: 'Inquiries, partnerships & campus location', category: 'Pages', url: '/contact' },
-      { id: 'p-dash', title: 'Student Dashboard', subtitle: 'My event passes, blueprints & alerts', category: 'Pages', url: '/dashboard' },
+      { id: 'p-dash', title: 'Student Dashboard & Milestones', subtitle: 'Traction tracker, co-founder matchmaking & passes', category: 'Pages', url: '/dashboard' },
+      { id: 'p-checkin', title: 'Gate Verification Scanner', subtitle: 'Mobile camera QR check-in & live venue headcount', category: 'Pages', url: '/admin/checkin' },
+      { id: 'p-makerspace', title: 'Book 24/7 Makerspace Bay', subtitle: 'Reserve PCB milling, 3D printing & patent clinic slots', category: 'Pages', url: '/dashboard' },
+      { id: 'p-naac', title: 'NAAC A+ & MHRD IIC Exporter', subtitle: 'Accreditation compliance audit sheets & CSV report', category: 'Pages', url: '/admin' },
       { id: 'p-admin', title: 'Super Admin Command Center', subtitle: 'Participant rosters, switches & moderation', category: 'Pages', url: '/admin' },
     ];
 

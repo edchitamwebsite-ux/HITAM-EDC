@@ -10,6 +10,14 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { SensitiveWatermark } from '@/components/security/SensitiveWatermark';
+import { DigitalEntryPass } from '@/components/events/DigitalEntryPass';
+import { 
+  createEventTeam, 
+  joinEventTeam, 
+  getEventTeamByInviteCode, 
+  EventTeam, 
+  getSystemControls 
+} from '@/lib/data-store';
 import { 
   Calendar, 
   Clock, 
@@ -21,7 +29,10 @@ import {
   Check,
   QrCode,
   Printer,
-  Copy
+  Copy,
+  Users,
+  KeyRound,
+  Sparkles
 } from 'lucide-react';
 
 export default function EventDetailPage() {
@@ -64,7 +75,14 @@ export default function EventDetailPage() {
   };
 
   // Form Fields
-  const [regType, setRegType] = React.useState<'individual' | 'team'>('individual');
+  const [regType, setRegType] = React.useState<'team' | 'join' | 'individual'>('team');
+  const [track, setTrack] = React.useState<EventTeam['track']>('AI/ML & Edge Computing');
+  const [leadRollNo, setLeadRollNo] = React.useState('');
+  const [joinCode, setJoinCode] = React.useState('');
+  const [joinName, setJoinName] = React.useState('');
+  const [joinRollNo, setJoinRollNo] = React.useState('');
+  const [joinEmail, setJoinEmail] = React.useState('');
+  const [joinDept, setJoinDept] = React.useState('CSE');
   const [teamName, setTeamName] = React.useState('');
   const [leadName, setLeadName] = React.useState('');
   const [leadEmail, setLeadEmail] = React.useState('');
@@ -101,6 +119,35 @@ export default function EventDetailPage() {
     setMembers(updated);
   };
 
+  const handleJoinTeam = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!joinCode.trim() || !joinName.trim() || !joinRollNo.trim() || !joinEmail.trim()) {
+      setFormError('Please fill in invite code and all candidate fields.');
+      return;
+    }
+
+    const res = joinEventTeam(joinCode, {
+      name: joinName.trim(),
+      email: joinEmail.trim(),
+      rollNo: joinRollNo.trim().toUpperCase(),
+      department: joinDept,
+    });
+
+    if (!res.success || !res.team) {
+      setFormError(res.error || 'Failed to join team. Check code.');
+      return;
+    }
+
+    setRegistrationSuccess({
+      reg_code: res.team.inviteCode,
+      team: res.team,
+      lead: { name: res.team.leadName, email: res.team.leadEmail, college: 'HITAM', department: res.team.track },
+      team_name: res.team.teamName,
+      timestamp: new Date().toISOString(),
+    });
+  };
+
   const handleSubmitRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -118,12 +165,32 @@ export default function EventDetailPage() {
     setIsSubmitting(true);
 
     try {
-      const regCode = `HITAM-${event.slug.toUpperCase().slice(0, 4)}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const newTeam = createEventTeam({
+        eventId: event.id,
+        eventName: event.title,
+        teamName: regType === 'team' ? teamName.trim() : `${leadName} (Solo)`,
+        track: track,
+        leadName: leadName.trim(),
+        leadEmail: leadEmail.trim(),
+        leadRollNo: leadRollNo.trim().toUpperCase() || '25E51A0000',
+        leadPhone: leadPhone.trim(),
+        additionalMembers: regType === 'team'
+          ? members.filter(m => m.name.trim() !== '').map(m => ({
+              name: m.name,
+              email: m.email,
+              rollNo: m.email.split('@')[0].toUpperCase(),
+              department: m.college || 'Engineering',
+            }))
+          : [],
+      });
+
+      const regCode = newTeam.inviteCode;
       
       const payload = {
         event_id: event.id,
         reg_code: regCode,
         reg_type: regType,
+        team: newTeam,
         team_name: regType === 'team' ? teamName : null,
         lead: {
           name: leadName,
@@ -476,7 +543,12 @@ export default function EventDetailPage() {
               </p>
             </div>
 
-            {/* Visual Digital Ticket with Discrete Watermark */}
+            {registrationSuccess.team ? (
+              <div className="py-2">
+                <DigitalEntryPass team={registrationSuccess.team} />
+              </div>
+            ) : (
+            /* Visual Digital Ticket with Discrete Watermark */
             <div className="watermark-container relative p-5 rounded-2xl bg-slate-50 border border-slate-200 text-left space-y-2.5 font-mono text-xs shadow-subtle overflow-hidden">
               <SensitiveWatermark 
                 maskedIdentifier={registrationSuccess.lead.email.replace(/(.{2})(.*)(?=@)/, '$1***')}
@@ -548,6 +620,7 @@ export default function EventDetailPage() {
               </div>
             </div>
 
+            )}
             <div className="flex gap-2.5 pt-2">
               <Link href="/dashboard" className="flex-1">
                 <Button variant="primary" className="w-full text-xs">

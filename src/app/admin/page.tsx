@@ -50,6 +50,8 @@ import {
   getAuditLogs,
   AuditLogEntry,
   issueAccreditedPass,
+  getVenueHeadcount,
+  getEventTeams,
   resetAllRegistriesToInstitutionalBaseline
 } from '@/lib/data-store';
 import { 
@@ -89,8 +91,10 @@ import {
   SlidersHorizontal,
   Flame,
   FileCheck2,
-  Ticket
+  Ticket,
+  QrCode
 } from 'lucide-react';
+import { InstitutionalSummarySheet } from '@/components/admin/InstitutionalSummarySheet';
 
 export default function AdminConsolePage() {
   const [activeTab, setActiveTab] = React.useState<
@@ -168,6 +172,7 @@ export default function AdminConsolePage() {
 
   // 12. Inquiries State
   const [inquiries, setInquiries] = React.useState<any[]>([]);
+  const [isNaacSheetOpen, setIsNaacSheetOpen] = React.useState(false);
 
   // =========================================================================
   // SYNCHRONIZATION ON MOUNT
@@ -874,6 +879,142 @@ export default function AdminConsolePage() {
       ========================================================================= */}
       <section className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          {/* =====================================================================
+              LIVE TELEMETRY STRIP & ACCREDITATION ACTION BAR (EDITORIAL GRID)
+          ===================================================================== */}
+          <div className="mb-8 space-y-4">
+            {/* Top Telemetry Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase font-bold text-slate-500">Registrations</span>
+                  <Ticket className="h-3.5 w-3.5 text-[#437BC1]" />
+                </div>
+                <div className="text-2xl font-bold font-mono text-[#1D3461] mt-1">
+                  {registrations.length}
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5 font-medium">
+                  Conclave Applicants
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase font-bold text-slate-500">Gate Verified</span>
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                </div>
+                <div className="text-2xl font-bold font-mono text-emerald-600 mt-1">
+                  {registrations.filter(r => r.attended).length}
+                </div>
+                <div className="text-[10px] text-emerald-700 font-mono mt-0.5 font-bold">
+                  Live Gate Headcount
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase font-bold text-slate-500">Venture Startups</span>
+                  <Rocket className="h-3.5 w-3.5 text-[#437BC1]" />
+                </div>
+                <div className="text-2xl font-bold font-mono text-[#1D3461] mt-1">
+                  {startupsList.length}
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5 font-medium">
+                  Catalyst Incubatees
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase font-bold text-slate-500">Pending Pitches</span>
+                  <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
+                </div>
+                <div className="text-2xl font-bold font-mono text-[#174581] mt-1">
+                  {pitchesList.filter(p => p.status === 'Under_Review').length}
+                </div>
+                <div className="text-[10px] text-amber-700 font-medium mt-0.5">
+                  Awaiting Evaluation
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded col-span-2 sm:col-span-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase font-bold text-slate-500">Makerspace Bays</span>
+                  <Cpu className="h-3.5 w-3.5 text-[#437BC1]" />
+                </div>
+                <div className="text-2xl font-bold font-mono text-[#1D3461] mt-1">
+                  {baysList.filter(b => b.status === 'Occupied').length}/6
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5 font-medium">
+                  Active Prototyping
+                </div>
+              </div>
+            </div>
+
+            {/* Accreditation & Conclave Ops Action Bar */}
+            <div className="p-4 bg-white border border-[#E2E8F0] rounded flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#174581]" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#1D3461] font-mono">
+                    Conclave Operations & Accreditation Console
+                  </h3>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  NAAC Criterion 3.2 Audit Exporter · MIC Rating Engine · Mobile Gate Verification
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/admin/checkin">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="text-xs gap-1.5 bg-[#1D3461] hover:bg-[#174581]"
+                  >
+                    <QrCode className="h-3.5 w-3.5 text-[#F59E0B]" />
+                    <span>Launch Gate Scanner (/admin/checkin)</span>
+                  </Button>
+                </Link>
+
+                <Button
+                  onClick={handleExportCSV}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs gap-1.5 border-[#E2E8F0] hover:bg-slate-50 text-slate-700"
+                >
+                  <Download className="h-3.5 w-3.5 text-slate-600" />
+                  <span>Export NAAC A+ (CSV)</span>
+                </Button>
+
+                <Button
+                  onClick={() => setIsNaacSheetOpen(true)}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs gap-1.5 border-[#437BC1]/30 bg-[#437BC1]/5 text-[#174581] hover:bg-[#437BC1]/10"
+                >
+                  <FileCheck2 className="h-3.5 w-3.5 text-[#437BC1]" />
+                  <span>Print Institutional Summary Sheet</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Institutional Compliance Sheet Modal */}
+          <InstitutionalSummarySheet
+            isOpen={isNaacSheetOpen}
+            onClose={() => setIsNaacSheetOpen(false)}
+            metrics={{
+              totalRegistrations: registrations.length,
+              checkedInCount: registrations.filter(r => r.attended).length,
+              activeStartups: startupsList.length,
+              pendingPitches: pitchesList.filter(p => p.status === 'Under_Review').length,
+              approvedPitches: pitchesList.filter(p => p.status === 'Approved_Incubation').length,
+              allocatedBays: baysList.filter(b => b.status === 'Occupied').length,
+              openRoles: rolesList.length,
+            }}
+          />
 
           {/* =====================================================================
               TAB 1: HERO, TICKER & METRICS BROADCAST

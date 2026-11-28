@@ -426,10 +426,20 @@ const DEFAULT_AUDIT_LOGS: AuditLogEntry[] = [
 ];
 
 // Helper to safely dispatch custom events in browser environment
-function notifyStoreUpdate(entity: string) {
+export function notifyStoreUpdate(entity: string) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('edc_store_updated', { detail: { entity, timestamp: Date.now() } }));
   }
+}
+
+export function onStoreUpdate(callback: (entity?: string) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => {
+    const custom = e as CustomEvent;
+    callback(custom.detail?.entity);
+  };
+  window.addEventListener('edc_store_updated', handler);
+  return () => window.removeEventListener('edc_store_updated', handler);
 }
 
 // -------------------------------------------------------------
@@ -1126,7 +1136,585 @@ export function issueAccreditedPass(params: {
 }
 
 // -------------------------------------------------------------
-// 13. MASTER FACTORY RESET TO INSTITUTIONAL BASELINE
+// 13. LIVE EVENT TEAMS & GATE VERIFICATION ENGINE
+// -------------------------------------------------------------
+export interface EventTeamMember {
+  id: string;
+  name: string;
+  email: string;
+  rollNo: string;
+  department: string;
+  yearOfStudy?: number;
+}
+
+export interface EventTeam {
+  id: string;
+  eventId: string;
+  eventName: string;
+  teamName: string;
+  inviteCode: string; // e.g. EDC-CF84
+  track: 'AI/ML & Edge Computing' | 'CleanTech & EV Mobility' | 'Smart Cities & IoT' | 'HealthTech & MedDev' | 'Agritech' | 'Open Innovation';
+  leadName: string;
+  leadEmail: string;
+  leadRollNo: string;
+  leadPhone?: string;
+  members: EventTeamMember[];
+  qrToken: string;
+  checkedIn: boolean;
+  checkedInAt?: string;
+  checkedInBy?: string;
+  createdAt: string;
+}
+
+export const DEFAULT_EVENT_TEAMS: EventTeam[] = [
+  {
+    id: 'team-cf84',
+    eventId: 'concept-fusion-2026',
+    eventName: 'Concept Fusion 2026: Flagship Innovation Conclave',
+    teamName: 'NeuralRoots HITAM',
+    inviteCode: 'EDC-CF84',
+    track: 'AI/ML & Edge Computing',
+    leadName: 'Shaik Rehan',
+    leadEmail: '25E51A67G2@hitam.org',
+    leadRollNo: '25E51A67G2',
+    leadPhone: '+91 98480 22345',
+    members: [
+      { id: 'm-1', name: 'Shaik Rehan', email: '25E51A67G2@hitam.org', rollNo: '25E51A67G2', department: 'CSE (AI/ML)', yearOfStudy: 2 },
+      { id: 'm-2', name: 'K. Sai Akhil', email: '25E51A67H4@hitam.org', rollNo: '25E51A67H4', department: 'CSE (AI/ML)', yearOfStudy: 2 },
+      { id: 'm-3', name: 'P. Sneha Rao', email: '25E51A04J1@hitam.org', rollNo: '25E51A04J1', department: 'ECE', yearOfStudy: 2 },
+    ],
+    qrToken: 'EDC-TOKEN-CF84-99824',
+    checkedIn: false,
+    createdAt: '2026-03-01T10:30:00Z',
+  },
+  {
+    id: 'team-ai92',
+    eventId: 'concept-fusion-2026',
+    eventName: 'Concept Fusion 2026: Flagship Innovation Conclave',
+    teamName: 'Voltaic Grid Dynamics',
+    inviteCode: 'EDC-AI92',
+    track: 'CleanTech & EV Mobility',
+    leadName: 'Vikram Reddy',
+    leadEmail: 'vikram.reddy@hitam.org',
+    leadRollNo: '23E51A04B2',
+    leadPhone: '+91 99123 44567',
+    members: [
+      { id: 'm-4', name: 'Vikram Reddy', email: 'vikram.reddy@hitam.org', rollNo: '23E51A04B2', department: 'ECE', yearOfStudy: 3 },
+      { id: 'm-5', name: 'Ananya Sharma', email: 'ananya.s@hitam.org', rollNo: '23E51A03A9', department: 'MECH', yearOfStudy: 3 },
+    ],
+    qrToken: 'EDC-TOKEN-AI92-77123',
+    checkedIn: true,
+    checkedInAt: '2026-03-18T08:45:00Z',
+    checkedInBy: 'Coordinator Arun Kumar (Gate 1)',
+    createdAt: '2026-03-02T14:15:00Z',
+  },
+  {
+    id: 'team-ct15',
+    eventId: 'concept-fusion-2026',
+    eventName: 'Concept Fusion 2026: Flagship Innovation Conclave',
+    teamName: 'AgroPulse Telemetry',
+    inviteCode: 'EDC-CT15',
+    track: 'Agritech',
+    leadName: 'Divya Srikanth',
+    leadEmail: 'divya.s@hitam.org',
+    leadRollNo: '23E51A04E8',
+    leadPhone: '+91 94401 88921',
+    members: [
+      { id: 'm-6', name: 'Divya Srikanth', email: 'divya.s@hitam.org', rollNo: '23E51A04E8', department: 'ECE', yearOfStudy: 3 },
+      { id: 'm-7', name: 'Karthik Varma', email: 'karthik.v@hitam.org', rollNo: '23E51A05K2', department: 'CSE', yearOfStudy: 3 },
+    ],
+    qrToken: 'EDC-TOKEN-CT15-33419',
+    checkedIn: false,
+    createdAt: '2026-03-03T11:00:00Z',
+  },
+  {
+    id: 'team-hm77',
+    eventId: 'concept-fusion-2026',
+    eventName: 'Concept Fusion 2026: Flagship Innovation Conclave',
+    teamName: 'CardioEdge Health',
+    inviteCode: 'EDC-HM77',
+    track: 'HealthTech & MedDev',
+    leadName: 'Preeti Deshmukh',
+    leadEmail: 'preeti.d@hitam.org',
+    leadRollNo: '24E51A12F3',
+    leadPhone: '+91 97003 11209',
+    members: [
+      { id: 'm-8', name: 'Preeti Deshmukh', email: 'preeti.d@hitam.org', rollNo: '24E51A12F3', department: 'IT', yearOfStudy: 2 },
+    ],
+    qrToken: 'EDC-TOKEN-HM77-66512',
+    checkedIn: false,
+    createdAt: '2026-03-04T16:20:00Z',
+  },
+];
+
+export function getEventTeams(eventId?: string): EventTeam[] {
+  if (typeof window === 'undefined') return DEFAULT_EVENT_TEAMS;
+  try {
+    const raw = localStorage.getItem('edc_event_teams');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return eventId ? parsed.filter((t: EventTeam) => t.eventId === eventId) : parsed;
+      }
+    }
+    // initialize storage with defaults
+    localStorage.setItem('edc_event_teams', JSON.stringify(DEFAULT_EVENT_TEAMS));
+  } catch (err) {}
+  return eventId ? DEFAULT_EVENT_TEAMS.filter(t => t.eventId === eventId) : DEFAULT_EVENT_TEAMS;
+}
+
+export function getEventTeamByInviteCode(code: string): EventTeam | null {
+  const teams = getEventTeams();
+  const cleanCode = code.trim().toUpperCase();
+  return teams.find(t => t.inviteCode.toUpperCase() === cleanCode) || null;
+}
+
+export function getEventTeamByQrToken(token: string): EventTeam | null {
+  const teams = getEventTeams();
+  const cleanToken = token.trim();
+  return teams.find(t => t.qrToken === cleanToken || t.inviteCode.toUpperCase() === cleanToken.toUpperCase()) || null;
+}
+
+export function createEventTeam(params: {
+  eventId: string;
+  eventName: string;
+  teamName: string;
+  track: EventTeam['track'];
+  leadName: string;
+  leadEmail: string;
+  leadRollNo: string;
+  leadPhone?: string;
+  additionalMembers?: Array<{ name: string; email: string; rollNo: string; department: string }>;
+}): EventTeam {
+  const teams = getEventTeams();
+  
+  // Generate 6-char mnemonic code: EDC- + 2 letters + 2 digits (e.g., EDC-CF84)
+  const randomChars = Math.random().toString(36).substring(2, 6).toUpperCase();
+  const inviteCode = `EDC-${randomChars}`;
+  const qrToken = `EDC-PASS-${inviteCode}-${Math.floor(10000 + Math.random() * 90000)}`;
+
+  const leadMember: EventTeamMember = {
+    id: `mem-${Date.now()}-lead`,
+    name: params.leadName,
+    email: params.leadEmail,
+    rollNo: params.leadRollNo,
+    department: 'Engineering',
+    yearOfStudy: 2026,
+  };
+
+  const otherMembers: EventTeamMember[] = (params.additionalMembers || []).map((m, idx) => ({
+    id: `mem-${Date.now()}-${idx}`,
+    name: m.name,
+    email: m.email,
+    rollNo: m.rollNo,
+    department: m.department || 'Engineering',
+    yearOfStudy: 2026,
+  }));
+
+  const newTeam: EventTeam = {
+    id: `team-${Date.now()}`,
+    eventId: params.eventId,
+    eventName: params.eventName,
+    teamName: params.teamName,
+    inviteCode,
+    track: params.track,
+    leadName: params.leadName,
+    leadEmail: params.leadEmail,
+    leadRollNo: params.leadRollNo,
+    leadPhone: params.leadPhone,
+    members: [leadMember, ...otherMembers],
+    qrToken,
+    checkedIn: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  const updated = [newTeam, ...teams];
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_event_teams', JSON.stringify(updated));
+    // Also log to admin registrations
+    const allRegs = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
+    allRegs.unshift({
+      id: newTeam.id,
+      reg_code: inviteCode,
+      event_id: params.eventId,
+      team_name: newTeam.teamName,
+      lead: {
+        name: newTeam.leadName,
+        email: newTeam.leadEmail,
+        college: 'HITAM',
+        department: newTeam.track,
+      },
+      status: 'Confirmed',
+      attended: false,
+      timestamp: newTeam.createdAt,
+    });
+    localStorage.setItem('edc_all_registrations', JSON.stringify(allRegs));
+    logAdminAction('TEAM_REGISTERED', inviteCode, `Team "${newTeam.teamName}" registered for track ${newTeam.track}`);
+    notifyStoreUpdate('event_teams');
+  }
+  return newTeam;
+}
+
+export function joinEventTeam(inviteCode: string, member: {
+  name: string;
+  email: string;
+  rollNo: string;
+  department: string;
+}): { success: boolean; team?: EventTeam; error?: string } {
+  const teams = getEventTeams();
+  const cleanCode = inviteCode.trim().toUpperCase();
+  const teamIndex = teams.findIndex(t => t.inviteCode.toUpperCase() === cleanCode);
+
+  if (teamIndex === -1) {
+    return { success: false, error: `Invite code ${cleanCode} does not exist or has expired.` };
+  }
+
+  const team = teams[teamIndex];
+  if (team.members.length >= 4) {
+    return { success: false, error: `Team ${team.teamName} has already reached the maximum 4-member limit.` };
+  }
+
+  const alreadyMember = team.members.some(m => m.email.toLowerCase() === member.email.toLowerCase() || m.rollNo.toUpperCase() === member.rollNo.toUpperCase());
+  if (alreadyMember) {
+    return { success: false, error: `Student with roll number ${member.rollNo} is already registered in this team.` };
+  }
+
+  const newMember: EventTeamMember = {
+    id: `mem-${Date.now()}`,
+    name: member.name,
+    email: member.email,
+    rollNo: member.rollNo,
+    department: member.department,
+  };
+
+  const updatedTeam = {
+    ...team,
+    members: [...team.members, newMember],
+  };
+
+  teams[teamIndex] = updatedTeam;
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_event_teams', JSON.stringify(teams));
+    logAdminAction('TEAM_JOIN', cleanCode, `${member.name} (${member.rollNo}) joined team "${team.teamName}"`);
+    notifyStoreUpdate('event_teams');
+  }
+  return { success: true, team: updatedTeam };
+}
+
+export function verifyAndCheckInQr(
+  tokenOrCode: string, 
+  coordinatorName: string = 'EDC Gate Coordinator'
+): { success: boolean; alreadyCheckedIn?: boolean; team?: EventTeam; message: string } {
+  const teams = getEventTeams();
+  const query = tokenOrCode.trim();
+  
+  const teamIndex = teams.findIndex(
+    t => t.qrToken === query || 
+         t.inviteCode.toUpperCase() === query.toUpperCase() ||
+         query.includes(t.inviteCode.toUpperCase()) ||
+         t.leadRollNo.toUpperCase() === query.toUpperCase()
+  );
+
+  if (teamIndex === -1) {
+    return { 
+      success: false, 
+      message: `Invalid Pass / Token: "${query}". No matching team found in the Conclave registry.` 
+    };
+  }
+
+  const team = teams[teamIndex];
+
+  if (team.checkedIn) {
+    return {
+      success: false,
+      alreadyCheckedIn: true,
+      team,
+      message: `DUPLICATE ENTRY DETECTED! Team "${team.teamName}" was already checked in at ${new Date(team.checkedInAt || '').toLocaleTimeString()} by ${team.checkedInBy || 'Gate Staff'}.`,
+    };
+  }
+
+  const now = new Date().toISOString();
+  const updatedTeam: EventTeam = {
+    ...team,
+    checkedIn: true,
+    checkedInAt: now,
+    checkedInBy: coordinatorName,
+  };
+
+  teams[teamIndex] = updatedTeam;
+
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_event_teams', JSON.stringify(teams));
+    
+    // Update all_registrations mirror
+    const allRegs = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
+    const regIdx = allRegs.findIndex((r: any) => r.reg_code === team.inviteCode || r.id === team.id);
+    if (regIdx >= 0) {
+      allRegs[regIdx].attended = true;
+      allRegs[regIdx].status = 'Attended';
+      localStorage.setItem('edc_all_registrations', JSON.stringify(allRegs));
+    }
+    
+    logAdminAction('GATE_CHECKIN', team.inviteCode, `Check-in verified for "${team.teamName}" (${team.members.length} members). Verified by ${coordinatorName}`);
+    notifyStoreUpdate('event_teams');
+  }
+
+  return {
+    success: true,
+    team: updatedTeam,
+    message: `ACCESS GRANTED: Team "${updatedTeam.teamName}" (${updatedTeam.members.length} Members) successfully checked in!`,
+  };
+}
+
+export function getVenueHeadcount(): { totalRegistered: number; checkedInCount: number; pendingCount: number; totalDelegates: number } {
+  const teams = getEventTeams();
+  const totalRegistered = teams.length;
+  const checkedInCount = teams.filter(t => t.checkedIn).length;
+  const pendingCount = totalRegistered - checkedInCount;
+  const totalDelegates = teams.reduce((acc, t) => acc + (t.checkedIn ? t.members.length : 0), 0);
+  return { totalRegistered, checkedInCount, pendingCount, totalDelegates };
+}
+
+// -------------------------------------------------------------
+// 14. 24/7 MAKERSPACE LAB & PATENT CLINIC BOOKINGS
+// -------------------------------------------------------------
+export interface MakerspaceBooking {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  bayId: string;
+  bayName: string;
+  date: string;
+  timeSlot: string;
+  purpose: string;
+  status: 'confirmed' | 'cancelled' | 'completed';
+  createdAt: string;
+}
+
+export const DEFAULT_MAKERSPACE_BOOKINGS: MakerspaceBooking[] = [
+  {
+    id: 'mb-01',
+    userId: 'student-25E51A67G2',
+    userName: 'Shaik Rehan',
+    userEmail: '25E51A67G2@hitam.org',
+    bayId: 'bay-1',
+    bayName: 'Bay 01 — 3D Rapid Prototyping & Enclosures',
+    date: '2026-03-19',
+    timeSlot: '14:00 - 17:00',
+    purpose: '3D printing enclosure chassis for IoT edge device.',
+    status: 'confirmed',
+    createdAt: '2026-03-10T10:00:00Z',
+  },
+  {
+    id: 'mb-02',
+    userId: 'student-23E51A04B2',
+    userName: 'Vikram Reddy',
+    userEmail: 'vikram.reddy@hitam.org',
+    bayId: 'bay-2',
+    bayName: 'Bay 02 — Embedded Systems & LoRaWAN Rigs',
+    date: '2026-03-20',
+    timeSlot: '10:00 - 13:00',
+    purpose: 'PCB signal analyzer and spectrum verification.',
+    status: 'confirmed',
+    createdAt: '2026-03-11T12:30:00Z',
+  },
+  {
+    id: 'mb-03',
+    userId: 'student-24E51A12F3',
+    userName: 'Preeti Deshmukh',
+    userEmail: 'preeti.d@hitam.org',
+    bayId: 'bay-5',
+    bayName: 'Bay 05 — Patent & Legal Clinic Consultation',
+    date: '2026-03-21',
+    timeSlot: '15:00 - 16:30',
+    purpose: 'Prior art search and provisional patent drafting review.',
+    status: 'confirmed',
+    createdAt: '2026-03-12T09:15:00Z',
+  },
+];
+
+export function getMakerspaceBookings(userEmail?: string): MakerspaceBooking[] {
+  if (typeof window === 'undefined') return DEFAULT_MAKERSPACE_BOOKINGS;
+  try {
+    const raw = localStorage.getItem('edc_makerspace_bookings');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return userEmail ? parsed.filter((b: MakerspaceBooking) => b.userEmail.toLowerCase() === userEmail.toLowerCase()) : parsed;
+      }
+    }
+    localStorage.setItem('edc_makerspace_bookings', JSON.stringify(DEFAULT_MAKERSPACE_BOOKINGS));
+  } catch (err) {}
+  return userEmail ? DEFAULT_MAKERSPACE_BOOKINGS.filter(b => b.userEmail.toLowerCase() === userEmail.toLowerCase()) : DEFAULT_MAKERSPACE_BOOKINGS;
+}
+
+export function createMakerspaceBooking(booking: {
+  userName: string;
+  userEmail: string;
+  bayId: string;
+  bayName: string;
+  date: string;
+  timeSlot: string;
+  purpose: string;
+}): MakerspaceBooking {
+  const bookings = getMakerspaceBookings();
+  const newBooking: MakerspaceBooking = {
+    id: `book-${Date.now()}`,
+    userId: `user-${booking.userEmail.split('@')[0]}`,
+    userName: booking.userName,
+    userEmail: booking.userEmail,
+    bayId: booking.bayId,
+    bayName: booking.bayName,
+    date: booking.date,
+    timeSlot: booking.timeSlot,
+    purpose: booking.purpose,
+    status: 'confirmed',
+    createdAt: new Date().toISOString(),
+  };
+
+  const updated = [newBooking, ...bookings];
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_makerspace_bookings', JSON.stringify(updated));
+    logAdminAction('LAB_BAY_BOOKED', booking.bayId, `${booking.userName} reserved ${booking.bayName} on ${booking.date} (${booking.timeSlot})`);
+    notifyStoreUpdate('makerspace_bookings');
+  }
+  return newBooking;
+}
+
+export function cancelMakerspaceBooking(id: string): MakerspaceBooking[] {
+  const bookings = getMakerspaceBookings();
+  const updated = bookings.map(b => b.id === id ? { ...b, status: 'cancelled' as const } : b);
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_makerspace_bookings', JSON.stringify(updated));
+    logAdminAction('LAB_BAY_CANCELLED', id, 'Cancelled makerspace reservation');
+    notifyStoreUpdate('makerspace_bookings');
+  }
+  return updated;
+}
+
+// -------------------------------------------------------------
+// 15. BUILDER PROFILES & CO-FOUNDER MATCHMAKING
+// -------------------------------------------------------------
+export interface BuilderProfile {
+  id: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  rollNo: string;
+  department: string;
+  yearOfStudy: number;
+  headline: string;
+  skills: string[];
+  lookingFor: string[];
+  bio: string;
+  githubUrl?: string;
+  linkedinUrl?: string;
+  isOpenToCollaborate: boolean;
+}
+
+export const DEFAULT_BUILDER_PROFILES: BuilderProfile[] = [
+  {
+    id: 'bp-1',
+    userId: 'student-25E51A67G2',
+    fullName: 'Shaik Rehan',
+    email: '25E51A67G2@hitam.org',
+    rollNo: '25E51A67G2',
+    department: 'CSE (AI/ML)',
+    yearOfStudy: 2,
+    headline: 'Full-Stack & Edge AI Architect | Building Next-Gen Agritech Systems',
+    skills: ['Next.js App Router', 'TypeScript', 'TensorFlow Lite', 'Supabase', 'Python FastAPI', 'Docker'],
+    lookingFor: ['Mechanical / Thermal Engineer for drone cooling', 'Business Operations Lead'],
+    bio: '2nd-year AI engineer at HITAM passionate about autonomous farming robotics and on-device ML models. Finalist at Concept Fusion 2026.',
+    githubUrl: 'https://github.com/shaik-rehan',
+    linkedinUrl: 'https://linkedin.com/in/shaik-rehan-hitam',
+    isOpenToCollaborate: true,
+  },
+  {
+    id: 'bp-2',
+    userId: 'student-23E51A04B2',
+    fullName: 'Vikram Reddy',
+    email: 'vikram.reddy@hitam.org',
+    rollNo: '23E51A04B2',
+    department: 'ECE',
+    yearOfStudy: 3,
+    headline: 'Embedded Firmware Specialist | ESP32, FreeRTOS & Battery Telemetry',
+    skills: ['ESP32', 'FreeRTOS', 'C++', 'Altium Designer', 'CAN Bus', 'LoRaWAN'],
+    lookingFor: ['Flutter / React Native Developer for EV app', 'Grant Writer'],
+    bio: 'Leading hardware development for CleanWatt Dynamics. Designed smart battery pack telemetry board currently under field testing in Bay 02.',
+    githubUrl: 'https://github.com/vikram-reddy-hitam',
+    linkedinUrl: 'https://linkedin.com/in/vikram-reddy',
+    isOpenToCollaborate: true,
+  },
+  {
+    id: 'bp-3',
+    userId: 'student-23E51A03A9',
+    fullName: 'Sneha Patel',
+    email: 'sneha.p@hitam.org',
+    rollNo: '23E51A03A9',
+    department: 'MECH',
+    yearOfStudy: 3,
+    headline: 'CAD / FEA Design Engineer | Rapid Prototyping & Generative Design',
+    skills: ['SolidWorks', 'Ansys Fluent', '3D SLA/FDM Printing', 'Sheet Metal Fabrication', 'BOM Analysis'],
+    lookingFor: ['IoT Firmware Engineer', 'Marketing & Sales Strategist'],
+    bio: 'Passionate about sustainable hardware manufacturing and aerodynamic enclosures. Winner of HITAM Green Design Challenge 2025.',
+    isOpenToCollaborate: true,
+  },
+];
+
+export function getBuilderProfiles(): BuilderProfile[] {
+  if (typeof window === 'undefined') return DEFAULT_BUILDER_PROFILES;
+  try {
+    const raw = localStorage.getItem('edc_builder_profiles');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+    localStorage.setItem('edc_builder_profiles', JSON.stringify(DEFAULT_BUILDER_PROFILES));
+  } catch (err) {}
+  return DEFAULT_BUILDER_PROFILES;
+}
+
+export function saveBuilderProfile(profile: Partial<BuilderProfile> & { fullName: string; email: string }): BuilderProfile[] {
+  const list = getBuilderProfiles();
+  const id = profile.id || `bp-${Date.now()}`;
+  const existingIdx = list.findIndex(p => p.id === id || p.email.toLowerCase() === profile.email.toLowerCase());
+
+  const fullProfile: BuilderProfile = {
+    id,
+    userId: profile.userId || `user-${profile.email.split('@')[0]}`,
+    fullName: profile.fullName,
+    email: profile.email,
+    rollNo: profile.rollNo || profile.email.split('@')[0].toUpperCase(),
+    department: profile.department || 'Engineering',
+    yearOfStudy: profile.yearOfStudy || 2026,
+    headline: profile.headline || 'Student Innovator at HITAM',
+    skills: profile.skills || ['Innovation', 'Prototyping'],
+    lookingFor: profile.lookingFor || ['Collaborators'],
+    bio: profile.bio || '',
+    githubUrl: profile.githubUrl,
+    linkedinUrl: profile.linkedinUrl,
+    isOpenToCollaborate: profile.isOpenToCollaborate ?? true,
+  };
+
+  let updated: BuilderProfile[];
+  if (existingIdx >= 0) {
+    updated = [...list];
+    updated[existingIdx] = { ...updated[existingIdx], ...fullProfile };
+  } else {
+    updated = [fullProfile, ...list];
+  }
+
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_builder_profiles', JSON.stringify(updated));
+    logAdminAction('BUILDER_PROFILE_SAVE', fullProfile.fullName, 'Updated student builder portfolio');
+    notifyStoreUpdate('builder_profiles');
+  }
+  return updated;
+}
+
+// -------------------------------------------------------------
+// 16. MASTER FACTORY RESET TO INSTITUTIONAL BASELINE
 // -------------------------------------------------------------
 export function resetAllRegistriesToInstitutionalBaseline() {
   if (typeof window === 'undefined') return;
@@ -1140,6 +1728,9 @@ export function resetAllRegistriesToInstitutionalBaseline() {
   localStorage.removeItem('edc_makerspace_bays');
   localStorage.removeItem('edc_system_controls');
   localStorage.removeItem('edc_grants_registry');
+  localStorage.removeItem('edc_event_teams');
+  localStorage.removeItem('edc_makerspace_bookings');
+  localStorage.removeItem('edc_builder_profiles');
   logAdminAction('FACTORY_RESET', 'Entire Website System', 'Re-seeded all stores to institutional baseline');
   notifyStoreUpdate('all');
 }
