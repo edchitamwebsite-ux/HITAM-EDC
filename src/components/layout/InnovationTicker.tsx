@@ -2,14 +2,16 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { getHeroConfig, HeroConfig } from '@/lib/data-store';
+import { ArrowRight, AlertTriangle } from 'lucide-react';
+import { getHeroConfig, getSystemControls, HeroConfig, SystemControls } from '@/lib/data-store';
 
 export function InnovationTicker() {
   const [config, setConfig] = React.useState<HeroConfig | null>(null);
+  const [controls, setControls] = React.useState<SystemControls | null>(null);
 
   const loadData = React.useCallback(() => {
     setConfig(getHeroConfig());
+    setControls(getSystemControls());
   }, []);
 
   React.useEffect(() => {
@@ -24,6 +26,46 @@ export function InnovationTicker() {
       window.dispatchEvent(new Event('open_event_register_modal'));
     }
   };
+
+  // 1. Emergency Red Alert Override
+  if (controls?.emergencyAlertActive) {
+    return (
+      <aside aria-label="Emergency Notice" className="w-full bg-rose-700 text-white text-xs border-b border-rose-800 py-2">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 text-[11px] sm:text-xs">
+          <div className="flex items-center gap-2 overflow-hidden">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-white animate-pulse" />
+            <span className="font-mono font-bold uppercase tracking-wider text-rose-200 shrink-0">
+              {controls.emergencyAlertTitle}:
+            </span>
+            <span className="truncate text-white font-medium">
+              {controls.emergencyAlertMessage}
+            </span>
+          </div>
+          <span className="font-mono text-[10px] text-rose-200 hidden md:inline shrink-0">
+            Official Broadcast
+          </span>
+        </div>
+      </aside>
+    );
+  }
+
+  // 2. Maintenance Mode Override
+  if (controls?.maintenanceMode) {
+    return (
+      <aside aria-label="Maintenance Notice" className="w-full bg-amber-600 text-white text-xs border-b border-amber-700 py-2">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 text-[11px] sm:text-xs">
+          <div className="flex items-center gap-2">
+            <span className="font-mono font-bold uppercase tracking-wider text-amber-100">
+              CAMPUS NOTICE:
+            </span>
+            <span className="text-white font-medium">
+              Scheduled infrastructure maintenance in progress. Portals remain accessible in read-only mode.
+            </span>
+          </div>
+        </div>
+      </aside>
+    );
+  }
 
   if (config && config.tickerActive === false) {
     return null;

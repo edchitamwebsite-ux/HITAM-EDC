@@ -25,7 +25,32 @@ import {
   getRoles, 
   saveRole, 
   deleteRole, 
-  TalentRole 
+  TalentRole,
+  getUsers,
+  saveUser,
+  deleteUser,
+  updateUserRole,
+  toggleUserBan,
+  AdminUserAccount,
+  getPitches,
+  savePitch,
+  updatePitchStatus,
+  graduatePitchToIncubatedStartup,
+  StudentPitch,
+  getMakerspaceBays,
+  updateMakerspaceBay,
+  MakerspaceBay,
+  getSystemControls,
+  saveSystemControls,
+  SystemControls,
+  getGrants,
+  saveGrant,
+  deleteGrant,
+  OpportunityGrant,
+  getAuditLogs,
+  AuditLogEntry,
+  issueAccreditedPass,
+  resetAllRegistriesToInstitutionalBaseline
 } from '@/lib/data-store';
 import { 
   ShieldCheck, 
@@ -52,12 +77,24 @@ import {
   Sliders,
   Layers,
   Building2,
-  RefreshCw
+  RefreshCw,
+  Cpu,
+  Key,
+  UserPlus,
+  Lock,
+  Unlock,
+  CheckCircle2,
+  ArrowRight,
+  Send,
+  SlidersHorizontal,
+  Flame,
+  FileCheck2,
+  Ticket
 } from 'lucide-react';
 
 export default function AdminConsolePage() {
   const [activeTab, setActiveTab] = React.useState<
-    'broadcast' | 'startups' | 'governance' | 'events' | 'talent' | 'participants' | 'inquiries'
+    'broadcast' | 'startups' | 'pitches' | 'users' | 'governance' | 'events' | 'bays' | 'grants' | 'talent' | 'participants' | 'system' | 'inquiries'
   >('broadcast');
 
   // =========================================================================
@@ -74,29 +111,62 @@ export default function AdminConsolePage() {
   const [isStartupModalOpen, setIsStartupModalOpen] = React.useState(false);
   const [startupSearch, setStartupSearch] = React.useState('');
 
-  // 3. Mentors & Governance State
+  // 3. Pitches State
+  const [pitchesList, setPitchesList] = React.useState<StudentPitch[]>([]);
+  const [pitchFilter, setPitchFilter] = React.useState('All');
+  const [selectedPitch, setSelectedPitch] = React.useState<StudentPitch | null>(null);
+  const [isPitchDetailModalOpen, setIsPitchDetailModalOpen] = React.useState(false);
+
+  // 4. Users & RBAC State
+  const [usersList, setUsersList] = React.useState<AdminUserAccount[]>([]);
+  const [userSearch, setUserSearch] = React.useState('');
+  const [userRoleFilter, setUserRoleFilter] = React.useState('All');
+  const [isUserModalOpen, setIsUserModalOpen] = React.useState(false);
+  const [editingUser, setEditingUser] = React.useState<AdminUserAccount | null>(null);
+
+  // 5. Mentors & Governance State
   const [mentorsList, setMentorsList] = React.useState<MentorMember[]>([]);
   const [editingMentor, setEditingMentor] = React.useState<MentorMember | null>(null);
   const [isMentorModalOpen, setIsMentorModalOpen] = React.useState(false);
   const [mentorCategoryFilter, setMentorCategoryFilter] = React.useState('All');
 
-  // 4. Events State
+  // 6. Events State
   const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
   const [editingEvent, setEditingEvent] = React.useState<EventItem | null>(null);
   const [isEventModalOpen, setIsEventModalOpen] = React.useState(false);
   const [selectedEventId, setSelectedEventId] = React.useState<string>('');
 
-  // 5. Talent Ledger State
+  // 7. Makerspace Bays State
+  const [baysList, setBaysList] = React.useState<MakerspaceBay[]>([]);
+
+  // 8. Grants State
+  const [grantsList, setGrantsList] = React.useState<OpportunityGrant[]>([]);
+  const [editingGrant, setEditingGrant] = React.useState<OpportunityGrant | null>(null);
+  const [isGrantModalOpen, setIsGrantModalOpen] = React.useState(false);
+
+  // 9. Talent Ledger & Roles State
   const [rolesList, setRolesList] = React.useState<TalentRole[]>([]);
   const [editingRole, setEditingRole] = React.useState<TalentRole | null>(null);
   const [isRoleModalOpen, setIsRoleModalOpen] = React.useState(false);
+  const [collabRequests, setCollabRequests] = React.useState<any[]>([]);
 
-  // 6. Registrations State
+  // 10. Registrations & VIP Pass Issuer State
   const [registrations, setRegistrations] = React.useState<any[]>([]);
   const [searchParticipant, setSearchParticipant] = React.useState('');
   const [participantStatusFilter, setParticipantStatusFilter] = React.useState('All');
+  const [isVipPassModalOpen, setIsVipPassModalOpen] = React.useState(false);
+  const [vipName, setVipName] = React.useState('');
+  const [vipEmail, setVipEmail] = React.useState('');
+  const [vipCollege, setVipCollege] = React.useState('HITAM');
+  const [vipBadge, setVipBadge] = React.useState<'VIP Delegate' | 'Keynote Speaker' | 'Jury Evaluator' | 'Student Builder'>('VIP Delegate');
+  const [vipTeam, setVipTeam] = React.useState('');
 
-  // 7. Inquiries State
+  // 11. System Controls & Audit Logs State
+  const [systemControls, setSystemControlsState] = React.useState<SystemControls>(getSystemControls());
+  const [auditLogs, setAuditLogs] = React.useState<AuditLogEntry[]>([]);
+  const [isSavedSystem, setIsSavedSystem] = React.useState(false);
+
+  // 12. Inquiries State
   const [inquiries, setInquiries] = React.useState<any[]>([]);
 
   // =========================================================================
@@ -105,13 +175,19 @@ export default function AdminConsolePage() {
   const reloadAllData = React.useCallback(() => {
     setHeroConfigState(getHeroConfig());
     setStartupsList(getStartups());
+    setPitchesList(getPitches());
+    setUsersList(getUsers());
     setMentorsList(getMentors());
     const evts = getEvents();
     setEventsList(evts);
     if (evts.length > 0 && !selectedEventId) {
       setSelectedEventId(evts[0].id);
     }
+    setBaysList(getMakerspaceBays());
+    setGrantsList(getGrants());
     setRolesList(getRoles());
+    setSystemControlsState(getSystemControls());
+    setAuditLogs(getAuditLogs());
 
     // Registrations
     const savedRegs = localStorage.getItem('edc_all_registrations');
@@ -119,56 +195,11 @@ export default function AdminConsolePage() {
       try {
         setRegistrations(JSON.parse(savedRegs));
       } catch {}
-    } else {
-      const defaultRegs = [
-        {
-          id: 'reg-01',
-          reg_code: 'HITAM-CONC-8912',
-          event_id: 'concept-fusion-2026',
-          lead: { name: 'Arun Kumar', email: 'arun@hitam.org', phone: '+91 98480 12345', college: 'HITAM', department: 'CSE' },
-          team_name: 'CogniTech Titans',
-          reg_type: 'team',
-          status: 'Confirmed',
-          attended: true,
-          timestamp: '2026-10-18T10:14:00Z'
-        },
-        {
-          id: 'reg-02',
-          reg_code: 'HITAM-CONC-8913',
-          event_id: 'concept-fusion-2026',
-          lead: { name: 'Divya Srikanth', email: 'divya.s@hitam.org', phone: '+91 98480 54321', college: 'HITAM', department: 'ECE' },
-          team_name: 'SolarGrid Pioneers',
-          reg_type: 'team',
-          status: 'Confirmed',
-          attended: false,
-          timestamp: '2026-10-19T14:22:00Z'
-        },
-        {
-          id: 'reg-03',
-          reg_code: 'HITAM-CONC-8914',
-          event_id: 'concept-fusion-2026',
-          lead: { name: 'Rahul Varma', email: 'rahul.v@cbit.ac.in', phone: '+91 98480 99887', college: 'CBIT Hyderabad', department: 'IT' },
-          team_name: 'CyberHawks',
-          reg_type: 'team',
-          status: 'Pending',
-          attended: false,
-          timestamp: '2026-10-20T09:05:00Z'
-        },
-        {
-          id: 'reg-04',
-          reg_code: 'HITAM-ESUM-1044',
-          event_id: 'hitam-e-summit-2026',
-          lead: { name: 'Sahithi Reddy', email: 'sahithi@vce.ac.in', phone: '+91 91234 56789', college: 'VNR VJIET', department: 'CSE' },
-          team_name: null,
-          reg_type: 'individual',
-          status: 'Waitlisted',
-          attended: false,
-          timestamp: '2026-10-21T18:40:00Z'
-        }
-      ];
-      setRegistrations(defaultRegs);
-      localStorage.setItem('edc_all_registrations', JSON.stringify(defaultRegs));
     }
+
+    // Collab Requests
+    const savedCollabs = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');
+    setCollabRequests(savedCollabs);
 
     // Inquiries
     const savedInquiries = JSON.parse(localStorage.getItem('edc_inquiries') || '[]');
@@ -241,6 +272,73 @@ export default function AdminConsolePage() {
   const handleDeleteStartup = (id: string, name: string) => {
     if (confirm(`Are you sure you want to delete startup "${name}"? This will immediately remove it from the public directory.`)) {
       deleteStartup(id);
+    }
+  };
+
+  // =========================================================================
+  // ACTIONS: PITCHES & FOUNDRY INTAKE
+  // =========================================================================
+  const handleGraduatePitch = (pitch: StudentPitch) => {
+    if (confirm(`Graduate "${pitch.name}" into an officially incubated venture? This will publish it to the public directory and assign Cohort V.`)) {
+      graduatePitchToIncubatedStartup(pitch.id);
+      setIsPitchDetailModalOpen(false);
+    }
+  };
+
+  const handleUpdatePitchStatusAction = (pitchId: string, status: StudentPitch['status']) => {
+    updatePitchStatus(pitchId, status);
+  };
+
+  const handleAwardSeedGrant = (pitch: StudentPitch) => {
+    const amountStr = prompt(`Enter Seed Grant amount in INR for "${pitch.name}":`, '100000');
+    if (!amountStr) return;
+    const amount = Number(amountStr);
+    if (isNaN(amount) || amount <= 0) return;
+    updatePitchStatus(pitch.id, 'Approved_Incubation', { grantInr: amount });
+    alert(`₹${amount.toLocaleString('en-IN')} Seed Grant allocated to "${pitch.name}"!`);
+  };
+
+  // =========================================================================
+  // ACTIONS: USERS & RBAC
+  // =========================================================================
+  const handleOpenUserModal = (u?: AdminUserAccount) => {
+    if (u) {
+      setEditingUser(u);
+    } else {
+      setEditingUser({
+        id: `user-${Date.now()}`,
+        email: '',
+        fullName: '',
+        role: 'student',
+        college: 'HITAM Hyderabad',
+        department: 'Computer Science',
+        status: 'Active',
+        isHitamStudent: true,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    setIsUserModalOpen(true);
+  };
+
+  const handleSaveUserModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser || !editingUser.email || !editingUser.fullName) return;
+    saveUser(editingUser);
+    setIsUserModalOpen(false);
+    setEditingUser(null);
+  };
+
+  const handleRoleChange = (userId: string, newRole: any) => {
+    updateUserRole(userId, newRole);
+  };
+
+  const handleToggleBan = (userId: string) => {
+    toggleUserBan(userId);
+  };
+
+  const handleDeleteUser = (userId: string, email: string) => {
+    if (confirm(`Purge user account for "${email}"? This action cannot be undone.`)) {
+      deleteUser(userId);
     }
   };
 
@@ -343,6 +441,66 @@ export default function AdminConsolePage() {
   };
 
   // =========================================================================
+  // ACTIONS: MAKERSPACE BAYS
+  // =========================================================================
+  const handleAssignBayStartup = (bayId: string) => {
+    const startupNames = startupsList.map(s => s.name).join('\n');
+    const chosenName = prompt(`Enter Startup Name to allocate to ${bayId}:\n\nAvailable Ventures:\n${startupNames}`, startupsList[0]?.name);
+    if (!chosenName) return;
+    const target = startupsList.find(s => s.name.toLowerCase() === chosenName.toLowerCase());
+    updateMakerspaceBay(bayId, {
+      status: 'Occupied',
+      assignedStartupName: chosenName,
+      assignedStartupId: target?.id || 'manual-alloc',
+    });
+  };
+
+  const handleFreeBay = (bayId: string) => {
+    updateMakerspaceBay(bayId, {
+      status: 'Available',
+      assignedStartupName: undefined,
+      assignedStartupId: undefined,
+    });
+  };
+
+  // =========================================================================
+  // ACTIONS: GRANTS & CAPITAL PIPELINES
+  // =========================================================================
+  const handleOpenGrantModal = (g?: OpportunityGrant) => {
+    if (g) {
+      setEditingGrant(g);
+    } else {
+      setEditingGrant({
+        id: `grant-${Date.now()}`,
+        title: '',
+        organization: 'Telangana State Innovation Cell (TSIC)',
+        category: 'Grant',
+        deadline: '2026-12-31',
+        grant_or_prize: '₹2,50,000 Seed Grant',
+        location: 'Hyderabad, Telangana',
+        link_url: 'https://teamtsic.telangana.gov.in',
+        description: '',
+        eligibility: 'Student founders enrolled in Telangana universities.',
+      });
+    }
+    setIsGrantModalOpen(true);
+  };
+
+  const handleSaveGrantModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingGrant || !editingGrant.title || !editingGrant.organization) return;
+    saveGrant(editingGrant);
+    setIsGrantModalOpen(false);
+    setEditingGrant(null);
+  };
+
+  const handleDeleteGrant = (id: string, title: string) => {
+    if (confirm(`Remove grant "${title}" from the public opportunities catalog?`)) {
+      deleteGrant(id);
+    }
+  };
+
+  // =========================================================================
   // ACTIONS: TALENT LEDGER / OPEN ROLES
   // =========================================================================
   const handleOpenRoleModal = (role?: TalentRole) => {
@@ -377,7 +535,7 @@ export default function AdminConsolePage() {
   };
 
   // =========================================================================
-  // ACTIONS: PARTICIPANTS & CSV
+  // ACTIONS: PARTICIPANTS & VIP PASS GENERATOR
   // =========================================================================
   const handleToggleAttendance = (id: string) => {
     const updated = registrations.map(r => r.id === id ? { ...r, attended: !r.attended } : r);
@@ -389,6 +547,27 @@ export default function AdminConsolePage() {
     const updated = registrations.map(r => r.id === id ? { ...r, status: newStatus } : r);
     setRegistrations(updated);
     localStorage.setItem('edc_all_registrations', JSON.stringify(updated));
+  };
+
+  const handleIssueVipPass = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vipName || !vipEmail) return;
+    const pass = issueAccreditedPass({
+      leadName: vipName,
+      leadEmail: vipEmail,
+      college: vipCollege,
+      department: 'Invited Delegate',
+      eventId: selectedEventId || 'concept-fusion-2026',
+      badgeType: vipBadge,
+      teamName: vipTeam || undefined,
+    });
+    if (pass) {
+      alert(`Accredited Pass ${pass.reg_code} issued successfully for ${vipName}!`);
+      setIsVipPassModalOpen(false);
+      setVipName('');
+      setVipEmail('');
+      setVipTeam('');
+    }
   };
 
   const sanitizeCsvCell = (val: any): string => {
@@ -428,6 +607,26 @@ export default function AdminConsolePage() {
     document.body.removeChild(link);
   };
 
+  // =========================================================================
+  // ACTIONS: SYSTEM CONTROLS & FACTORY RESET
+  // =========================================================================
+  const handleSaveSystemControls = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveSystemControls(systemControls);
+    setIsSavedSystem(true);
+    setTimeout(() => setIsSavedSystem(false), 3000);
+  };
+
+  const handleFactoryReset = () => {
+    if (confirm('CAUTION: Are you sure you want to reset all registries to Institutional Baseline? This will clear local edits and restore official HITAM EDC seed data.')) {
+      if (prompt('Type "CONFIRM" to proceed with system reset:') === 'CONFIRM') {
+        resetAllRegistriesToInstitutionalBaseline();
+        alert('All stores successfully re-seeded to institutional baseline.');
+        window.location.reload();
+      }
+    }
+  };
+
   // Filtered Participants
   const filteredParticipants = registrations.filter((reg) => {
     const matchesEvent = !selectedEventId || reg.event_id === selectedEventId;
@@ -445,6 +644,19 @@ export default function AdminConsolePage() {
     <div className="bg-white text-slate-800 min-h-screen pb-24">
       
       {/* =========================================================================
+          ADMIN TOP BANNER (EMERGENCY / MAINTENANCE PREVIEW)
+      ========================================================================= */}
+      {systemControls.emergencyAlertActive && (
+        <div className="w-full bg-rose-600 text-white text-xs px-4 py-2 font-mono flex items-center justify-between border-b border-rose-700">
+          <div className="flex items-center gap-2 max-w-7xl mx-auto w-full">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-white animate-pulse" />
+            <span className="font-bold uppercase tracking-wider">{systemControls.emergencyAlertTitle}:</span>
+            <span className="truncate">{systemControls.emergencyAlertMessage}</span>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
           ADMIN TOP HEADER (DARK #1D3461 CANVAS)
       ========================================================================= */}
       <section className="py-6 border-b border-[#376996]/60 bg-[#1D3461] text-white">
@@ -461,9 +673,14 @@ export default function AdminConsolePage() {
                     EDC HITAM Command & Governance Center
                   </h1>
                   <Badge variant="amber" className="text-[10px] font-mono">Master Admin</Badge>
+                  {systemControls.registrationFreeze && (
+                    <span className="text-[10px] font-mono font-bold bg-rose-600/30 text-rose-300 border border-rose-500/50 px-2 py-0.5 rounded">
+                      REGISTRATIONS FROZEN
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-slate-300 mt-0.5 font-mono">
-                  Super Administrator: edc.hitam.website@hitam.org · Total Site Authority Active
+                  Authenticated Super Administrator: edc.hitam.website@hitam.org · Total System Governance
                 </p>
               </div>
             </div>
@@ -507,86 +724,146 @@ export default function AdminConsolePage() {
           
           <button
             onClick={() => setActiveTab('broadcast')}
-            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
               activeTab === 'broadcast'
                 ? 'border-[#174581] text-[#174581]'
                 : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
-            <BellRing className="h-4 w-4" />
-            1. Hero & Ticker Broadcast
+            <BellRing className="h-3.5 w-3.5" />
+            1. Hero & Ticker
           </button>
 
           <button
             onClick={() => setActiveTab('startups')}
-            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
               activeTab === 'startups'
                 ? 'border-[#174581] text-[#174581]'
                 : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
-            <Rocket className="h-4 w-4" />
+            <Rocket className="h-3.5 w-3.5" />
             2. Startups ({startupsList.length})
           </button>
 
           <button
+            onClick={() => setActiveTab('pitches')}
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
+              activeTab === 'pitches'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            3. Pitch Intake ({pitchesList.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab('users')}
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
+              activeTab === 'users'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <Key className="h-3.5 w-3.5" />
+            4. Users & RBAC ({usersList.length})
+          </button>
+
+          <button
             onClick={() => setActiveTab('governance')}
-            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
               activeTab === 'governance'
                 ? 'border-[#174581] text-[#174581]'
                 : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
-            <Users className="h-4 w-4" />
-            3. Mentors & Governance ({mentorsList.length})
+            <Users className="h-3.5 w-3.5" />
+            5. Governance ({mentorsList.length})
           </button>
 
           <button
             onClick={() => setActiveTab('events')}
-            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
               activeTab === 'events'
                 ? 'border-[#174581] text-[#174581]'
                 : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
-            <Calendar className="h-4 w-4" />
-            4. Events & Conclaves ({eventsList.length})
+            <Calendar className="h-3.5 w-3.5" />
+            6. Events ({eventsList.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab('bays')}
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
+              activeTab === 'bays'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <Cpu className="h-3.5 w-3.5" />
+            7. Lab Bays (6)
+          </button>
+
+          <button
+            onClick={() => setActiveTab('grants')}
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
+              activeTab === 'grants'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <Award className="h-3.5 w-3.5" />
+            8. Grants ({grantsList.length})
           </button>
 
           <button
             onClick={() => setActiveTab('talent')}
-            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
               activeTab === 'talent'
                 ? 'border-[#174581] text-[#174581]'
                 : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
-            <Briefcase className="h-4 w-4" />
-            5. Talent Ledger ({rolesList.length})
+            <Briefcase className="h-3.5 w-3.5" />
+            9. Talent Ledger ({rolesList.length})
           </button>
 
           <button
             onClick={() => setActiveTab('participants')}
-            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
               activeTab === 'participants'
                 ? 'border-[#174581] text-[#174581]'
                 : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
-            <Download className="h-4 w-4" />
-            6. Attendees & CSV ({registrations.length})
+            <Ticket className="h-3.5 w-3.5" />
+            10. Attendees & Passes ({registrations.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab('system')}
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
+              activeTab === 'system'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            11. System & Kill Switches
           </button>
 
           <button
             onClick={() => setActiveTab('inquiries')}
-            className={`py-3.5 px-3 text-xs font-bold font-mono transition-all flex items-center gap-2 border-b-2 whitespace-nowrap ${
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
               activeTab === 'inquiries'
                 ? 'border-[#174581] text-[#174581]'
                 : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
-            <MessageSquare className="h-4 w-4" />
-            7. Inquiries ({inquiries.length})
+            <MessageSquare className="h-3.5 w-3.5" />
+            12. Inquiries ({inquiries.length})
           </button>
 
         </div>
@@ -930,7 +1207,244 @@ export default function AdminConsolePage() {
           )}
 
           {/* =====================================================================
-              TAB 3: FACULTY, MENTORS & GOVERNANCE
+              TAB 3: PITCH INTAKE & VENTURE FOUNDRY DESK
+          ===================================================================== */}
+          {activeTab === 'pitches' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                    Idea Intake & Evaluation
+                  </span>
+                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                    Confidential Student Pitches & Pre-Incubation Pipeline ({pitchesList.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Review raw student proposals submitted via the &quot;Pitch an Idea&quot; portal. 1-click graduate into incubated ventures.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {['All', 'Under_Review', 'Shortlisted_DemoDay', 'Approved_Incubation'].map((st) => (
+                    <button
+                      key={st}
+                      onClick={() => setPitchFilter(st)}
+                      className={`px-2.5 py-1 rounded text-xs font-mono font-semibold transition-all ${
+                        pitchFilter === st
+                          ? 'bg-[#174581] text-white'
+                          : 'bg-white text-slate-600 border border-[#E2E8F0] hover:bg-slate-50'
+                      }`}
+                    >
+                      {st.replace(/_/g, ' ')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {pitchesList
+                  .filter(p => pitchFilter === 'All' || p.status === pitchFilter)
+                  .map((pitch) => (
+                    <Card key={pitch.id} className="p-5 border-[#E2E8F0] flex flex-col justify-between space-y-3">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2 mb-2">
+                          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
+                            pitch.status === 'Approved_Incubation'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : pitch.status === 'Shortlisted_DemoDay'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}>
+                            {pitch.status.replace(/_/g, ' ')}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-500">{pitch.sector}</span>
+                        </div>
+
+                        <h4 className="text-base font-bold text-[#1D3461] font-heading">{pitch.name}</h4>
+                        <p className="text-[11px] font-mono text-[#437BC1] mt-0.5">{pitch.lead_email}</p>
+                        
+                        <div className="mt-2 text-xs text-slate-600 space-y-1">
+                          <p className="line-clamp-2"><strong>Problem:</strong> {pitch.problem}</p>
+                          <p className="line-clamp-2"><strong>Solution:</strong> {pitch.solution}</p>
+                        </div>
+
+                        {pitch.seed_grant_inr && (
+                          <div className="mt-2 text-[11px] font-mono text-emerald-700 font-bold">
+                            Grant Allocated: ₹{pitch.seed_grant_inr.toLocaleString('en-IN')}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <Button
+                            variant="steel-primary"
+                            size="sm"
+                            onClick={() => handleGraduatePitch(pitch)}
+                            className="text-[11px] font-bold py-1 w-full justify-center"
+                          >
+                            Graduate to Startup →
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleAwardSeedGrant(pitch)}
+                            className="text-[11px] py-1 w-full justify-center text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                          >
+                            Award Grant
+                          </Button>
+                        </div>
+
+                        <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                          <span>{new Date(pitch.created_at).toLocaleDateString()}</span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => handleUpdatePitchStatusAction(pitch.id, 'Shortlisted_DemoDay')}
+                              className="text-amber-700 hover:underline"
+                            >
+                              Shortlist
+                            </button>
+                            <span>·</span>
+                            <button
+                              onClick={() => handleUpdatePitchStatusAction(pitch.id, 'Rejected')}
+                              className="text-red-600 hover:underline"
+                            >
+                              Archive
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 4: USERS & RBAC MATRIX
+          ===================================================================== */}
+          {activeTab === 'users' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                    Access & Role Permissions
+                  </span>
+                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                    User Accounts & Role-Based Access Control ({usersList.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Grant administrative privileges, promote students to founder or mentor roles, and suspend accounts.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="relative w-48 sm:w-64">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Search users..."
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs text-slate-900"
+                    />
+                  </div>
+
+                  <Button
+                    variant="steel-primary"
+                    size="sm"
+                    onClick={() => handleOpenUserModal()}
+                    className="text-xs font-bold gap-1.5 shrink-0"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    Create Account
+                  </Button>
+                </div>
+              </div>
+
+              {/* Users Table */}
+              <div className="border border-[#E2E8F0] rounded-md bg-white overflow-hidden shadow-xs">
+                <table className="w-full text-left text-xs text-slate-700">
+                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-mono font-bold text-slate-600 uppercase tracking-wider">
+                    <tr>
+                      <th className="p-3 pl-4">User / Email</th>
+                      <th className="p-3">Department & College</th>
+                      <th className="p-3">Current Role</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Created</th>
+                      <th className="p-3 pr-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {usersList
+                      .filter(u => !userSearch || u.email.toLowerCase().includes(userSearch.toLowerCase()) || u.fullName.toLowerCase().includes(userSearch.toLowerCase()))
+                      .map((u) => (
+                        <tr key={u.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="p-3 pl-4">
+                            <span className="font-bold text-slate-900 block">{u.fullName}</span>
+                            <span className="text-[11px] font-mono text-[#437BC1]">{u.email}</span>
+                          </td>
+                          <td className="p-3">
+                            <div className="text-slate-800">{u.department}</div>
+                            <div className="text-slate-400 text-[10px]">{u.college}</div>
+                          </td>
+                          <td className="p-3">
+                            <select
+                              value={u.role}
+                              onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                              className="p-1 bg-white border border-[#E2E8F0] rounded text-[11px] font-mono font-bold text-[#174581]"
+                            >
+                              <option value="student">student</option>
+                              <option value="founder">founder</option>
+                              <option value="mentor">mentor</option>
+                              <option value="judge">judge</option>
+                              <option value="campus_ambassador">campus_ambassador</option>
+                              <option value="faculty_advisor">faculty_advisor</option>
+                              <option value="admin">admin (super)</option>
+                            </select>
+                          </td>
+                          <td className="p-3">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                              u.status === 'Active'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-red-50 text-red-700 border border-red-200'
+                            }`}>
+                              {u.status}
+                            </span>
+                          </td>
+                          <td className="p-3 text-[10px] font-mono text-slate-400">
+                            {new Date(u.createdAt).toLocaleDateString()}
+                          </td>
+                          <td className="p-3 pr-4 text-right space-x-1.5">
+                            <button
+                              onClick={() => handleToggleBan(u.id)}
+                              className={`p-1.5 rounded border text-xs font-mono font-bold ${
+                                u.status === 'Active'
+                                  ? 'border-amber-200 text-amber-700 hover:bg-amber-50'
+                                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                              }`}
+                              title={u.status === 'Active' ? 'Suspend Account' : 'Reactivate Account'}
+                            >
+                              {u.status === 'Active' ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                            </button>
+                            <button
+                              onClick={() => handleDeleteUser(u.id, u.email)}
+                              className="p-1.5 rounded border border-red-200 text-red-600 hover:bg-red-50"
+                              title="Purge Account"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 5: FACULTY, MENTORS & GOVERNANCE
           ===================================================================== */}
           {activeTab === 'governance' && (
             <div className="space-y-6">
@@ -1027,7 +1541,7 @@ export default function AdminConsolePage() {
           )}
 
           {/* =====================================================================
-              TAB 4: EVENTS & CONCLAVES STUDIO
+              TAB 6: EVENTS & CONCLAVES STUDIO
           ===================================================================== */}
           {activeTab === 'events' && (
             <div className="space-y-6">
@@ -1133,7 +1647,159 @@ export default function AdminConsolePage() {
           )}
 
           {/* =====================================================================
-              TAB 5: TALENT LEDGER & CO-FOUNDER ROLES
+              TAB 7: MAKERSPACE LAB BAYS
+          ===================================================================== */}
+          {activeTab === 'bays' && (
+            <div className="space-y-6">
+              <div>
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                  Physical Prototyping Infrastructure
+                </span>
+                <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                  HITAM Green Campus Makerspace Bays & Hardware Sandbox
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Manage physical lab occupancy, high-precision equipment allocation, and bench pairing for incubated ventures.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {baysList.map((bay) => (
+                  <Card key={bay.id} className="p-5 border-[#E2E8F0] space-y-3 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2 mb-2">
+                        <span className="text-xs font-mono font-bold text-[#174581]">{bay.bayNumber}</span>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                          bay.status === 'Occupied' 
+                            ? 'bg-amber-100 text-amber-800' 
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}>
+                          {bay.status}
+                        </span>
+                      </div>
+
+                      <h4 className="text-sm font-bold text-[#1D3461] font-heading">{bay.name}</h4>
+                      
+                      <div className="mt-2 text-xs">
+                        <span className="text-slate-500 text-[11px] block">Allocated Venture:</span>
+                        <strong className="text-slate-900 font-semibold text-xs">
+                          {bay.assignedStartupName || 'None (Open for Booking)'}
+                        </strong>
+                      </div>
+
+                      <div className="mt-3">
+                        <span className="text-[10px] font-mono text-slate-400 block mb-1">Equipment Rig:</span>
+                        <div className="flex flex-wrap gap-1">
+                          {bay.equipment.map((eq, i) => (
+                            <span key={i} className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-50 border border-slate-200 text-slate-600">
+                              {eq}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+                      {bay.status === 'Occupied' ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleFreeBay(bay.id)}
+                          className="text-xs py-1 text-slate-600 hover:bg-slate-100 w-full"
+                        >
+                          Clear Allocation
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="steel-primary"
+                          size="sm"
+                          onClick={() => handleAssignBayStartup(bay.id)}
+                          className="text-xs py-1 w-full"
+                        >
+                          Allocate Venture →
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 8: GRANTS & CAPITAL PIPELINES
+          ===================================================================== */}
+          {activeTab === 'grants' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                    Capital Pipelines
+                  </span>
+                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                    Institutional Grants & State Accelerators ({grantsList.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Publish non-dilutive government grants, fellowships, and VC acceleration pipelines displayed on the Opportunities portal.
+                  </p>
+                </div>
+
+                <Button
+                  variant="steel-primary"
+                  size="sm"
+                  onClick={() => handleOpenGrantModal()}
+                  className="text-xs font-bold gap-1.5 shadow-xs"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add New Grant
+                </Button>
+              </div>
+
+              <div className="border border-[#E2E8F0] rounded-md divide-y divide-[#E2E8F0] bg-white shadow-xs">
+                {grantsList.map((g) => (
+                  <div key={g.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC]">
+                    <div className="space-y-1 max-w-xl">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-[#1D3461] font-heading">{g.title}</span>
+                        <Badge variant="teal" className="text-[10px]">{g.category}</Badge>
+                      </div>
+                      <p className="text-xs text-slate-500 font-mono">
+                        {g.organization} · Deadline: {g.deadline}
+                      </p>
+                      <p className="text-xs text-slate-600">{g.description}</p>
+                      <span className="text-[11px] font-mono text-emerald-700 font-bold block pt-1">
+                        Funding: {g.grant_or_prize}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenGrantModal(g)}
+                        className="text-xs gap-1"
+                      >
+                        <Edit className="h-3.5 w-3.5 text-[#437BC1]" />
+                        Edit
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleDeleteGrant(g.id, g.title)}
+                        className="text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 9: TALENT LEDGER & CO-FOUNDER ROLES
           ===================================================================== */}
           {activeTab === 'talent' && (
             <div className="space-y-6">
@@ -1206,11 +1872,37 @@ export default function AdminConsolePage() {
                   </div>
                 ))}
               </div>
+
+              {/* Incoming Collab Requests */}
+              <div className="pt-6 border-t border-[#E2E8F0]">
+                <h3 className="text-base font-bold text-[#1D3461] font-heading mb-2">
+                  Student Talent Applications Received ({collabRequests.length})
+                </h3>
+                {collabRequests.length === 0 ? (
+                  <p className="text-xs text-slate-400 font-mono">No incoming student role applications recorded yet.</p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {collabRequests.map((c, i) => (
+                      <Card key={i} className="p-4 border-[#E2E8F0] space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <strong className="text-slate-900">{c.applicantName}</strong>
+                          <span className="font-mono text-slate-400 text-[10px]">{new Date(c.submittedAt || Date.now()).toLocaleDateString()}</span>
+                        </div>
+                        <p className="text-[11px] font-mono text-[#437BC1]">Applied: {c.roleTitle} @ {c.startupName}</p>
+                        <p className="text-xs text-slate-600 bg-slate-50 p-2 rounded border border-slate-100">&ldquo;{c.note || 'No note provided'}&rdquo;</p>
+                        <a href={`mailto:${c.applicantEmail}`} className="text-[11px] font-mono text-[#174581] hover:underline block pt-1">
+                          Email Applicant: {c.applicantEmail}
+                        </a>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
           {/* =====================================================================
-              TAB 6: PARTICIPANTS & ATTENDANCE ROSTER
+              TAB 10: PARTICIPANTS & VIP PASS GENERATOR
           ===================================================================== */}
           {activeTab === 'participants' && (
             <div className="space-y-6">
@@ -1223,19 +1915,31 @@ export default function AdminConsolePage() {
                     Participant Rosters & Attendance Registry
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Review submissions, approve delegates, record attendance, and export authorized CSVs.
+                    Review submissions, approve delegates, record attendance, issue VIP passes, and export authorized CSVs.
                   </p>
                 </div>
 
-                <Button 
-                  variant="steel-primary" 
-                  size="sm" 
-                  onClick={handleExportCSV} 
-                  className="text-xs gap-1.5 shadow-xs"
-                >
-                  <Download className="h-4 w-4" />
-                  Export Authorized CSV
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsVipPassModalOpen(true)}
+                    className="text-xs font-bold gap-1.5"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Issue VIP / Speaker Pass
+                  </Button>
+
+                  <Button 
+                    variant="steel-primary" 
+                    size="sm" 
+                    onClick={handleExportCSV} 
+                    className="text-xs gap-1.5 shadow-xs"
+                  >
+                    <Download className="h-4 w-4" />
+                    Export Authorized CSV
+                  </Button>
+                </div>
               </div>
 
               {/* Event Selector & Filters */}
@@ -1319,6 +2023,9 @@ export default function AdminConsolePage() {
                           <tr key={reg.id} className="hover:bg-slate-50 transition-colors">
                             <td className="p-3 pl-4 font-mono font-bold text-[#1D3461]">
                               {reg.reg_code}
+                              {reg.badge_type && (
+                                <span className="block text-[9px] font-mono text-amber-700 font-normal">[{reg.badge_type}]</span>
+                              )}
                             </td>
                             <td className="p-3">
                               <span className="font-bold text-slate-900 block">{reg.lead?.name}</span>
@@ -1389,7 +2096,210 @@ export default function AdminConsolePage() {
           )}
 
           {/* =====================================================================
-              TAB 7: SECRETARIAT & INQUIRIES
+              TAB 11: SYSTEM CONTROLS, KILL SWITCHES & AUDIT TRAIL
+          ===================================================================== */}
+          {activeTab === 'system' && (
+            <div className="space-y-6 max-w-4xl">
+              <div>
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                  Supreme Governance
+                </span>
+                <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                  Platform Architecture, Master Kill Switches & Audit Trail
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Global security overrides, registration freezes, emergency broadcast banner, and cryptographic action logging.
+                </p>
+              </div>
+
+              {isSavedSystem && (
+                <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-300 text-xs text-emerald-800 flex items-center gap-2 font-mono">
+                  <Check className="h-4 w-4 text-emerald-600" />
+                  <span>Platform control state saved and broadcasted!</span>
+                </div>
+              )}
+
+              {/* Master Kill Switches Form */}
+              <form onSubmit={handleSaveSystemControls} className="space-y-4">
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <h3 className="text-sm font-bold text-[#1D3461] font-heading border-b border-[#E2E8F0] pb-2">
+                    Master Platform Switches
+                  </h3>
+
+                  <div className="space-y-3">
+                    {/* Switch 1: Registration Freeze */}
+                    <div className="flex items-center justify-between p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <div>
+                        <strong className="text-xs text-slate-900 block font-heading">Global Registration Freeze</strong>
+                        <span className="text-[11px] text-slate-500">Instantly halt all new event delegate registrations platform-wide</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSystemControlsState({ ...systemControls, registrationFreeze: !systemControls.registrationFreeze })}
+                        className={`px-3 py-1 rounded text-xs font-mono font-bold ${
+                          systemControls.registrationFreeze ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {systemControls.registrationFreeze ? 'FROZEN (LOCKED)' : 'NORMAL (OPEN)'}
+                      </button>
+                    </div>
+
+                    {/* Switch 2: Pitch Intake Freeze */}
+                    <div className="flex items-center justify-between p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <div>
+                        <strong className="text-xs text-slate-900 block font-heading">Student Pitch Intake</strong>
+                        <span className="text-[11px] text-slate-500">Controls whether students can submit new idea proposals</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSystemControlsState({ ...systemControls, pitchIntakeActive: !systemControls.pitchIntakeActive })}
+                        className={`px-3 py-1 rounded text-xs font-mono font-bold ${
+                          systemControls.pitchIntakeActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {systemControls.pitchIntakeActive ? 'ACCEPTING' : 'CLOSED'}
+                      </button>
+                    </div>
+
+                    {/* Switch 3: Maintenance Mode */}
+                    <div className="flex items-center justify-between p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <div>
+                        <strong className="text-xs text-slate-900 block font-heading">Maintenance Alert Mode</strong>
+                        <span className="text-[11px] text-slate-500">Flags public site with scheduled maintenance advisory banner</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSystemControlsState({ ...systemControls, maintenanceMode: !systemControls.maintenanceMode })}
+                        className={`px-3 py-1 rounded text-xs font-mono font-bold ${
+                          systemControls.maintenanceMode ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {systemControls.maintenanceMode ? 'ACTIVE' : 'OFF'}
+                      </button>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Emergency Red Alert Broadcast */}
+                <Card className="p-6 border-[#E2E8F0] space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-rose-800 font-heading">
+                        Emergency Red Alert Banner
+                      </h3>
+                      <p className="text-xs text-slate-500">Broadcasts a high-priority red alert at the very top of every public page</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSystemControlsState({ ...systemControls, emergencyAlertActive: !systemControls.emergencyAlertActive })}
+                      className={`px-3 py-1 rounded text-xs font-mono font-bold ${
+                        systemControls.emergencyAlertActive ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {systemControls.emergencyAlertActive ? 'BROADCASTING' : 'DISABLED'}
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Alert Headline</label>
+                    <input
+                      type="text"
+                      value={systemControls.emergencyAlertTitle}
+                      onChange={(e) => setSystemControlsState({ ...systemControls, emergencyAlertTitle: e.target.value })}
+                      className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold text-rose-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Alert Message</label>
+                    <textarea
+                      rows={2}
+                      value={systemControls.emergencyAlertMessage}
+                      onChange={(e) => setSystemControlsState({ ...systemControls, emergencyAlertMessage: e.target.value })}
+                      className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                    />
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
+                      Save Platform Controls
+                    </Button>
+                  </div>
+                </Card>
+              </form>
+
+              {/* Cryptographic Audit Trail */}
+              <Card className="p-6 border-[#E2E8F0] space-y-3">
+                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading">
+                      Cryptographic Administrative Audit Trail ({auditLogs.length} Events)
+                    </h3>
+                    <p className="text-xs text-slate-500">Real-time immutable log of admin actions, target entities, and timestamps</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(auditLogs, null, 2));
+                      const a = document.createElement('a');
+                      a.setAttribute('href', dataStr);
+                      a.setAttribute('download', `edc-audit-trail-${Date.now()}.json`);
+                      a.click();
+                    }}
+                    className="text-xs gap-1"
+                  >
+                    <Download className="h-3 w-3" />
+                    Download JSON
+                  </Button>
+                </div>
+
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {auditLogs.map((log) => (
+                    <div key={log.id} className="p-2.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-mono flex items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-[#174581]">[{log.action}]</span>
+                          <span className="text-slate-800 font-semibold">{log.target}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-0.5">{log.details}</p>
+                      </div>
+                      <span className="text-[10px] text-slate-400 shrink-0">
+                        {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+
+              {/* Master Factory Reset */}
+              <Card className="p-6 border-red-200 bg-red-50/30 space-y-3">
+                <div className="border-b border-red-200 pb-2">
+                  <h3 className="text-sm font-bold text-red-900 font-heading">
+                    Master Factory Reset to Institutional Baseline
+                  </h3>
+                  <p className="text-xs text-red-700/80">
+                    Re-seeds all registries, statistics, events, and venture catalogs to official default records.
+                  </p>
+                </div>
+                <div className="flex justify-end">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleFactoryReset}
+                    className="text-xs font-bold text-red-700 border-red-300 hover:bg-red-100 gap-1.5"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5 text-red-700" />
+                    Reset All Registries to Baseline
+                  </Button>
+                </div>
+              </Card>
+
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 12: SECRETARIAT & INQUIRIES
           ===================================================================== */}
           {activeTab === 'inquiries' && (
             <div className="space-y-6">
@@ -1573,6 +2483,103 @@ export default function AdminConsolePage() {
                 </Button>
                 <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
                   Save Venture
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </Modal>
+
+      {/* =========================================================================
+          MODAL: CREATE / EDIT USER ACCOUNT
+      ========================================================================= */}
+      <Modal
+        isOpen={isUserModalOpen}
+        onClose={() => setIsUserModalOpen(false)}
+        maxWidth="md"
+      >
+        <div className="space-y-4">
+          <div className="border-b border-[#E2E8F0] pb-2">
+            <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
+              Identity Management
+            </span>
+            <h3 className="text-lg font-bold text-[#1D3461] font-heading">
+              {editingUser?.email ? `Edit User: ${editingUser.email}` : 'Create Account'}
+            </h3>
+          </div>
+
+          {editingUser && (
+            <form onSubmit={handleSaveUserModal} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingUser.fullName}
+                  onChange={(e) => setEditingUser({ ...editingUser, fullName: e.target.value })}
+                  placeholder="e.g. Rahul Varma"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Official Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={editingUser.email}
+                  onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                  placeholder="student@hitam.org"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Designated Role *</label>
+                  <select
+                    value={editingUser.role}
+                    onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value as any })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono font-bold text-[#174581]"
+                  >
+                    <option value="student">student</option>
+                    <option value="founder">founder</option>
+                    <option value="mentor">mentor</option>
+                    <option value="judge">judge</option>
+                    <option value="campus_ambassador">campus_ambassador</option>
+                    <option value="faculty_advisor">faculty_advisor</option>
+                    <option value="admin">admin (super)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Department</label>
+                  <input
+                    type="text"
+                    value={editingUser.department}
+                    onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })}
+                    placeholder="Computer Science"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">College / Institution</label>
+                <input
+                  type="text"
+                  value={editingUser.college}
+                  onChange={(e) => setEditingUser({ ...editingUser, college: e.target.value })}
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#E2E8F0] flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setIsUserModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
+                  Save Account
                 </Button>
               </div>
             </form>
@@ -1814,6 +2821,107 @@ export default function AdminConsolePage() {
       </Modal>
 
       {/* =========================================================================
+          MODAL: CREATE / EDIT GRANT
+      ========================================================================= */}
+      <Modal
+        isOpen={isGrantModalOpen}
+        onClose={() => setIsGrantModalOpen(false)}
+        maxWidth="md"
+      >
+        <div className="space-y-4">
+          <div className="border-b border-[#E2E8F0] pb-2">
+            <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
+              Capital Pipeline
+            </span>
+            <h3 className="text-lg font-bold text-[#1D3461] font-heading">
+              {editingGrant?.title ? `Edit: ${editingGrant.title}` : 'Add Institutional Grant'}
+            </h3>
+          </div>
+
+          {editingGrant && (
+            <form onSubmit={handleSaveGrantModal} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Grant / Program Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingGrant.title}
+                  onChange={(e) => setEditingGrant({ ...editingGrant, title: e.target.value })}
+                  placeholder="e.g. TSIC Rural Innovator Catalyst Grant"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Host Organization *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingGrant.organization}
+                  onChange={(e) => setEditingGrant({ ...editingGrant, organization: e.target.value })}
+                  placeholder="e.g. Telangana State Innovation Cell"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Funding / Prize</label>
+                  <input
+                    type="text"
+                    value={editingGrant.grant_or_prize}
+                    onChange={(e) => setEditingGrant({ ...editingGrant, grant_or_prize: e.target.value })}
+                    placeholder="e.g. ₹5,00,000 Non-Dilutive Grant"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Application Deadline</label>
+                  <input
+                    type="date"
+                    value={editingGrant.deadline}
+                    onChange={(e) => setEditingGrant({ ...editingGrant, deadline: e.target.value })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Application URL</label>
+                <input
+                  type="url"
+                  value={editingGrant.link_url}
+                  onChange={(e) => setEditingGrant({ ...editingGrant, link_url: e.target.value })}
+                  placeholder="https://..."
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={editingGrant.description}
+                  onChange={(e) => setEditingGrant({ ...editingGrant, description: e.target.value })}
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#E2E8F0] flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setIsGrantModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
+                  Save Grant
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </Modal>
+
+      {/* =========================================================================
           MODAL: CREATE / EDIT TALENT ROLE
       ========================================================================= */}
       <Modal
@@ -1913,6 +3021,99 @@ export default function AdminConsolePage() {
               </div>
             </form>
           )}
+        </div>
+      </Modal>
+
+      {/* =========================================================================
+          MODAL: ISSUE VIP / ACCREDITED PASS
+      ========================================================================= */}
+      <Modal
+        isOpen={isVipPassModalOpen}
+        onClose={() => setIsVipPassModalOpen(false)}
+        maxWidth="md"
+      >
+        <div className="space-y-4">
+          <div className="border-b border-[#E2E8F0] pb-2">
+            <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
+              Manual Accreditation Studio
+            </span>
+            <h3 className="text-lg font-bold text-[#1D3461] font-heading">
+              Issue Official Accredited Pass
+            </h3>
+          </div>
+
+          <form onSubmit={handleIssueVipPass} className="space-y-3 text-xs">
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Delegate / Guest Name *</label>
+              <input
+                type="text"
+                required
+                value={vipName}
+                onChange={(e) => setVipName(e.target.value)}
+                placeholder="e.g. Prof. Rajesh Kumar (VC / Speaker)"
+                className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
+              />
+            </div>
+
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Delegate Email *</label>
+              <input
+                type="email"
+                required
+                value={vipEmail}
+                onChange={(e) => setVipEmail(e.target.value)}
+                placeholder="delegate@domain.com"
+                className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Accreditation Badge</label>
+                <select
+                  value={vipBadge}
+                  onChange={(e) => setVipBadge(e.target.value as any)}
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono font-bold text-[#174581]"
+                >
+                  <option value="VIP Delegate">VIP Delegate</option>
+                  <option value="Keynote Speaker">Keynote Speaker</option>
+                  <option value="Jury Evaluator">Jury Evaluator</option>
+                  <option value="Student Builder">Student Builder</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Institution / Organization</label>
+                <input
+                  type="text"
+                  value={vipCollege}
+                  onChange={(e) => setVipCollege(e.target.value)}
+                  placeholder="HITAM / T-Hub / IIT-H"
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Team Name (Optional)</label>
+              <input
+                type="text"
+                value={vipTeam}
+                onChange={(e) => setVipTeam(e.target.value)}
+                placeholder="Leave blank for individual"
+                className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+              />
+            </div>
+
+            <div className="pt-3 border-t border-[#E2E8F0] flex justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsVipPassModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
+                Generate & Issue Pass
+              </Button>
+            </div>
+          </form>
         </div>
       </Modal>
 

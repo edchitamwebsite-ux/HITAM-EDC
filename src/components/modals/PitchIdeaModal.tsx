@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { X, Sparkles, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { savePitch, getSystemControls } from '@/lib/data-store';
 
 export function PitchIdeaModal() {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -14,6 +15,8 @@ export function PitchIdeaModal() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSuccess, setIsSuccess] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  const controls = typeof window !== 'undefined' ? getSystemControls() : null;
 
   React.useEffect(() => {
     const handleOpen = () => {
@@ -27,6 +30,11 @@ export function PitchIdeaModal() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!controls?.pitchIntakeActive) {
+      setError('Student pitch intake is temporarily closed by administration for milestone audits.');
+      return;
+    }
+
     if (!title || !problem || !solution || !founderEmail) {
       setError('Please complete all required fields.');
       return;
@@ -45,16 +53,20 @@ export function PitchIdeaModal() {
         sector,
         stage: 'Ideation',
         lead_email: founderEmail,
-        status: 'Under_Review',
+        funding_requested: 100000,
+        status: 'Under_Review' as const,
         created_at: new Date().toISOString(),
       };
 
-      // 1. Save to local student registry
+      // 1. Save directly into centralized data store for admin review
+      savePitch(payload);
+
+      // 2. Save to local student registry
       const existing = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
       existing.unshift(payload);
       localStorage.setItem('edc_my_startups', JSON.stringify(existing));
 
-      // 2. Fire and forget to server
+      // 3. Fire and forget to server
       fetch('/api/startups/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -2,12 +2,24 @@
 
 import * as React from 'react';
 import { TalentLedger } from '@/components/opportunities/TalentLedger';
-import { OPPORTUNITIES_LIST } from '@/lib/data';
+import { getGrants, OpportunityGrant } from '@/lib/data-store';
 import { Button } from '@/components/ui/Button';
 import { ExternalLink, Sparkles, Trophy, Calendar } from 'lucide-react';
 
 export default function OpportunitiesPage() {
   const [activeTab, setActiveTab] = React.useState<'roles' | 'grants'>('roles');
+  const [grantsList, setGrantsList] = React.useState<OpportunityGrant[]>([]);
+
+  const loadData = React.useCallback(() => {
+    setGrantsList(getGrants());
+  }, []);
+
+  React.useEffect(() => {
+    loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, [loadData]);
 
   return (
     <div className="bg-white text-slate-700 min-h-screen pb-20">
@@ -47,7 +59,7 @@ export default function OpportunitiesPage() {
                   : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
-              Institutional Grants & State Accelerators ({OPPORTUNITIES_LIST.length})
+              Institutional Grants & State Accelerators ({grantsList.length})
             </button>
           </div>
         </div>
@@ -74,7 +86,7 @@ export default function OpportunitiesPage() {
               </div>
 
               <div className="divide-y divide-[#E2E8F0]">
-                {OPPORTUNITIES_LIST.map((opp) => (
+                {grantsList.map((opp) => (
                   <div key={opp.id} className="grid grid-cols-12 px-5 py-4 items-center gap-2 hover:bg-[#F8FAFC] transition-colors">
                     <div className="col-span-4 space-y-0.5">
                       <strong className="text-xs font-bold text-[#1D3461] block font-heading">{opp.title}</strong>

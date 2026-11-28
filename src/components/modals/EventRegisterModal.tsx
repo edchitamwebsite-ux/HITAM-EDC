@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { X, CheckCircle2, AlertCircle, QrCode, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { getSystemControls } from '@/lib/data-store';
 
 export function EventRegisterModal() {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -16,6 +17,8 @@ export function EventRegisterModal() {
   const [confirmedPass, setConfirmedPass] = React.useState<any | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
+  const controls = typeof window !== 'undefined' ? getSystemControls() : null;
+
   React.useEffect(() => {
     const handleOpen = () => {
       setIsOpen(true);
@@ -28,6 +31,11 @@ export function EventRegisterModal() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (controls?.registrationFreeze) {
+      setError('Registrations are currently frozen by administration for quota balancing.');
+      return;
+    }
+
     if (!leadName || !leadEmail) {
       setError('Please provide lead name and email.');
       return;
