@@ -85,6 +85,49 @@ export default function StudentDashboardPage() {
     setCollabRequests(savedCollabs);
   }, []);
 
+  const handleClaimFlagshipPass = () => {
+    const newPass = {
+      reg_code: `HITAM-CF26-${Math.floor(1000 + Math.random() * 9000)}`,
+      event_id: 'concept-fusion-2026',
+      event_title: 'Concept Fusion 2026: Hardware & DeepTech Conclave',
+      event_date: 'March 18, 2026 • 09:30 AM IST',
+      event_venue: 'Main Auditorium & Hardware Maker Bay, HITAM Campus',
+      lead_name: userProfile.fullName,
+      lead_email: userProfile.email,
+      reg_type: 'individual',
+      status: 'Confirmed',
+      attended: false,
+      timestamp: new Date().toISOString()
+    };
+
+    const updated = [newPass, ...registrations];
+    setRegistrations(updated);
+    localStorage.setItem('edc_my_registrations', JSON.stringify(updated));
+
+    // Also register in master admin pool
+    try {
+      const allRegs = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
+      const adminEntry = {
+        id: `reg-${Date.now()}`,
+        reg_code: newPass.reg_code,
+        event_id: 'concept-fusion-2026',
+        lead: { 
+          name: userProfile.fullName, 
+          email: userProfile.email, 
+          phone: '+91 98480 12345', 
+          college: userProfile.college, 
+          department: userProfile.department 
+        },
+        team_name: null,
+        reg_type: 'individual',
+        status: 'Confirmed',
+        attended: false,
+        timestamp: new Date().toISOString()
+      };
+      localStorage.setItem('edc_all_registrations', JSON.stringify([adminEntry, ...allRegs]));
+    } catch {}
+  };
+
   const handleCopyCode = (code: string) => {
     if (typeof navigator !== 'undefined') {
       navigator.clipboard.writeText(code);
@@ -122,13 +165,13 @@ export default function StudentDashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             
             <div className="flex items-center gap-4">
-              <div className="h-16 w-16 rounded-2xl bg-navy-900 border border-navy-800 flex items-center justify-center text-white font-bold text-2xl shadow-sm">
+              <div className="h-16 w-16 rounded-2xl bg-[#174581] border border-[#1D3461] flex items-center justify-center text-white font-bold text-2xl shadow-sm">
                 {userProfile.initials}
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-bold text-navy-900 font-heading">{userProfile.fullName}</h1>
-                  <Badge variant={userProfile.role === 'Super Administrator' ? 'amber' : 'teal'} className="text-[10px]">
+                  <h1 className="text-2xl font-bold text-[#1D3461] font-heading">{userProfile.fullName}</h1>
+                  <Badge variant={userProfile.role === 'Super Administrator' ? 'amber' : 'steel'} className="text-[10px]">
                     {userProfile.role}
                   </Badge>
                 </div>
@@ -140,14 +183,14 @@ export default function StudentDashboardPage() {
 
             <div className="flex items-center gap-3">
               <Link href="/startups/submit">
-                <Button variant="teal" size="sm" className="text-xs gap-1.5 shadow-sm">
+                <Button variant="steel" size="sm" className="text-xs gap-1.5 shadow-sm">
                   <Sparkles className="h-3.5 w-3.5" />
                   Submit Idea
                 </Button>
               </Link>
               <Link href="/events">
-                <Button variant="outline" size="sm" className="text-xs gap-1.5">
-                  <Calendar className="h-3.5 w-3.5" />
+                <Button variant="outline" size="sm" className="text-xs gap-1.5 border-[#376996]/40 text-[#174581]">
+                  <Calendar className="h-3.5 w-3.5 text-[#437BC1]" />
                   Browse Events
                 </Button>
               </Link>
@@ -165,8 +208,8 @@ export default function StudentDashboardPage() {
               onClick={() => setActiveTab('events')}
               className={`py-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 ${
                 activeTab === 'events'
-                  ? 'border-navy-900 text-navy-900'
-                  : 'border-transparent text-slate-500 hover:text-navy-900'
+                  ? 'border-[#174581] text-[#174581]'
+                  : 'border-transparent text-slate-500 hover:text-[#174581]'
               }`}
             >
               <Calendar className="h-4 w-4" />
@@ -177,8 +220,8 @@ export default function StudentDashboardPage() {
               onClick={() => setActiveTab('startups')}
               className={`py-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 ${
                 activeTab === 'startups'
-                  ? 'border-navy-900 text-navy-900'
-                  : 'border-transparent text-slate-500 hover:text-navy-900'
+                  ? 'border-[#174581] text-[#174581]'
+                  : 'border-transparent text-slate-500 hover:text-[#174581]'
               }`}
             >
               <Rocket className="h-4 w-4" />
@@ -227,17 +270,30 @@ export default function StudentDashboardPage() {
               </div>
 
               {registrations.length === 0 ? (
-                <Card className="border-slate-200 bg-white p-12 text-center max-w-md mx-auto shadow-card">
-                  <Calendar className="h-10 w-10 text-slate-400 mx-auto mb-3" />
-                  <h3 className="text-base font-bold text-navy-900 font-heading">No Event Registrations Yet</h3>
-                  <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                    You have not registered for any upcoming conclaves. Explore our flagship events like Concept Fusion 2026.
+                <Card className="border-slate-200 bg-white p-8 sm:p-12 text-center max-w-lg mx-auto shadow-card rounded-2xl">
+                  <div className="h-14 w-14 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center mx-auto mb-4">
+                    <Sparkles className="h-7 w-7" />
+                  </div>
+                  <h3 className="text-lg font-bold text-navy-900 font-heading">Claim Your Official Event Pass</h3>
+                  <p className="mt-2 text-xs text-slate-600 leading-relaxed max-w-sm mx-auto">
+                    You have not registered for any conclaves yet. As a registered student, you are eligible for instant digital entry to our flagship conclave.
                   </p>
-                  <Link href="/events" className="mt-5 inline-block">
-                    <Button variant="navy" size="sm" className="text-xs">
-                      Explore Events
+                  <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <Button 
+                      variant="teal" 
+                      size="sm" 
+                      onClick={handleClaimFlagshipPass}
+                      className="w-full sm:w-auto text-xs font-bold gap-2 shadow-sm"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Claim Concept Fusion 2026 Pass
                     </Button>
-                  </Link>
+                    <Link href="/events" className="w-full sm:w-auto">
+                      <Button variant="outline" size="sm" className="w-full sm:w-auto text-xs">
+                        Browse All Events
+                      </Button>
+                    </Link>
+                  </div>
                 </Card>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

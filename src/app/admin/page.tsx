@@ -352,7 +352,7 @@ export default function AdminConsolePage() {
     <div className="bg-slate-50 text-slate-800 min-h-screen pb-24">
       
       {/* Admin Top Header */}
-      <section className="py-6 border-b border-navy-800 bg-navy-950 text-white">
+      <section className="py-6 border-b border-[#376996]/50 bg-[#1D3461] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             
@@ -365,7 +365,7 @@ export default function AdminConsolePage() {
                   <h1 className="text-xl sm:text-2xl font-bold tracking-tight font-heading">EDC HITAM Command Center</h1>
                   <Badge variant="amber" className="text-[10px]">Super Admin</Badge>
                 </div>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <p className="text-xs text-slate-200 mt-0.5">
                   Authenticated Role: Super Administrator (edc.hitam.website@hitam.org)
                 </p>
               </div>
@@ -376,7 +376,7 @@ export default function AdminConsolePage() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="text-xs border-slate-700 text-slate-200 hover:bg-navy-900"
+                  className="text-xs border-[#376996] text-white bg-[#174581] hover:bg-[#1D3461]"
                 >
                   View Website
                 </Button>
@@ -407,8 +407,8 @@ export default function AdminConsolePage() {
             onClick={() => setActiveTab('events')}
             className={`py-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'events'
-                ? 'border-navy-900 text-navy-900'
-                : 'border-transparent text-slate-500 hover:text-navy-900'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
             }`}
           >
             <Calendar className="h-4 w-4" />

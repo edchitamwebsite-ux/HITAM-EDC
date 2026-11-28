@@ -12,7 +12,7 @@ import {
 
 export function Footer() {
   return (
-    <footer className="border-t border-navy-800 bg-navy-950 text-slate-300 text-sm">
+    <footer className="border-t border-[#376996]/40 bg-[#1D3461] text-slate-200 text-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           
@@ -32,24 +32,24 @@ export function Footer() {
                 <span className="font-extrabold text-white text-base tracking-tight font-heading">
                   Entrepreneurship Development Cell
                 </span>
-                <span className="text-xs text-teal-400 font-semibold tracking-wide">
+                <span className="text-xs text-[#5A83B5] font-semibold tracking-wide">
                   HITAM Hyderabad
                 </span>
               </div>
             </div>
 
-            <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
+            <p className="text-xs text-slate-300 leading-relaxed max-w-sm">
               Empowering student founders and innovators through experiential learning, venture mentorship, maker labs, and seed capital access at the Hyderabad Institute of Technology and Management.
             </p>
 
             <div className="pt-1 flex flex-wrap gap-2 text-[11px]">
-              <span className="px-2.5 py-1 rounded-md bg-navy-900 border border-navy-800 text-slate-300 font-medium">
+              <span className="px-2.5 py-1 rounded-md bg-[#174581] border border-[#376996] text-white font-medium">
                 NAAC A+ Accredited
               </span>
-              <span className="px-2.5 py-1 rounded-md bg-navy-900 border border-navy-800 text-slate-300 font-medium">
+              <span className="px-2.5 py-1 rounded-md bg-[#174581] border border-[#376996] text-white font-medium">
                 Autonomous Institution
               </span>
-              <span className="px-2.5 py-1 rounded-md bg-navy-900 border border-teal-800/60 text-teal-300 font-medium">
+              <span className="px-2.5 py-1 rounded-md bg-[#174581] border border-[#437BC1] text-[#5A83B5] font-medium">
                 T-Hub Ecosystem Partner
               </span>
             </div>

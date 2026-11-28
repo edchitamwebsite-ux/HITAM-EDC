@@ -10,6 +10,14 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Official EDC Institutional Palette (from HITAM CDC Design System)
+        edc: {
+          indigo: '#1D3461',   /* Deep backgrounds, main headings */
+          azure: '#174581',    /* Navbar, primary brand containers */
+          baltic: '#376996',   /* Card borders, secondary elements */
+          steel: '#437BC1',    /* Primary CTA buttons, active links */
+          glaucous: '#5A83B5', /* Badges, subtle accents, icons */
+        },
         // Official Institutional Navy Palette
         navy: {
           50: '#F0F4F9',

@@ -4,6 +4,12 @@
 
 @layer base {
   :root {
+    --edc-indigo: #1D3461;   /* Deep backgrounds, main headings */
+    --edc-azure: #174581;    /* Navbar, primary brand containers */
+    --edc-baltic: #376996;   /* Card borders, secondary elements */
+    --edc-steel: #437BC1;    /* Primary CTA buttons, active links */
+    --edc-glaucous: #5A83B5; /* Badges, subtle accents, icons */
+
     --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --background: 210 40% 98%; /* #f8fafc */

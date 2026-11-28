@@ -93,7 +93,7 @@ export function Navbar({ userRole, userEmail }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-navy-800 bg-navy-900 text-white shadow-subtle">
+    <header className="sticky top-0 z-40 w-full border-b border-[#1D3461] bg-[#174581] text-white shadow-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           
@@ -111,9 +111,9 @@ export function Navbar({ userRole, userEmail }: NavbarProps) {
             </div>
             <div className="flex flex-col">
               <span className="font-extrabold text-lg text-white tracking-tight flex items-center gap-1.5 font-heading">
-                EDC <span className="text-teal-400">HITAM</span>
+                EDC <span className="text-[#5A83B5]">HITAM</span>
               </span>
-              <span className="text-[11px] text-slate-300 tracking-wider uppercase font-medium">
+              <span className="text-[11px] text-slate-200 tracking-wider uppercase font-medium">
                 Entrepreneurship Development Cell
               </span>
             </div>
@@ -129,8 +129,8 @@ export function Navbar({ userRole, userEmail }: NavbarProps) {
                   href={link.href}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors ${
                     active
-                      ? 'text-white bg-navy-800 border border-navy-700'
-                      : 'text-slate-300 hover:text-white hover:bg-navy-800/60'
+                      ? 'text-white bg-[#1D3461] border border-[#376996]'
+                      : 'text-slate-100 hover:text-white hover:bg-[#1D3461]/60'
                   }`}
                 >
                   {link.label}
@@ -148,12 +148,12 @@ export function Navbar({ userRole, userEmail }: NavbarProps) {
                   window.dispatchEvent(new Event('open_command_palette'));
                 }
               }}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-navy-800/80 hover:bg-navy-800 text-slate-300 hover:text-white border border-navy-700/80 text-xs transition-colors shadow-sm"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1D3461]/70 hover:bg-[#1D3461] text-slate-200 hover:text-white border border-[#376996]/60 text-xs transition-colors shadow-sm"
               title="Global search (Ctrl+K)"
             >
-              <Search className="h-3.5 w-3.5 text-teal-400" />
-              <span className="text-[11px] text-slate-400">Search</span>
-              <kbd className="text-[9px] px-1.5 py-0.5 bg-navy-900 border border-navy-700 rounded text-slate-400 font-mono">⌘K</kbd>
+              <Search className="h-3.5 w-3.5 text-[#5A83B5]" />
+              <span className="text-[11px] text-slate-300">Search</span>
+              <kbd className="text-[9px] px-1.5 py-0.5 bg-[#174581] border border-[#376996] rounded text-slate-300 font-mono">⌘K</kbd>
             </button>
 
             {isAdminLoggedIn ? (

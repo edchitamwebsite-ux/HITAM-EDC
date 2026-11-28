@@ -4,6 +4,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { AnnouncementPopup } from '@/components/events/AnnouncementPopup';
 import { AnnouncementBanner } from '@/components/events/AnnouncementBanner';
+import { InnovationTicker } from '@/components/layout/InnovationTicker';
 import { CommandPalette } from '@/components/ui/CommandPalette';
 
 export const metadata: Metadata = {
@@ -65,6 +66,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans selection:bg-teal-100 selection:text-teal-900">
         <AnnouncementBanner />
+        <InnovationTicker />
         <Navbar />
         <main className="flex-1">
           {children}

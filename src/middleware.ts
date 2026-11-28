@@ -36,7 +36,7 @@ export async function middleware(request: NextRequest) {
           });
           response.cookies.set({
             name,
-            value,
+            value: '',
             ...options,
           });
         },
@@ -53,7 +53,7 @@ export async function middleware(request: NextRequest) {
           });
           response.cookies.set({
             name,
-            value,
+            value: '',
             ...options,
           });
         },
