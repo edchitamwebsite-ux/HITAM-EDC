@@ -731,111 +731,33 @@ DROP POLICY IF EXISTS "System can insert audit logs" ON public.audit_logs;
 CREATE POLICY "System can insert audit logs" ON public.audit_logs FOR INSERT WITH CHECK (true);
 
 -- ==============================================================================
--- 5. SEED DATA (INSTITUTIONAL DEFAULTS)
+-- 5. MINIMAL SYSTEM BASELINE (NO DUMMY COMPANIES, NO DUMMY USERS, NO DUMMY EVENTS)
+-- All real startups, events, mentors, and pitches will be created via Admin Page
 -- ==============================================================================
 
--- 5.1 System Config
+-- 5.1 System Baseline Configuration
 INSERT INTO public.system_config (id, headline, subheadline, ticker_text, ticker_active, conclave_spots_total, conclave_spots_registered, conclave_prize, conclave_dates)
 VALUES (
     'primary',
     'Autonomous Student Foundry & Venture Incubation',
     'Catalyzing engineering student IP into venture-backed technology companies through multidisciplinary makerspaces, non-dilutive seed grants, and tier-one VC syndicates.',
-    'Concept Fusion 2026: 74/100 Teams Registered — Final 26 Seats Available',
+    'HITAM EDC Innovation Portal Live',
     true,
     100,
-    74,
-    '₹2,50,000 Prize Pool',
-    'March 18–20, 2026'
+    0,
+    'Institutional Innovation Grant',
+    'Academic Year 2026'
 ) ON CONFLICT (id) DO NOTHING;
 
--- 5.2 Physical Makerspace Bays
+-- 5.2 Physical Campus Infrastructure (Makerspace Lab Bays - Unassigned & Available)
 INSERT INTO public.makerspace_bays (id, bay_number, name, status, assigned_startup_name, equipment)
 VALUES 
-    ('bay-1', 'Bay 01', 'IoT Telemetry & Edge Sensor Lab', 'Occupied', 'Agronix Intelligence', ARRAY['ESP32 Dev Kits', 'LoRaWAN Gateway', 'Spectrum Analyzer', 'SMD Rework Station']),
+    ('bay-1', 'Bay 01', 'IoT Telemetry & Edge Sensor Lab', 'Available', null, ARRAY['ESP32 Dev Kits', 'LoRaWAN Gateway', 'Spectrum Analyzer', 'SMD Rework Station']),
     ('bay-2', 'Bay 02', 'Rapid Prototyping & 3D Fabrication', 'Available', null, ARRAY['Bambu Lab X1-Carbon', 'SLA Resin Printer', 'Laser Cutter 80W', 'Filament Recycler']),
-    ('bay-3', 'Bay 03', 'CleanTech & Battery Testing Cell', 'Occupied', 'CleanWatt Dynamics', ARRAY['Battery Cycler 60V', 'Thermal Chamber', 'Electronic Load', 'Spot Welder']),
+    ('bay-3', 'Bay 03', 'CleanTech & Battery Testing Cell', 'Available', null, ARRAY['Battery Cycler 60V', 'Thermal Chamber', 'Electronic Load', 'Spot Welder']),
     ('bay-4', 'Bay 04', 'Edge AI & Embedded Neural Rig', 'Available', null, ARRAY['NVIDIA Jetson Orin Nano', 'Google Coral TPU', 'Raspberry Pi 5 Array', 'Logic Analyzer']),
-    ('bay-5', 'Bay 05', 'Autonomous Robotics & Drone Bay', 'Maintenance', null, ARRAY['Quadcopter Test Cage', 'PX4 Flight Controllers', 'Dynamometer', 'Carbon Fiber CNC']),
+    ('bay-5', 'Bay 05', 'Autonomous Robotics & Drone Bay', 'Available', null, ARRAY['Quadcopter Test Cage', 'PX4 Flight Controllers', 'Dynamometer', 'Carbon Fiber CNC']),
     ('bay-6', 'Bay 06', 'IP, Patent Clinic & Legal Advisory', 'Available', null, ARRAY['Patent Search Terminal', 'Dual Screen CAD Station', 'IP Filings Archive', 'Secure Safe'])
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
     equipment = EXCLUDED.equipment;
-
--- 5.3 Default Institutional Users
-INSERT INTO public.users (email, full_name, role, college_name, department, status, is_hitam_student)
-VALUES 
-    ('admin@hitam.org', 'Master Super Administrator', 'admin', 'HITAM Hyderabad', 'Innovation & Incubation Secretariat', 'Active', false),
-    ('dean.innovation@hitam.org', 'Dr. J. Shiva Kumar', 'faculty_advisor', 'HITAM Hyderabad', 'Institutional Growth', 'Active', false),
-    ('25E51A67G2@hitam.org', 'Student Innovator (25E51A67G2)', 'student', 'HITAM Hyderabad', 'Computer Science & Engineering', 'Active', true),
-    ('saikiran.r@hitam.org', 'Sai Kiran Reddy', 'founder', 'HITAM Hyderabad', 'Department of ECE', 'Active', true)
-ON CONFLICT (email) DO NOTHING;
-
--- 5.4 Flagship Conclave Seed Event
-INSERT INTO public.events (
-    title, slug, tagline, category, description, about, start_time, end_time, venue,
-    max_registrations, current_registrations, prize_pool_inr, is_team_event, min_team_size, max_team_size,
-    status, registration_open, registration_deadline, is_featured
-)
-VALUES (
-    'Concept Fusion 2026',
-    'concept-fusion-2026',
-    'The Flagship Hardware & AI Venture Hackathon of HITAM EDC',
-    'Flagship_Conclave',
-    '36-hour intensive hardware fabrication and AI venture design conclave bringing together 400+ student innovators across Telangana.',
-    'Concept Fusion is HITAM EDC annual flagship technical hackathon and venture pitching forum. Teams build working physical prototypes in our Green Makerspace bays.',
-    NOW() + INTERVAL '45 days',
-    NOW() + INTERVAL '47 days',
-    'HITAM Green Campus Arena, Medchal',
-    100,
-    74,
-    250000.00,
-    true,
-    1,
-    4,
-    'Published',
-    true,
-    NOW() + INTERVAL '30 days',
-    true
-) ON CONFLICT (slug) DO NOTHING;
-
--- 5.5 Flagship Event Team & QR Pass Seed
-INSERT INTO public.event_teams (
-    event_id, team_name, invite_code, track, lead_name, lead_email, lead_roll_no, qr_token, checked_in, badge_type
-)
-VALUES (
-    'concept-fusion-2026',
-    'NeuralCrop Telemetry',
-    'EDC-CF84',
-    'AI / ML & Intelligent Systems',
-    'Shaik Rehan',
-    '25E51A67G2@hitam.org',
-    '25E51A67G2',
-    'EDC-TOKEN-CF84-99824',
-    false,
-    'DELEGATE'
-) ON CONFLICT (invite_code) DO NOTHING;
-
--- 5.6 Seed Startups (Catalyst Cohort)
-INSERT INTO public.startups (
-    name, tagline, description, sector, stage, founded_year, founder_names, traction_metric, funding_raised_inr, is_incubated, incubation_cohort, lab_allocated, trl_level
-)
-VALUES 
-    ('Agronix Intelligence', 'IoT soil telemetry and automated micro-drip fertigation nodes for semi-arid farms', 'Agronix builds solar-powered soil moisture and NPK sensor arrays with LoRaWAN backhaul for smallholder cotton farmers.', 'AgriTech', 'Early_Traction', 2024, ARRAY['Shaik Rehan', 'Vikram Reddy'], '45 deployed farm nodes across Medchal district', 350000.00, true, 'Cohort III (2025–26)', 'Bay 01 IoT Telemetry Lab', 6),
-    ('CleanWatt Dynamics', 'Second-life EV battery energy storage systems for rural primary healthcare clinics', 'Repurposes retired lithium-ion two-wheeler battery modules into ruggedized solar power walls with active BMS monitoring.', 'CleanTech_Hardware', 'MVP_Built', 2024, ARRAY['Sneha Patel', 'Sai Kiran Reddy'], '3 clinics powered in Medchal rural belt', 500000.00, true, 'Cohort III (2025–26)', 'Bay 03 CleanTech Cell', 5),
-    ('MedPulse Diagnostic', 'Non-invasive continuous blood pressure and arterial stiffness monitor', 'Optical photoplethysmography sensor ring with on-device tinyML inference for cardiovascular screening.', 'HealthTech', 'Pre_Seed', 2025, ARRAY['Arun Kumar', 'Divya Srikanth'], 'Clinical trial ethical clearance granted', 250000.00, true, 'Cohort II (2024–25)', 'Bay 04 Edge AI Rig', 4)
-ON CONFLICT (name) DO NOTHING;
-
--- 5.7 Governance & Faculty Mentors Seed
-INSERT INTO public.mentors (id, name, role, category, department, affiliation, responsibility, email, order_rank)
-VALUES 
-    ('m-shiva-kumar', 'Dr. J. Shiva Kumar', 'Dean — Innovation, Incubation & Entrepreneurship', 'Faculty Advisory', 'Innovation & Institutional Growth', 'Professor & Dean, HITAM', 'Overall institutional incubation strategy, university patent funding allocation, and T-Hub liaison.', 'dean.innovation@hitam.org', 1),
-    ('m-rajeshwar', 'Dr. K. Rajeshwar', 'Chief Faculty Coordinator — EDC HITAM', 'Faculty Advisory', 'Department of ECE', 'Associate Professor, Department of ECE', 'Makerspace lab governance, hardware seed grant reviews, and NITI Aayog AIC pipeline curation.', 'edc.coordinator@hitam.org', 2),
-    ('m-sunitha', 'Prof. V. Sunitha', 'Head of Industry Relations & Venture Mentorship', 'Faculty Advisory', 'Department of Computer Science', 'Department of Computer Science', 'Corporate sponsor alliances, angel syndicate Demo Day invitations, and MSME cluster outreach.', 'alliances.edc@hitam.org', 3),
-    ('m-arun-kumar', 'Arun Kumar', 'President — Student Steering Committee', 'Student Steering Committee', 'CSE · Class of 2026', 'HITAM Student Body', 'General operations, conclave track logistics, and student venture intake.', 'arun.kumar@hitam.org', 4),
-    ('m-divya-srikanth', 'Divya Srikanth', 'Vice President — Prototyping & Hardware Bays', 'Student Steering Committee', 'ECE · Class of 2026', 'HITAM Student Body', '24/7 Green Makerspace management, PCB miller allocations, and IoT testing rigs.', 'divya.s@hitam.org', 5)
-ON CONFLICT (id) DO NOTHING;
-
--- 5.8 Initial Audit Log for NAAC A+ Accreditation
-INSERT INTO public.audit_logs (admin_email, action, target, details)
-VALUES 
-    ('admin@hitam.org', 'MASTER_SCHEMA_INITIALIZED', 'Supabase Database', 'Consolidated production schema deployed with 16 relational tables and watertight RLS.');
