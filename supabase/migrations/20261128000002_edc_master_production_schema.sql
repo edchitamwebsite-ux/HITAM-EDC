@@ -4,10 +4,6 @@
 -- Idempotent Migration: Safely upgrades existing databases and initializes new ones
 -- ==============================================================================
 
--- 0. EXTENSIONS
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-
 -- ==============================================================================
 -- 1. ENUMS & DOMAIN TYPES (SAFE DEFINITIONS)
 -- ==============================================================================
