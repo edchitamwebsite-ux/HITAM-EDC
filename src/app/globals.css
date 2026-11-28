@@ -4,46 +4,48 @@
 
 @layer base {
   :root {
-    --edc-indigo: #1D3461;   /* Deep backgrounds, main headings */
-    --edc-azure: #174581;    /* Navbar, primary brand containers */
-    --edc-baltic: #376996;   /* Card borders, secondary elements */
-    --edc-steel: #437BC1;    /* Primary CTA buttons, active links */
-    --edc-glaucous: #5A83B5; /* Badges, subtle accents, icons */
+    /* 70% Neutral Canvas (Editorial Breathing Room) */
+    --bg-canvas: #FFFFFF;          /* Primary page background */
+    --bg-subtle: #F8FAFC;          /* Alternating section blocks, table headers, inputs */
+    --border-hairline: #E2E8F0;    /* Crisp 1px architectural grid lines */
+    --text-body: #334155;          /* High-readability slate for body copy */
+    --text-muted: #64748B;         /* Secondary metadata & captions */
+
+    /* 25% Brand Blue Architecture (Exact Palette) */
+    --edc-indigo: #1D3461;         /* Hero canvas, H1–H3 display headings, institutional footer */
+    --edc-azure: #174581;          /* Announcement bar, dark elevated cards, secondary headers */
+    --edc-baltic: #376996;         /* Dark-surface 1px borders, subheadings, active dividers */
+    --edc-steel: #437BC1;          /* Primary CTAs on white, active tabs, links, focus rings */
+    --edc-glaucous: #5A83B5;       /* Pill badges (12–15% opacity bg), monospace labels, icons */
+
+    /* 5% High-Contrast Conversion Pops */
+    --pop-white: #FFFFFF;          /* Primary CTA button fill on dark #1D3461 / #174581 sections */
+    --pop-amber: #F59E0B;          /* Strictly a 6px pulsing live status dot for open registrations */
 
     --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --background: 210 40% 98%; /* #f8fafc */
-    --foreground: 222.2 84% 4.9%; /* #020817 */
+    --font-mono: 'JetBrains Mono', monospace;
 
-    --card: 0 0% 100%; /* #ffffff */
-    --card-foreground: 222.2 84% 4.9%;
+    --background: 0 0% 100%; /* #FFFFFF */
+    --foreground: 215 28% 17%; /* #1e293b */
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 28% 17%;
 
-    --primary: 216 60% 11%; /* #0B192C Deep Institutional Navy */
-    --primary-foreground: 210 40% 98%;
+    --primary: 216 54% 25%; /* #1D3461 */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%; /* #f1f5f9 Subtle Off-White */
-    --secondary-foreground: 222.2 47.4% 11.2%;
-
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%; /* #64748b */
-
-    --accent: 173 80% 32%; /* #0D9488 Innovation Teal */
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --secondary: 210 40% 98%; /* #f8fafc */
+    --secondary-foreground: 215 28% 17%;
 
     --border: 214.3 31.8% 91.4%; /* #e2e8f0 */
     --input: 214.3 31.8% 91.4%;
-    --ring: 216 60% 11%;
+    --ring: 215 54% 51%; /* #437BC1 */
   }
 
   body {
-    @apply bg-slate-50 text-slate-800 antialiased selection:bg-teal-100 selection:text-teal-900;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    @apply bg-white text-slate-700 antialiased selection:bg-[#437BC1]/20 selection:text-[#1D3461];
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
 

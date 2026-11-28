@@ -12,11 +12,24 @@ const config: Config = {
       colors: {
         // Official EDC Institutional Palette (from HITAM CDC Design System)
         edc: {
-          indigo: '#1D3461',   /* Deep backgrounds, main headings */
-          azure: '#174581',    /* Navbar, primary brand containers */
-          baltic: '#376996',   /* Card borders, secondary elements */
-          steel: '#437BC1',    /* Primary CTA buttons, active links */
-          glaucous: '#5A83B5', /* Badges, subtle accents, icons */
+          indigo: '#1D3461',   /* Deep backgrounds, main headings, footer */
+          azure: '#174581',    /* Navbar, primary brand containers, elevated cards */
+          baltic: '#376996',   /* Card borders, secondary elements, active dividers */
+          steel: '#437BC1',    /* Primary CTA buttons on light, active links, tabs */
+          glaucous: '#5A83B5', /* Badges, subtle accents, metadata icons */
+        },
+        // 70% Neutral Editorial Canvas
+        canvas: {
+          DEFAULT: '#FFFFFF',
+          pure: '#FFFFFF',
+          subtle: '#F8FAFC',
+          card: '#FFFFFF',
+          border: '#E2E8F0',
+        },
+        hairline: '#E2E8F0',
+        pop: {
+          white: '#FFFFFF',
+          amber: '#F59E0B', // Strictly 6px status dot
         },
         // Official Institutional Navy Palette
         navy: {
@@ -59,15 +72,6 @@ const config: Config = {
           800: '#92400E',
           900: '#78350F',
           950: '#451A03',
-        },
-        // Clean Institutional Canvas
-        canvas: {
-          DEFAULT: '#F8FAFC',
-          pure: '#FFFFFF',
-          subtle: '#F1F5F9',
-          card: '#FFFFFF',
-          border: '#E2E8F0',
-          hover: '#F8FAFC',
         },
         // HITAM Brand aliases mapped to institutional colors
         hitam: {

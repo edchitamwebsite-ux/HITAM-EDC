@@ -1,184 +1,160 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { 
-  MapPin, 
-  Mail, 
-  Globe, 
-  Linkedin, 
-  Instagram, 
-  ExternalLink,
-  ShieldCheck
-} from 'lucide-react';
+import { MapPin, Mail, Globe, ArrowUpRight } from 'lucide-react';
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#376996]/40 bg-[#1D3461] text-slate-200 text-sm">
+    <footer className="bg-[#1D3461] text-slate-300 border-t border-[#376996]/50 text-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        
+        {/* Main 4-Column Editorial Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           
-          {/* Column 1: Institutional Identity */}
+          {/* Col 1 & 2: Branding & Accreditations */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-subtle">
+              <div className="h-9 w-9 rounded-md bg-white p-1.5 flex items-center justify-center shrink-0">
                 <Image
                   src="/images/brand/edc-logo.png"
                   alt="EDC Logo"
-                  width={32}
-                  height={32}
+                  width={28}
+                  height={28}
                   className="object-contain"
                 />
               </div>
               <div className="flex flex-col">
-                <span className="font-extrabold text-white text-base tracking-tight font-heading">
+                <span className="font-bold text-white text-sm tracking-tight font-heading">
                   Entrepreneurship Development Cell
                 </span>
-                <span className="text-xs text-[#5A83B5] font-semibold tracking-wide">
-                  HITAM Hyderabad
+                <span className="text-[11px] text-[#5A83B5] font-mono font-medium">
+                  HITAM Hyderabad · Autonomous
                 </span>
               </div>
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed max-w-sm">
-              Empowering student founders and innovators through experiential learning, venture mentorship, maker labs, and seed capital access at the Hyderabad Institute of Technology and Management.
+              Fostering student-led engineering ventures, research commercialization, and patent filing across the Medchal innovation corridor.
             </p>
 
-            <div className="pt-1 flex flex-wrap gap-2 text-[11px]">
-              <span className="px-2.5 py-1 rounded-md bg-[#174581] border border-[#376996] text-white font-medium">
+            <div className="pt-2 flex flex-wrap gap-2 text-[10px] font-mono">
+              <span className="px-2 py-0.5 rounded bg-[#174581] border border-[#376996] text-white">
                 NAAC A+ Accredited
               </span>
-              <span className="px-2.5 py-1 rounded-md bg-[#174581] border border-[#376996] text-white font-medium">
+              <span className="px-2 py-0.5 rounded bg-[#174581] border border-[#376996] text-white">
                 Autonomous Institution
               </span>
-              <span className="px-2.5 py-1 rounded-md bg-[#174581] border border-[#437BC1] text-[#5A83B5] font-medium">
+              <span className="px-2 py-0.5 rounded bg-[#174581] border border-[#437BC1] text-[#5A83B5]">
                 T-Hub Ecosystem Partner
               </span>
             </div>
           </div>
 
-          {/* Column 2: Navigation */}
+          {/* Col 3: Explore */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider font-heading">Explore</h4>
+            <h4 className="text-[11px] font-bold text-white font-mono uppercase tracking-wider">
+              Explore
+            </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link href="/events" className="hover:text-teal-400 transition-colors">
+                <Link href="/events" className="hover:text-white transition-colors">
                   Flagship Events & Conclaves
                 </Link>
               </li>
               <li>
-                <Link href="/startups" className="hover:text-teal-400 transition-colors">
+                <Link href="/startups" className="hover:text-white transition-colors">
                   Student Startup Directory
                 </Link>
               </li>
               <li>
-                <Link href="/opportunities" className="hover:text-teal-400 transition-colors">
-                  Grants & Competitions
+                <Link href="/opportunities" className="hover:text-white transition-colors">
+                  Open Technical & Co-Founder Roles
                 </Link>
               </li>
               <li>
-                <Link href="/community" className="hover:text-teal-400 transition-colors">
-                  Founder Community
+                <Link href="/about" className="hover:text-white transition-colors">
+                  Incubation Framework
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-teal-400 transition-colors">
-                  Our Mission & Vision
+                <Link href="/team" className="hover:text-white transition-colors">
+                  Faculty & Student Board
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Programs & Pillars */}
+          {/* Col 4: Programs */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider font-heading">Programs</h4>
+            <h4 className="text-[11px] font-bold text-white font-mono uppercase tracking-wider">
+              Programs
+            </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link href="/events/concept-fusion-2026" className="hover:text-teal-400 transition-colors">
-                  Concept Fusion 2026
+                <Link href="/events/concept-fusion-2026" className="hover:text-white transition-colors">
+                  Concept Fusion 2026 Conclave
                 </Link>
               </li>
               <li>
-                <Link href="/events/hitam-e-summit-2026" className="hover:text-teal-400 transition-colors">
-                  Annual E-Summit
+                <Link href="/about#catalyst" className="hover:text-white transition-colors">
+                  Catalyst Venture Foundry
                 </Link>
               </li>
               <li>
-                <Link href="/startups/submit" className="hover:text-teal-400 transition-colors">
-                  Idea Validation Camp
+                <Link href="/about#patents" className="hover:text-white transition-colors">
+                  Patent Legal Aid Program
                 </Link>
               </li>
               <li>
-                <Link href="/team" className="hover:text-teal-400 transition-colors">
-                  Executive Student Body
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin" className="hover:text-amber-400 transition-colors flex items-center gap-1">
-                  <ShieldCheck className="h-3 w-3" />
-                  Admin Console
+                <Link href="/about#maker-bay" className="hover:text-white transition-colors">
+                  24/7 Green Makerspace Labs
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 4: Contact & Campus */}
+          {/* Col 5: Campus & Contact */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider font-heading">Campus & Contact</h4>
-            <div className="space-y-2.5 text-xs text-slate-400">
-              <div className="flex items-start gap-2">
-                <MapPin className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />
+            <h4 className="text-[11px] font-bold text-white font-mono uppercase tracking-wider">
+              Campus & Contact
+            </h4>
+            <div className="space-y-2 text-xs text-slate-300">
+              <p className="flex items-start gap-2">
+                <MapPin className="h-3.5 w-3.5 text-[#5A83B5] shrink-0 mt-0.5" />
                 <span>
                   HITAM Campus, Gowdavelly, Medchal, Hyderabad, Telangana 501401
                 </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-teal-400 shrink-0" />
-                <a href="mailto:edc.hitam.website@hitam.org" className="hover:text-white transition-colors">
+              </p>
+              <p className="flex items-center gap-2">
+                <Mail className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
+                <a href="mailto:edc.hitam.website@hitam.org" className="hover:text-white transition-colors font-mono text-[11px]">
                   edc.hitam.website@hitam.org
                 </a>
-              </div>
-              <div className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-teal-400 shrink-0" />
-                <a href="https://hitam.org" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors flex items-center gap-1">
-                  hitam.org <ExternalLink className="h-3 w-3" />
+              </p>
+              <p className="flex items-center gap-2">
+                <Globe className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
+                <a href="https://hitam.org" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors font-mono text-[11px] flex items-center gap-1">
+                  hitam.org <ArrowUpRight className="h-3 w-3" />
                 </a>
-              </div>
-            </div>
-
-            <div className="pt-2 flex items-center gap-2.5">
-              <a
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-slate-300 hover:text-white transition-colors"
-                aria-label="EDC HITAM LinkedIn"
-              >
-                <Linkedin className="h-4 w-4" />
-              </a>
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-slate-300 hover:text-white transition-colors"
-                aria-label="EDC HITAM Instagram"
-              >
-                <Instagram className="h-4 w-4" />
-              </a>
+              </p>
             </div>
           </div>
 
         </div>
 
-        <div className="mt-12 pt-6 border-t border-navy-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <p>© {new Date().getFullYear()} Entrepreneurship Development Cell (EDC), HITAM. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <Link href="/about" className="hover:text-slate-200 transition-colors">
-              Institutional Charter
+        {/* Bottom Bar */}
+        <div className="mt-12 pt-6 border-t border-[#376996]/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
+          <p>© {new Date().getFullYear()} Entrepreneurship Development Cell, HITAM. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <Link href="/admin" className="hover:text-white transition-colors font-mono">
+              Admin Portal
             </Link>
-            <Link href="/contact" className="hover:text-slate-200 transition-colors">
-              Support & Inquiries
+            <span>·</span>
+            <Link href="/auth/login" className="hover:text-white transition-colors font-mono">
+              Student Sign In
             </Link>
           </div>
         </div>
+
       </div>
     </footer>
   );

@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
-import { AnnouncementPopup } from '@/components/events/AnnouncementPopup';
-import { AnnouncementBanner } from '@/components/events/AnnouncementBanner';
 import { InnovationTicker } from '@/components/layout/InnovationTicker';
 import { CommandPalette } from '@/components/ui/CommandPalette';
+import { PitchIdeaModal } from '@/components/modals/PitchIdeaModal';
+import { EventRegisterModal } from '@/components/modals/EventRegisterModal';
+import { RoleApplyModal } from '@/components/modals/RoleApplyModal';
+import { StartupDetailDrawer } from '@/components/startups/StartupDetailDrawer';
 
 export const metadata: Metadata = {
   title: {
@@ -64,16 +66,18 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans selection:bg-teal-100 selection:text-teal-900">
-        <AnnouncementBanner />
+      <body className="min-h-screen flex flex-col bg-white text-slate-700 font-sans selection:bg-[#437BC1]/20 selection:text-[#1D3461]">
         <InnovationTicker />
         <Navbar />
         <main className="flex-1">
           {children}
         </main>
         <Footer />
-        <AnnouncementPopup />
         <CommandPalette />
+        <PitchIdeaModal />
+        <EventRegisterModal />
+        <RoleApplyModal />
+        <StartupDetailDrawer />
       </body>
     </html>
   );

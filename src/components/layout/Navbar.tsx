@@ -8,24 +8,16 @@ import { Button } from '@/components/ui/Button';
 import { 
   Menu, 
   X, 
+  Search, 
   Sparkles, 
-  Calendar, 
-  Rocket, 
-  Users, 
-  Compass, 
-  ShieldCheck, 
   UserCircle,
   LogOut,
-  Search
+  ShieldCheck,
+  ChevronRight
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
-interface NavbarProps {
-  userRole?: string | null;
-  userEmail?: string | null;
-}
-
-export function Navbar({ userRole, userEmail }: NavbarProps) {
+export function Navbar() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = React.useState(false);
   const [isStudentLoggedIn, setIsStudentLoggedIn] = React.useState(false);
@@ -44,19 +36,17 @@ export function Navbar({ userRole, userEmail }: NavbarProps) {
         } catch {}
       }
 
-      const adminActive = hasAdminCookie || userRole === 'admin' || parsedUser?.role === 'admin';
-      const studentActive = hasStudentCookie || Boolean(userEmail) || Boolean(parsedUser);
+      const adminActive = hasAdminCookie || parsedUser?.role === 'admin';
+      const studentActive = hasStudentCookie || Boolean(parsedUser);
 
       setIsAdminLoggedIn(adminActive);
       setIsStudentLoggedIn(studentActive || adminActive);
 
       if (parsedUser?.fullName) {
         setCurrentUserName(parsedUser.fullName);
-      } else if (userEmail) {
-        setCurrentUserName(userEmail.split('@')[0]);
       }
     }
-  }, [pathname, userRole, userEmail]);
+  }, [pathname]);
 
   const handleSignOut = async () => {
     if (typeof document !== 'undefined') {
@@ -75,15 +65,25 @@ export function Navbar({ userRole, userEmail }: NavbarProps) {
     }
   };
 
+  const handleOpenPitchModal = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('open_pitch_modal'));
+    }
+  };
+
+  const handleOpenCommandPalette = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('open_command_palette'));
+    }
+  };
+
+  // 5 Core Editorial Navigation Links (Hick's Law)
   const navLinks = [
-    { href: '/', label: 'Home' },
-    { href: '/about', label: 'About' },
     { href: '/events', label: 'Events' },
     { href: '/startups', label: 'Startup Hub' },
     { href: '/opportunities', label: 'Opportunities' },
-    { href: '/community', label: 'Community' },
+    { href: '/about', label: 'Incubation' },
     { href: '/team', label: 'Team' },
-    { href: '/contact', label: 'Contact' },
   ];
 
   const isActive = (path: string) => {
@@ -93,44 +93,44 @@ export function Navbar({ userRole, userEmail }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#1D3461] bg-[#174581] text-white shadow-md">
+    <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E2E8F0] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-16 sm:h-18">
           
-          {/* Official Logo Brand */}
-          <Link href="/" className="flex items-center gap-3.5 group">
-            <div className="relative h-11 w-11 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-subtle transition-all group-hover:scale-105">
+          {/* Logo Brand */}
+          <Link href="/" className="flex items-center gap-3 group">
+            <div className="h-9 w-9 rounded-md bg-[#1D3461] p-1.5 flex items-center justify-center shrink-0 border border-[#376996]/40">
               <Image
                 src="/images/brand/edc-logo.png"
                 alt="EDC HITAM Logo"
-                width={36}
-                height={36}
-                className="object-contain"
+                width={28}
+                height={28}
+                className="object-contain invert brightness-200"
                 priority
               />
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-lg text-white tracking-tight flex items-center gap-1.5 font-heading">
-                EDC <span className="text-[#5A83B5]">HITAM</span>
+              <span className="font-bold text-sm tracking-tight text-[#1D3461] font-heading leading-tight">
+                EDCHITAM
               </span>
-              <span className="text-[11px] text-slate-200 tracking-wider uppercase font-medium">
-                Entrepreneurship Development Cell
+              <span className="text-[10px] text-slate-500 font-medium tracking-tight">
+                Entrepreneurship Development Cell · Hyderabad
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1">
+          {/* Desktop Navigation (5 Core Links) */}
+          <nav className="hidden md:flex items-center gap-6">
             {navLinks.map((link) => {
               const active = isActive(link.href);
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-3 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors ${
+                  className={`text-xs font-semibold tracking-tight transition-colors py-1 relative ${
                     active
-                      ? 'text-white bg-[#1D3461] border border-[#376996]'
-                      : 'text-slate-100 hover:text-white hover:bg-[#1D3461]/60'
+                      ? 'text-[#1D3461] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#437BC1]'
+                      : 'text-slate-600 hover:text-[#1D3461]'
                   }`}
                 >
                   {link.label}
@@ -139,207 +139,135 @@ export function Navbar({ userRole, userEmail }: NavbarProps) {
             })}
           </nav>
 
-          {/* Desktop Right Actions */}
-          <div className="hidden lg:flex items-center gap-2.5">
+          {/* Right Header Actions */}
+          <div className="hidden md:flex items-center gap-3">
+            
+            {/* ⌘K Command Search */}
             <button
               type="button"
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  window.dispatchEvent(new Event('open_command_palette'));
-                }
-              }}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1D3461]/70 hover:bg-[#1D3461] text-slate-200 hover:text-white border border-[#376996]/60 text-xs transition-colors shadow-sm"
+              onClick={handleOpenCommandPalette}
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[#F8FAFC] hover:bg-slate-100 text-slate-500 hover:text-slate-900 border border-[#E2E8F0] text-xs transition-colors"
               title="Global search (Ctrl+K)"
             >
-              <Search className="h-3.5 w-3.5 text-[#5A83B5]" />
-              <span className="text-[11px] text-slate-300">Search</span>
-              <kbd className="text-[9px] px-1.5 py-0.5 bg-[#174581] border border-[#376996] rounded text-slate-300 font-mono">⌘K</kbd>
+              <Search className="h-3.5 w-3.5 text-slate-400" />
+              <span className="text-[11px] text-slate-500 font-mono">Search</span>
+              <kbd className="text-[9px] px-1 py-0.2 bg-white border border-[#E2E8F0] rounded text-slate-400 font-mono">⌘K</kbd>
             </button>
 
+            {/* Auth / Profile Actions */}
             {isAdminLoggedIn ? (
               <div className="flex items-center gap-2">
                 <Link href="/admin">
-                  <Button variant="secondary" size="sm" className="gap-1.5 text-xs text-amber-900 bg-amber-50 border-amber-200 hover:bg-amber-100 font-bold shadow-sm">
-                    <ShieldCheck className="h-4 w-4 text-amber-700" />
-                    Admin Console
-                  </Button>
-                </Link>
-                <Link href="/dashboard">
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-navy-800 text-white border-navy-700 hover:bg-navy-700">
-                    <UserCircle className="h-4 w-4 text-teal-400" />
-                    Dashboard
-                  </Button>
-                </Link>
-                <Link href="/startups/submit">
-                  <Button variant="teal" size="sm" className="gap-1.5 text-xs">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Submit Idea
+                  <Button variant="outline-light" size="sm" className="text-xs gap-1.5 font-semibold text-[#1D3461]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#437BC1]" />
+                    Admin
                   </Button>
                 </Link>
                 <Button 
-                  variant="outline" 
+                  variant="ghost" 
                   size="sm" 
                   onClick={handleSignOut}
                   title="Sign Out"
-                  className="px-2 text-xs text-slate-300 hover:text-white hover:bg-red-950/40 border-navy-700"
+                  className="px-2 text-xs text-slate-400 hover:text-red-600"
                 >
-                  <LogOut className="h-3.5 w-3.5 text-red-400" />
+                  <LogOut className="h-3.5 w-3.5" />
                 </Button>
               </div>
             ) : isStudentLoggedIn ? (
               <div className="flex items-center gap-2">
                 <Link href="/dashboard">
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs bg-navy-800 text-white border-navy-700 hover:bg-navy-700">
-                    <UserCircle className="h-4 w-4 text-teal-400" />
-                    {currentUserName ? currentUserName.split(' ')[0] : 'Dashboard'}
-                  </Button>
-                </Link>
-                <Link href="/startups/submit">
-                  <Button variant="teal" size="sm" className="gap-1.5 text-xs">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Submit Idea
+                  <Button variant="outline-light" size="sm" className="text-xs gap-1.5 font-semibold text-[#1D3461]">
+                    <UserCircle className="h-3.5 w-3.5 text-[#437BC1]" />
+                    {currentUserName ? currentUserName.split(' ')[0] : 'Portal'}
                   </Button>
                 </Link>
                 <Button 
-                  variant="outline" 
+                  variant="ghost" 
                   size="sm" 
                   onClick={handleSignOut}
                   title="Sign Out"
-                  className="px-2 text-xs text-slate-300 hover:text-white hover:bg-red-950/40 border-navy-700"
+                  className="px-2 text-xs text-slate-400 hover:text-red-600"
                 >
-                  <LogOut className="h-3.5 w-3.5 text-red-400" />
+                  <LogOut className="h-3.5 w-3.5" />
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
-                <Link href="/auth/login">
-                  <Button variant="ghost" size="sm" className="text-xs text-slate-200 hover:text-white hover:bg-navy-800">
-                    Sign In
-                  </Button>
-                </Link>
-                <Link href="/events">
-                  <Button variant="secondary" size="sm" className="gap-1.5 text-xs bg-navy-800 text-white border-navy-700 hover:bg-navy-700">
-                    <Calendar className="h-3.5 w-3.5 text-teal-400" />
-                    Events
-                  </Button>
-                </Link>
-                <Link href="/startups/submit">
-                  <Button variant="teal" size="sm" className="gap-1.5 text-xs">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Submit Idea
-                  </Button>
-                </Link>
-              </div>
+              <Link href="/auth/login">
+                <span className="text-xs font-semibold text-slate-600 hover:text-[#1D3461] transition-colors px-2">
+                  Sign In
+                </span>
+              </Link>
             )}
+
+            {/* High-Contrast "Pitch an Idea" Primary CTA */}
+            <Button
+              variant="steel-primary"
+              size="sm"
+              onClick={handleOpenPitchModal}
+              className="text-xs font-bold gap-1.5"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Pitch an Idea
+            </Button>
+
           </div>
 
-          {/* Mobile Menu & Search Button */}
-          <div className="flex items-center gap-1.5 lg:hidden">
+          {/* Mobile Menu Button */}
+          <div className="flex md:hidden items-center gap-2">
             <button
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  window.dispatchEvent(new Event('open_command_palette'));
-                }
-              }}
-              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-navy-800 transition-colors"
-              aria-label="Search site"
+              type="button"
+              onClick={handleOpenPitchModal}
+              className="px-2.5 py-1 text-xs font-bold bg-[#437BC1] text-white rounded-md"
             >
-              <Search className="h-5 w-5 text-teal-400" />
+              Pitch
             </button>
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-navy-800 transition-colors focus:outline-none focus:ring-2 focus:ring-teal-400"
-              aria-label="Toggle menu"
+              className="p-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              aria-label="Toggle Navigation Menu"
             >
-              {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
+
         </div>
       </div>
 
       {/* Mobile Drawer */}
       {isOpen && (
-        <div className="lg:hidden border-b border-navy-800 bg-navy-950 px-4 pt-2 pb-6 space-y-3 animate-slide-up">
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            {navLinks.map((link) => {
-              const active = isActive(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setIsOpen(false)}
-                  className={`px-3 py-2.5 rounded-lg text-xs font-semibold text-center transition-colors ${
-                    active
-                      ? 'text-white bg-navy-800 border border-navy-700'
-                      : 'text-slate-300 hover:text-white hover:bg-navy-900'
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+        <div className="md:hidden border-t border-[#E2E8F0] bg-white px-4 pt-3 pb-6 space-y-3">
+          <div className="space-y-1">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center justify-between py-2 text-sm font-semibold ${
+                  isActive(link.href) ? 'text-[#1D3461]' : 'text-slate-600'
+                }`}
+              >
+                <span>{link.label}</span>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </Link>
+            ))}
           </div>
 
-          <div className="pt-4 border-t border-navy-800 flex flex-col gap-2.5">
-            {isAdminLoggedIn ? (
-              <>
-                <Link href="/admin" onClick={() => setIsOpen(false)}>
-                  <Button variant="secondary" className="w-full justify-center bg-amber-50 text-amber-900 border-amber-200 gap-2 font-bold">
-                    <ShieldCheck className="h-4 w-4 text-amber-700" />
-                    Admin Console
-                  </Button>
-                </Link>
-                <Link href="/dashboard" onClick={() => setIsOpen(false)}>
-                  <Button variant="outline" className="w-full justify-center bg-navy-800 text-white border-navy-700 gap-2">
-                    <UserCircle className="h-4 w-4 text-teal-400" />
-                    Student Dashboard
-                  </Button>
-                </Link>
-                <Button 
-                  variant="outline" 
-                  onClick={handleSignOut} 
-                  className="w-full justify-center border-red-900/60 bg-red-950/20 text-red-300 gap-2 text-xs"
-                >
-                  <LogOut className="h-3.5 w-3.5 text-red-400" />
-                  Sign Out
-                </Button>
-              </>
-            ) : isStudentLoggedIn ? (
-              <>
-                <Link href="/dashboard" onClick={() => setIsOpen(false)}>
-                  <Button variant="outline" className="w-full justify-center bg-navy-800 text-white border-navy-700 gap-2">
-                    <UserCircle className="h-4 w-4 text-teal-400" />
-                    Student Dashboard
-                  </Button>
-                </Link>
-                <Button 
-                  variant="outline" 
-                  onClick={handleSignOut} 
-                  className="w-full justify-center border-red-900/60 bg-red-950/20 text-red-300 gap-2 text-xs"
-                >
-                  <LogOut className="h-3.5 w-3.5 text-red-400" />
-                  Sign Out
-                </Button>
-              </>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link href="/auth/login" onClick={() => setIsOpen(false)}>
-                  <Button variant="outline" className="w-full justify-center bg-navy-800 text-white border-navy-700 text-xs">
-                    Sign In
-                  </Button>
-                </Link>
-                <Link href="/auth/register" onClick={() => setIsOpen(false)}>
-                  <Button variant="secondary" className="w-full justify-center text-xs">
-                    Register
-                  </Button>
-                </Link>
-              </div>
-            )}
-            <Link href="/startups/submit" onClick={() => setIsOpen(false)}>
-              <Button variant="teal" className="w-full justify-center gap-2 text-xs">
-                <Sparkles className="h-4 w-4" />
-                Submit Startup Idea
-              </Button>
+          <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                handleOpenPitchModal();
+              }}
+              className="w-full py-2.5 text-center text-xs font-bold bg-[#437BC1] text-white rounded-md shadow-sm"
+            >
+              Pitch an Idea
+            </button>
+            <Link
+              href={isStudentLoggedIn ? '/dashboard' : '/auth/login'}
+              onClick={() => setIsOpen(false)}
+              className="block w-full py-2 text-center text-xs font-semibold text-slate-700 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md"
+            >
+              {isStudentLoggedIn ? 'Open Student Portal' : 'Sign In'}
             </Link>
           </div>
         </div>
