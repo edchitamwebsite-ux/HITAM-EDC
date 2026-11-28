@@ -268,10 +268,10 @@ export default function EventDetailPage() {
       {/* Hero Poster Banner */}
       <section className="py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-card">
+          <div className="relative rounded-md border border-[#E2E8F0] bg-white overflow-hidden shadow-xs">
             
             {/* Banner Image */}
-            <div className="relative w-full h-72 sm:h-80 md:h-[380px] bg-slate-100">
+            <div className="relative w-full aspect-[16/4] min-h-[200px] bg-slate-100">
               <Image
                 src={event.banner_url || '/images/events/ConceptFusion-headerbanner.png'}
                 alt={event.title}

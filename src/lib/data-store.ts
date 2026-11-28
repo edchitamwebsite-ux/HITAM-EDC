@@ -227,7 +227,7 @@ const DEFAULT_ROLES: TalentRole[] = [
 const DEFAULT_USERS: AdminUserAccount[] = [
   {
     id: 'user-admin-01',
-    email: 'edc.hitam.website@hitam.org',
+    email: 'admin@hitam.org',
     fullName: 'Master Super Administrator',
     role: 'admin',
     college: 'HITAM Hyderabad',
@@ -402,7 +402,7 @@ const DEFAULT_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: 'log-01',
     timestamp: '2026-11-28T13:12:00Z',
-    adminEmail: 'edc.hitam.website@hitam.org',
+    adminEmail: 'admin@hitam.org',
     action: 'BROADCAST_UPDATE',
     target: 'Hero & Innovation Ticker',
     details: 'Synchronized live headline and published 26 remaining conclave spots.',
@@ -410,7 +410,7 @@ const DEFAULT_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: 'log-02',
     timestamp: '2026-11-28T11:45:00Z',
-    adminEmail: 'edc.hitam.website@hitam.org',
+    adminEmail: 'admin@hitam.org',
     action: 'VENTURE_REGISTRATION',
     target: 'Agronix Intelligence',
     details: 'Verified Cohort III status and allocated Bay 01 IoT Telemetry Lab.',
@@ -418,7 +418,7 @@ const DEFAULT_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: 'log-03',
     timestamp: '2026-11-28T10:15:00Z',
-    adminEmail: 'edc.hitam.website@hitam.org',
+    adminEmail: 'admin@hitam.org',
     action: 'PASS_CHECK_IN',
     target: 'HITAM-CONC-8912',
     details: 'Delegate Arun Kumar marked checked in for Concept Fusion 2026.',
@@ -1082,7 +1082,7 @@ export function logAdminAction(action: string, target: string, details: string) 
     const entry: AuditLogEntry = {
       id: `log-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       timestamp: new Date().toISOString(),
-      adminEmail: 'edc.hitam.website@hitam.org',
+      adminEmail: 'admin@hitam.org',
       action,
       target,
       details,

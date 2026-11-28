@@ -126,8 +126,8 @@ export function Footer() {
               </p>
               <p className="flex items-center gap-2">
                 <Mail className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
-                <a href="mailto:edc.hitam.website@hitam.org" className="hover:text-white transition-colors font-mono text-[11px]">
-                  edc.hitam.website@hitam.org
+                <a href="mailto:edc@hitam.org" className="hover:text-white transition-colors font-mono text-[11px]">
+                  edc@hitam.org
                 </a>
               </p>
               <p className="flex items-center gap-2">

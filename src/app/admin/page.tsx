@@ -685,7 +685,7 @@ export default function AdminConsolePage() {
                   )}
                 </div>
                 <p className="text-xs text-slate-300 mt-0.5 font-mono">
-                  Authenticated Super Administrator: edc.hitam.website@hitam.org · Total System Governance
+                  Executive Administration · Total System Governance & Incubation Oversight
                 </p>
               </div>
             </div>
