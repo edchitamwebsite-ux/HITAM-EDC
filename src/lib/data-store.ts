@@ -368,6 +368,10 @@ export async function syncFromSupabase() {
         allowNewSignups: configData.allow_new_signups ?? true,
       };
       localStorage.setItem('edc_system_controls', JSON.stringify(mergedControls));
+
+      if (extraMeta.siteContent && typeof extraMeta.siteContent === 'object') {
+        localStorage.setItem('edc_site_content', JSON.stringify(extraMeta.siteContent));
+      }
     }
 
     // 2. Startups
@@ -539,17 +543,23 @@ export async function saveHeroConfigAsync(config: Partial<HeroConfig>): Promise<
 
     const supabase = getSupabase();
     if (supabase) {
-      const packedStats = {
-        metrics: updated.stats,
-        eyebrow: updated.eyebrow,
-        primaryCtaText: updated.primaryCtaText,
-        secondaryCtaText: updated.secondaryCtaText,
-        endorsements: updated.endorsements,
-        conclaveTitle: updated.conclaveTitle,
-        conclaveTagline: updated.conclaveTagline,
-      };
-
       try {
+        const { data: currentRecord } = await supabase.from('system_config').select('stats').eq('id', 'primary').maybeSingle();
+        const existingStats = (currentRecord && currentRecord.stats && typeof currentRecord.stats === 'object' && !Array.isArray(currentRecord.stats))
+          ? currentRecord.stats
+          : {};
+
+        const packedStats = {
+          ...existingStats,
+          metrics: updated.stats,
+          eyebrow: updated.eyebrow,
+          primaryCtaText: updated.primaryCtaText,
+          secondaryCtaText: updated.secondaryCtaText,
+          endorsements: updated.endorsements,
+          conclaveTitle: updated.conclaveTitle,
+          conclaveTagline: updated.conclaveTagline,
+        };
+
         const { error } = await supabase.from('system_config').upsert({
           id: 'primary',
           headline: updated.headline,
@@ -2013,3 +2023,7 @@ export function resetAllRegistriesToInstitutionalBaseline() {
     syncFromSupabase();
   }
 }
+
+// Re-export site-content functions
+export { getSiteContent, saveSiteContent, saveSiteContentAsync } from '@/lib/site-content';
+export type { SiteContent } from '@/lib/site-content';

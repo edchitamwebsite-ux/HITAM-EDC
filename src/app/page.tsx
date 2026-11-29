@@ -21,12 +21,15 @@ import { VentureLifecycleStepper } from '@/components/ui/VentureLifecycleStepper
 import { VentureShowcaseGrid } from '@/components/startups/VentureShowcaseGrid';
 import { TalentLedger } from '@/components/opportunities/TalentLedger';
 import { getHeroConfig, HeroConfig } from '@/lib/data-store';
+import { getSiteContent, SiteContent } from '@/lib/site-content';
 
 export default function HomePage() {
   const [heroConfig, setHeroConfig] = React.useState<HeroConfig | null>(null);
+  const [siteContent, setSiteContent] = React.useState<SiteContent | null>(null);
 
   const loadData = React.useCallback(() => {
     setHeroConfig(getHeroConfig());
+    setSiteContent(getSiteContent());
   }, []);
 
   React.useEffect(() => {
@@ -157,14 +160,14 @@ export default function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 pb-6 border-b border-[#E2E8F0]">
             <div>
               <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
-                Foundry Methodology
+                {siteContent?.homepage.methodology.eyebrow || 'Foundry Methodology'}
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
-                From Classroom Prototypes to Campus Startups
+                {siteContent?.homepage.methodology.title || 'From Classroom Prototypes to Campus Startups'}
               </h2>
             </div>
             <p className="text-xs text-slate-500 max-w-md leading-relaxed">
-              Systematic 4-stage engineering foundry: students move from validated industrial discovery to rapid makerspace iteration, patent drafting, and seed investor pitching.
+              {siteContent?.homepage.methodology.description || 'Systematic 4-stage engineering foundry: students move from validated industrial discovery to rapid makerspace iteration, patent drafting, and seed investor pitching.'}
             </p>
           </div>
 
@@ -182,17 +185,17 @@ export default function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
               <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
-                Catalyst Incubation Directory
+                {siteContent?.homepage.portfolioSection.eyebrow || 'Catalyst Incubation Directory'}
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
-                Born in HITAM Labs
+                {siteContent?.homepage.portfolioSection.title || 'Born in HITAM Labs'}
               </h2>
             </div>
             <Link
               href="/startups"
               className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1"
             >
-              <span>Explore All Incubated Ventures</span>
+              <span>{siteContent?.homepage.portfolioSection.linkText || 'Explore All Incubated Ventures'}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -211,20 +214,20 @@ export default function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
               <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
-                Student Builder Network
+                {siteContent?.homepage.talentSection.eyebrow || 'Student Builder Network'}
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
-                Open Co-Founder & Technical Roles
+                {siteContent?.homepage.talentSection.title || 'Open Co-Founder & Technical Roles'}
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Incubated campus startups currently recruiting student engineers, CAD designers, and product leads.
+                {siteContent?.homepage.talentSection.description || 'Incubated campus startups currently recruiting student engineers, CAD designers, and product leads.'}
               </p>
             </div>
             <Link
               href="/opportunities"
               className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1"
             >
-              <span>View All Open Positions</span>
+              <span>{siteContent?.homepage.talentSection.linkText || 'View All Open Positions'}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -241,15 +244,15 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-slate-500">
             <span className="font-bold text-[#1D3461]">Institutional Ecosystem Partners:</span>
-            <span>T-Hub Hyderabad</span>
-            <span className="text-slate-300 hidden sm:inline">·</span>
-            <span>WE Hub Telangana</span>
-            <span className="text-slate-300 hidden sm:inline">·</span>
-            <span>MSME Incubation Centre</span>
-            <span className="text-slate-300 hidden sm:inline">·</span>
-            <span>NITI Aayog AIC Pipeline</span>
-            <span className="text-slate-300 hidden sm:inline">·</span>
-            <span className="text-[#174581] font-bold">MHRD IIC 5-Star Rated</span>
+            {(siteContent?.brand.ecosystemPartners && siteContent.brand.ecosystemPartners.length > 0
+              ? siteContent.brand.ecosystemPartners
+              : ['T-Hub Hyderabad', 'WE Hub Telangana', 'MSME Incubation Centre', 'NITI Aayog AIC Pipeline', 'MHRD IIC 5-Star Rated']
+            ).map((partner, idx, arr) => (
+              <React.Fragment key={idx}>
+                <span className={idx === arr.length - 1 ? 'text-[#174581] font-bold' : ''}>{partner}</span>
+                {idx < arr.length - 1 && <span className="text-slate-300 hidden sm:inline">·</span>}
+              </React.Fragment>
+            ))}
           </div>
         </div>
       </section>
@@ -259,10 +262,10 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-2xl">
             <h3 className="text-2xl font-bold text-white font-heading tracking-tight">
-              Have a Problem You Want to Solve?
+              {siteContent?.homepage.ctaBanner.title || 'Have a Problem You Want to Solve?'}
             </h3>
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-              We back student founders from their earliest whiteboard schematics to corporate incorporation. All intellectual property remains 100% student-owned under the EDC Charter.
+              {siteContent?.homepage.ctaBanner.description || 'We back student founders from their earliest whiteboard schematics to corporate incorporation. All intellectual property remains 100% student-owned under the EDC Charter.'}
             </p>
           </div>
           <Button
@@ -272,7 +275,7 @@ export default function HomePage() {
             className="text-xs font-bold gap-2 shrink-0 shadow-sm"
           >
             <Sparkles className="h-4 w-4 text-[#174581]" />
-            Submit Your Idea
+            {siteContent?.homepage.ctaBanner.buttonText || 'Submit Your Idea'}
           </Button>
         </div>
       </section>

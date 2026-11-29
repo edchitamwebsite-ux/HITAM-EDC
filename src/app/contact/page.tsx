@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { saveInquiry } from '@/lib/data-store';
+import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { 
   MapPin, 
   Mail, 
@@ -24,6 +25,17 @@ export default function ContactPage() {
   const [message, setMessage] = React.useState('');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
+  const [content, setContent] = React.useState<SiteContent | null>(null);
+
+  React.useEffect(() => {
+    setContent(getSiteContent());
+    const handleUpdate = () => setContent(getSiteContent());
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, []);
+
+  const contact = content?.contactPage || DEFAULT_SITE_CONTENT.contactPage;
+  const brand = content?.brand || DEFAULT_SITE_CONTENT.brand;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,13 +66,13 @@ export default function ContactPage() {
       <section className="py-16 md:py-20 border-b border-slate-200 bg-grid-pattern">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Badge variant="teal" className="mb-3">
-            Connect with the Cell
+            {contact.header.badge}
           </Badge>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-navy-900 tracking-tight font-heading">
-            Contact EDC HITAM
+            {contact.header.title}
           </h1>
           <p className="mt-3 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Whether you are a student founder seeking makerspace access, an industry leader proposing mentorship, or an investor scouting talent, reach out to our team.
+            {contact.header.description}
           </p>
         </div>
       </section>
@@ -74,9 +86,9 @@ export default function ContactPage() {
               
               <Card className="border-slate-200 bg-white shadow-card p-6 space-y-6">
                 <div>
-                  <h3 className="text-xl font-bold text-navy-900 font-heading">Secretariat & Lab Desk</h3>
+                  <h3 className="text-xl font-bold text-navy-900 font-heading">{contact.secretariatTitle}</h3>
                   <p className="text-xs text-slate-500 mt-1">
-                    Entrepreneurship Development Cell, Innovation Block
+                    {contact.secretariatSubtitle}
                   </p>
                 </div>
 
@@ -96,8 +108,8 @@ export default function ContactPage() {
                     <Mail className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-navy-900 block">Official Email</span>
-                      <a href="mailto:edc@hitam.org" className="text-teal-700 font-medium hover:underline">
-                        edc@hitam.org
+                      <a href={`mailto:${contact.email || brand.contactEmail}`} className="text-teal-700 font-medium hover:underline">
+                        {contact.email || brand.contactEmail}
                       </a>
                     </div>
                   </div>
@@ -106,7 +118,7 @@ export default function ContactPage() {
                     <Clock className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-navy-900 block">Operating Hours</span>
-                      <span>Monday – Saturday: 9:00 AM – 5:00 PM IST<br />(24/7 during Hackathons)</span>
+                      <span>{contact.officeHours || brand.officeHours}</span>
                     </div>
                   </div>
                 </div>

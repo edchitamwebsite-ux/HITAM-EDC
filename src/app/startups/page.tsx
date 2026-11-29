@@ -5,8 +5,20 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Search, Sparkles, ArrowRight, ExternalLink } from 'lucide-react';
 import { VentureShowcaseGrid } from '@/components/startups/VentureShowcaseGrid';
+import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 
 export default function StartupsPage() {
+  const [siteContent, setSiteContent] = React.useState<SiteContent | null>(null);
+
+  React.useEffect(() => {
+    setSiteContent(getSiteContent());
+    const handleUpdate = () => setSiteContent(getSiteContent());
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, []);
+
+  const sp = siteContent?.startupsPage || DEFAULT_SITE_CONTENT.startupsPage;
+
   const handleOpenPitchModal = () => {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('open_pitch_modal'));
@@ -22,13 +34,13 @@ export default function StartupsPage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-2">
               <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider">
-                Catalyst Incubation Cell · HITAM
+                {sp.eyebrow}
               </span>
               <h1 className="text-3xl font-extrabold text-[#1D3461] tracking-tight font-heading">
-                Campus Ventures & Spinouts Directory
+                {sp.title}
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Student-founded entities incubated in HITAM makerspaces. From precision telemetry and robotics to clean energy and deep tech.
+                {sp.description}
               </p>
             </div>
 
@@ -39,7 +51,7 @@ export default function StartupsPage() {
               className="text-xs font-bold gap-1.5 shrink-0"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Pitch Your Venture
+              {sp.buttonText || 'Pitch Your Venture'}
             </Button>
           </div>
         </div>

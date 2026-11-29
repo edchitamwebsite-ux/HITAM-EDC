@@ -4,78 +4,21 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 
 export function VentureLifecycleStepper() {
   const [activeStep, setActiveStep] = React.useState(0);
+  const [siteContent, setSiteContent] = React.useState<SiteContent | null>(null);
 
-  const steps = [
-    {
-      id: '01',
-      title: 'Problem Discovery',
-      timeline: 'Weeks 1–4',
-      headline: 'From Classroom Observation to Validated Need',
-      narrative: 'Students identify concrete regional and industrial bottlenecks across Medchal agro-corridors, manufacturing clusters in Jeedimetla, and renewable micro-grids.',
-      milestones: [
-        'Weekly Design Thinking Workshops & Customer Discovery Sprints',
-        'Direct Field Audits with Regional Farmers & Industrialists',
-        'Faculty Advisor Research Alignment & Feasibility Sign-off',
-        'Catalyst Incubation Induction & Mentor Allocation',
-      ],
-      infrastructure: 'Maker Ideation Lounge, Whiteboard Bays, Market Research Databases',
-      ctaText: 'Submit Your Idea',
-      ctaAction: 'pitch',
-    },
-    {
-      id: '02',
-      title: 'Hardware Prototyping',
-      timeline: 'Weeks 5–12',
-      headline: 'Physical & Digital Rapid Iteration',
-      narrative: '24/7 access to HITAM makerspaces. Turn engineering schematics into functional hardware proof-of-concepts, IoT telemetry rigs, and software architectures.',
-      milestones: [
-        'High-Precision 3D Printing & CNC Laser Cutting access',
-        'IoT Embedded Electronics, Microcontroller & Sensor Kits',
-        'Free Cloud Compute Credits (Supabase, AWS, Google Cloud)',
-        'Prototype Seed Grants up to ₹50,000 for verified hardware BOM',
-      ],
-      infrastructure: 'Maker Bay 4, Electronics Fab Lab, 4-Axis CNC, PCB Millers',
-      ctaText: 'Explore Maker Labs',
-      ctaAction: 'about',
-    },
-    {
-      id: '03',
-      title: 'Patent Filing & Legal',
-      timeline: 'Weeks 13–20',
-      headline: 'IP Protection & Corporate Incorporation',
-      narrative: 'Complete institutional backing for patent prior-art searches, drafting, and registration. Incorporate as Private Limited entities with dedicated legal support.',
-      milestones: [
-        '100% Institutional Subsidy on Indian Patent Filing Fees',
-        'IP Attorney Mentorship & Prior-Art Search Assistance',
-        'MCA Private Limited Registration & DPIIT Startup India Recognition',
-        'Founder Equity & Vesting Framework Structuring',
-      ],
-      infrastructure: 'HITAM Legal Aid Clinic, Patent Drafting Cells, Corporate Secretary Desk',
-      ctaText: 'Patent Framework',
-      ctaAction: 'about',
-    },
-    {
-      id: '04',
-      title: 'Angel Syndicates',
-      timeline: 'Weeks 21+',
-      headline: 'Venture Acceleration & Capital Infusion',
-      narrative: 'Direct pathways to external accelerators, T-Hub partnerships, and seed angel networks across Hyderabad, Bengaluru, and the national circuit.',
-      milestones: [
-        'Direct Fast-Track to T-Hub Innovation & Incubation Cohorts',
-        'Bi-Annual Investor Demo Day & Angel Syndicate Pitching',
-        'Government Grant Pipeline: Startup India Seed Fund & MSME Grants',
-        'Alumni Founder Mentorship & Commercial Scale-up Roadmaps',
-      ],
-      infrastructure: 'Venture Boardroom, T-Hub Partner Desk, Investor Pitch Arena',
-      ctaText: 'View Incubated Startups',
-      ctaAction: 'startups',
-    },
-  ];
+  React.useEffect(() => {
+    setSiteContent(getSiteContent());
+    const handleUpdate = () => setSiteContent(getSiteContent());
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, []);
 
-  const current = steps[activeStep];
+  const steps = siteContent?.homepage?.methodology?.steps || DEFAULT_SITE_CONTENT.homepage.methodology.steps;
+  const current = steps[Math.min(activeStep, steps.length - 1)] || steps[0];
 
   const handleCta = (action: string) => {
     if (action === 'pitch' && typeof window !== 'undefined') {

@@ -1,8 +1,23 @@
+'use client';
+
+import * as React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { MapPin, Mail, Globe, ArrowUpRight } from 'lucide-react';
+import { getSiteContent, SiteContent } from '@/lib/site-content';
 
 export function Footer() {
+  const [content, setContent] = React.useState<SiteContent | null>(null);
+
+  React.useEffect(() => {
+    setContent(getSiteContent());
+    const handleUpdate = () => setContent(getSiteContent());
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, []);
+
+  const brand = content?.brand;
+
   return (
     <footer className="bg-[#1D3461] text-slate-300 border-t border-[#376996]/50 text-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -24,28 +39,27 @@ export function Footer() {
               </div>
               <div className="flex flex-col">
                 <span className="font-bold text-white text-sm tracking-tight font-heading">
-                  Entrepreneurship Development Cell
+                  {brand?.siteName ? `${brand.siteName} — Incubation Cell` : 'Entrepreneurship Development Cell'}
                 </span>
                 <span className="text-[11px] text-[#5A83B5] font-mono font-medium">
-                  HITAM Hyderabad · Autonomous
+                  {brand?.collegeSubtext || 'HITAM Hyderabad · Autonomous'}
                 </span>
               </div>
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed max-w-sm">
-              Fostering student-led engineering ventures, research commercialization, and patent filing across the Medchal innovation corridor.
+              {brand?.tagline ? `${brand.tagline}. Fostering student engineering ventures, research commercialization, and patent filing across the regional innovation corridor.` : 'Fostering student-led engineering ventures, research commercialization, and patent filing across the Medchal innovation corridor.'}
             </p>
 
             <div className="pt-2 flex flex-wrap gap-2 text-[10px] font-mono">
-              <span className="px-2 py-0.5 rounded bg-[#174581] border border-[#376996] text-white">
-                NAAC A+ Accredited
-              </span>
-              <span className="px-2 py-0.5 rounded bg-[#174581] border border-[#376996] text-white">
-                Autonomous Institution
-              </span>
-              <span className="px-2 py-0.5 rounded bg-[#174581] border border-[#437BC1] text-[#5A83B5]">
-                T-Hub Ecosystem Partner
-              </span>
+              {(brand?.accreditations && brand.accreditations.length > 0
+                ? brand.accreditations
+                : ['NAAC A+ Accredited', 'Autonomous Institution', 'T-Hub Ecosystem Partner']
+              ).map((acc, idx) => (
+                <span key={idx} className="px-2 py-0.5 rounded bg-[#174581] border border-[#376996] text-white">
+                  {acc}
+                </span>
+              ))}
             </div>
           </div>
 
@@ -90,8 +104,8 @@ export function Footer() {
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link href="/events/concept-fusion-2026" className="hover:text-white transition-colors">
-                  Concept Fusion 2026 Conclave
+                <Link href="/events" className="hover:text-white transition-colors">
+                  Conclaves & Immersion Hackathons
                 </Link>
               </li>
               <li>
@@ -121,19 +135,19 @@ export function Footer() {
               <p className="flex items-start gap-2">
                 <MapPin className="h-3.5 w-3.5 text-[#5A83B5] shrink-0 mt-0.5" />
                 <span>
-                  HITAM Campus, Gowdavelly, Medchal, Hyderabad, Telangana 501401
+                  {brand?.campusAddress || 'HITAM Campus, Gowdavelly, Medchal, Hyderabad, Telangana 501401'}
                 </span>
               </p>
               <p className="flex items-center gap-2">
                 <Mail className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
-                <a href="mailto:edc@hitam.org" className="hover:text-white transition-colors font-mono text-[11px]">
-                  edc@hitam.org
+                <a href={`mailto:${brand?.contactEmail || 'edc@hitam.org'}`} className="hover:text-white transition-colors font-mono text-[11px]">
+                  {brand?.contactEmail || 'edc@hitam.org'}
                 </a>
               </p>
               <p className="flex items-center gap-2">
                 <Globe className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
-                <a href="https://hitam.org" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors font-mono text-[11px] flex items-center gap-1">
-                  hitam.org <ArrowUpRight className="h-3 w-3" />
+                <a href={brand?.websiteUrl || 'https://hitam.org'} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors font-mono text-[11px] flex items-center gap-1">
+                  {(brand?.websiteUrl || 'hitam.org').replace(/^https?:\/\//, '')} <ArrowUpRight className="h-3 w-3" />
                 </a>
               </p>
             </div>
@@ -143,7 +157,7 @@ export function Footer() {
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-6 border-t border-[#376996]/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
-          <p>© {new Date().getFullYear()} Entrepreneurship Development Cell, HITAM. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {brand?.copyrightText || 'Entrepreneurship Development Cell, HITAM. All rights reserved.'}</p>
           <div className="flex items-center gap-4">
             <Link href="/admin" className="hover:text-white transition-colors font-mono">
               Admin Portal

@@ -5,12 +5,15 @@ import Link from 'next/link';
 import { ShieldCheck, Mail, ArrowUpRight, Award } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { getMentors, MentorMember } from '@/lib/data-store';
+import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 
 export default function TeamPage() {
   const [mentors, setMentors] = React.useState<MentorMember[]>([]);
+  const [siteContent, setSiteContent] = React.useState<SiteContent | null>(null);
 
   const loadData = React.useCallback(() => {
     setMentors(getMentors());
+    setSiteContent(getSiteContent());
   }, []);
 
   React.useEffect(() => {
@@ -19,6 +22,8 @@ export default function TeamPage() {
     window.addEventListener('edc_store_updated', handleUpdate);
     return () => window.removeEventListener('edc_store_updated', handleUpdate);
   }, [loadData]);
+
+  const team = siteContent?.teamPage || DEFAULT_SITE_CONTENT.teamPage;
 
   const facultyList = mentors.filter(m => m.category === 'Faculty Advisory' || m.category === 'Industry Mentor');
   const studentList = mentors.filter(m => m.category === 'Student Steering Committee' || m.category === 'Executive Council');
@@ -31,13 +36,13 @@ export default function TeamPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl space-y-2">
             <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider">
-              Governance & Operations
+              {team.eyebrow}
             </span>
             <h1 className="text-3xl font-extrabold text-[#1D3461] tracking-tight font-heading">
-              Cell Governance & Leadership
+              {team.title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Supervised jointly by HITAM institutional leadership and the Student Steering Group under the university entrepreneurship charter.
+              {team.description}
             </p>
           </div>
         </div>

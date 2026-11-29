@@ -1,3 +1,6 @@
+'use client';
+
+import * as React from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { 
@@ -10,30 +13,20 @@ import {
   MapPin, 
   Globe 
 } from 'lucide-react';
+import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 
 export default function AboutPage() {
-  const pillars = [
-    {
-      num: '01',
-      title: 'Pre-Incubation & UDP Discovery',
-      detail: 'Curriculum-integrated design sprints. Student engineering teams tackle User-Defined Problems (UDPs) sourced directly from Medchal agricultural belts and Hyderabad manufacturing hubs.',
-    },
-    {
-      num: '02',
-      title: '24/7 Green Makerspace Labs',
-      detail: 'State-of-the-art rapid hardware prototyping bays equipped with high-precision FDM/SLA 3D printers, 4-axis CNC milling, PCB prototyping benches, and IoT telemetry sensor kits.',
-    },
-    {
-      num: '03',
-      title: '100% Patent Legal Grants',
-      detail: 'HITAM covers 100% of Indian patent drafting and filing costs for verified student inventions. Students retain full intellectual property ownership under our institutional charter.',
-    },
-    {
-      num: '04',
-      title: 'T-Hub & Angel Syndicates',
-      detail: 'Direct fast-track pipelines to T-Hub Hyderabad incubation cohorts, state innovation councils (TSIC), and semi-annual Demo Days with active angel investors.',
-    },
-  ];
+  const [content, setContent] = React.useState<SiteContent | null>(null);
+
+  React.useEffect(() => {
+    setContent(getSiteContent());
+    const handleUpdate = () => setContent(getSiteContent());
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, []);
+
+  const about = content?.aboutPage || DEFAULT_SITE_CONTENT.aboutPage;
+  const pillars = about.pillarsSection.pillars;
 
   return (
     <div className="bg-white text-slate-700 min-h-screen pb-20">
@@ -43,13 +36,13 @@ export default function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-2">
             <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider">
-              Institutional Venture Foundry
+              {about.header.eyebrow}
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1D3461] tracking-tight font-heading">
-              About EDC HITAM
+              {about.header.title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
-              The Entrepreneurship Development Cell at the Hyderabad Institute of Technology and Management operates as a university venture foundry bridging academic engineering research to commercial market viability.
+              {about.header.description}
             </p>
           </div>
         </div>
@@ -60,19 +53,20 @@ export default function AboutPage() {
         <div className="w-full aspect-[16/4] rounded-md bg-[#1D3461] border border-[#376996] p-6 sm:p-8 flex flex-col justify-between text-white relative overflow-hidden shadow-xs">
           <div className="space-y-1 relative z-10">
             <span className="text-[10px] font-mono text-[#5A83B5] uppercase font-bold tracking-wider">
-              Campus Innovation Facility
+              {about.panoramicBanner.badge}
             </span>
             <h3 className="text-lg sm:text-2xl font-bold font-heading">
-              HITAM Autonomous Green Campus · Hyderabad
+              {about.panoramicBanner.title}
             </h3>
           </div>
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-slate-300 border-t border-[#376996]/60 pt-3">
-            <span>20,000+ sq.ft. Dedicated Prototyping Area</span>
-            <span className="hidden sm:inline">·</span>
-            <span>NAAC A+ Accredited Center</span>
-            <span className="hidden sm:inline">·</span>
-            <span>T-Hub Innovation Hub Node</span>
+            {about.panoramicBanner.badges.map((b, idx, arr) => (
+              <React.Fragment key={idx}>
+                <span>{b}</span>
+                {idx < arr.length - 1 && <span className="hidden sm:inline">·</span>}
+              </React.Fragment>
+            ))}
           </div>
         </div>
       </section>
@@ -83,13 +77,13 @@ export default function AboutPage() {
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
             <div>
               <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
-                Methodology
+                {about.pillarsSection.eyebrow}
               </span>
               <h2 className="text-2xl font-bold text-[#1D3461] font-heading">
-                Four Pillars of Campus Incubation
+                {about.pillarsSection.title}
               </h2>
             </div>
-            <span className="text-xs font-mono text-slate-400">Catalyst Framework</span>
+            <span className="text-xs font-mono text-slate-400">{about.pillarsSection.frameworkTag}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

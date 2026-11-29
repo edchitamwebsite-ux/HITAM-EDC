@@ -16,13 +16,22 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { getSiteContent, SiteContent } from '@/lib/site-content';
 
 export function Navbar() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = React.useState(false);
   const [isStudentLoggedIn, setIsStudentLoggedIn] = React.useState(false);
   const [currentUserName, setCurrentUserName] = React.useState<string | null>(null);
+  const [siteContent, setSiteContent] = React.useState<SiteContent | null>(null);
   const pathname = usePathname();
+
+  React.useEffect(() => {
+    setSiteContent(getSiteContent());
+    const handleUpdate = () => setSiteContent(getSiteContent());
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+  }, []);
 
   React.useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -111,10 +120,10 @@ export function Navbar() {
             </div>
             <div className="flex flex-col">
               <span className="font-bold text-sm tracking-tight text-[#1D3461] font-heading leading-tight">
-                EDCHITAM
+                {siteContent?.brand.siteName || 'EDCHITAM'}
               </span>
               <span className="text-[10px] text-slate-500 font-medium tracking-tight">
-                Entrepreneurship Development Cell · Hyderabad
+                {siteContent?.brand.collegeSubtext || 'Entrepreneurship Development Cell · Hyderabad'}
               </span>
             </div>
           </Link>

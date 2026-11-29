@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { getEvents } from '@/lib/data-store';
+import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { Button } from '@/components/ui/Button';
 import { Search, MapPin, Trophy, Users, ArrowRight } from 'lucide-react';
 import { EventItem } from '@/types';
@@ -11,9 +12,11 @@ export default function EventsDirectoryPage() {
   const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
   const [selectedCategory, setSelectedCategory] = React.useState<string>('All');
   const [searchQuery, setSearchQuery] = React.useState<string>('');
+  const [siteContent, setSiteContent] = React.useState<SiteContent | null>(null);
 
   const loadData = React.useCallback(() => {
     setEventsList(getEvents());
+    setSiteContent(getSiteContent());
   }, []);
 
   React.useEffect(() => {
@@ -22,6 +25,8 @@ export default function EventsDirectoryPage() {
     window.addEventListener('edc_store_updated', handleUpdate);
     return () => window.removeEventListener('edc_store_updated', handleUpdate);
   }, [loadData]);
+
+  const ep = siteContent?.eventsPage || DEFAULT_SITE_CONTENT.eventsPage;
 
   const categories = ['All', 'Conclaves', 'Hackathons', 'Bootcamps', 'Pitch Days'];
 
@@ -53,13 +58,13 @@ export default function EventsDirectoryPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl space-y-2">
             <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider">
-              Campus Competitions & Conclaves
+              {ep.eyebrow}
             </span>
             <h1 className="text-3xl font-extrabold text-[#1D3461] tracking-tight font-heading">
-              Official Events Ledger
+              {ep.title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Verified campus pitch competitions, hackathons, and hardware bootcamps scheduled for the 2026 academic calendar at HITAM Hyderabad.
+              {ep.description}
             </p>
           </div>
 

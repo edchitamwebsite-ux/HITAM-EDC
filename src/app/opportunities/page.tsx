@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { TalentLedger } from '@/components/opportunities/TalentLedger';
 import { getGrants, getRoles, OpportunityGrant, TalentRole } from '@/lib/data-store';
+import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { Button } from '@/components/ui/Button';
 import { ExternalLink, Sparkles, Trophy, Calendar } from 'lucide-react';
 
@@ -10,10 +11,12 @@ export default function OpportunitiesPage() {
   const [activeTab, setActiveTab] = React.useState<'roles' | 'grants'>('roles');
   const [grantsList, setGrantsList] = React.useState<OpportunityGrant[]>([]);
   const [rolesList, setRolesList] = React.useState<TalentRole[]>([]);
+  const [siteContent, setSiteContent] = React.useState<SiteContent | null>(null);
 
   const loadData = React.useCallback(() => {
     setGrantsList(getGrants());
     setRolesList(getRoles());
+    setSiteContent(getSiteContent());
   }, []);
 
   React.useEffect(() => {
@@ -23,6 +26,8 @@ export default function OpportunitiesPage() {
     return () => window.removeEventListener('edc_store_updated', handleUpdate);
   }, [loadData]);
 
+  const opp = siteContent?.opportunitiesPage || DEFAULT_SITE_CONTENT.opportunitiesPage;
+
   return (
     <div className="bg-white text-slate-700 min-h-screen pb-20">
       
@@ -31,13 +36,13 @@ export default function OpportunitiesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl space-y-2">
             <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider">
-              Talent Match & Capital Pipelines
+              {opp.eyebrow}
             </span>
             <h1 className="text-3xl font-extrabold text-[#1D3461] tracking-tight font-heading">
-              Opportunities & Builder Network
+              {opp.title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Find technical co-founders, join incubated campus startups as early engineers, or apply for state government non-dilutive grant capital.
+              {opp.description}
             </p>
           </div>
 

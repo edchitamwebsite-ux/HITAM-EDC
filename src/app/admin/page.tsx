@@ -56,6 +56,7 @@ import {
   getEventTeams,
   resetAllRegistriesToInstitutionalBaseline
 } from '@/lib/data-store';
+import { getSiteContent, saveSiteContentAsync, SiteContent } from '@/lib/site-content';
 import { 
   ShieldCheck, 
   Calendar, 
@@ -94,21 +95,32 @@ import {
   Flame,
   FileCheck2,
   Ticket,
-  QrCode
+  QrCode,
+  Globe
 } from 'lucide-react';
 import { InstitutionalSummarySheet } from '@/components/admin/InstitutionalSummarySheet';
 
 export default function AdminConsolePage() {
   const [activeTab, setActiveTab] = React.useState<
-    'broadcast' | 'startups' | 'pitches' | 'users' | 'governance' | 'events' | 'bays' | 'grants' | 'talent' | 'participants' | 'system' | 'inquiries'
+    'broadcast' | 'startups' | 'pitches' | 'users' | 'governance' | 'events' | 'bays' | 'grants' | 'talent' | 'participants' | 'system' | 'inquiries' | 'site_content'
   >('broadcast');
 
   // =========================================================================
   // STATE MANAGEMENT
   // =========================================================================
 
+  // 0. Site Content & Global CMS State
+  const [siteContent, setSiteContentState] = React.useState<SiteContent>(getSiteContent());
+  const [isSavedContent, setIsSavedContent] = React.useState(false);
+  const [isSavingContent, setIsSavingContent] = React.useState(false);
+  const [contentSaveError, setContentSaveError] = React.useState<string | null>(null);
+  const isContentFormDirty = React.useRef(false);
+
   // 1. Hero & Broadcast State
   const [heroConfig, setHeroConfigState] = React.useState<HeroConfig>(getHeroConfig());
+  const [endorsementsText, setEndorsementsText] = React.useState<string>(
+    (getHeroConfig().endorsements || ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']).join(', ')
+  );
   const [isSavedHero, setIsSavedHero] = React.useState(false);
   const [isSavingHero, setIsSavingHero] = React.useState(false);
   const [heroSaveError, setHeroSaveError] = React.useState<string | null>(null);
@@ -184,7 +196,12 @@ export default function AdminConsolePage() {
   // =========================================================================
   const reloadAllData = React.useCallback(() => {
     if (!isHeroFormDirty.current) {
-      setHeroConfigState(getHeroConfig());
+      const freshHero = getHeroConfig();
+      setHeroConfigState(freshHero);
+      setEndorsementsText((freshHero.endorsements || ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']).join(', '));
+    }
+    if (!isContentFormDirty.current) {
+      setSiteContentState(getSiteContent());
     }
     setStartupsList(getStartups());
     setPitchesList(getPitches());
@@ -250,9 +267,66 @@ export default function AdminConsolePage() {
   };
 
   const handleUpdateStat = (idx: number, field: 'label' | 'value' | 'subtext', val: string) => {
+    isHeroFormDirty.current = true;
     const updatedStats = [...heroConfig.stats];
     updatedStats[idx] = { ...updatedStats[idx], [field]: val };
     setHeroConfigState({ ...heroConfig, stats: updatedStats });
+  };
+
+  // =========================================================================
+  // ACTIONS: SITE CONTENT & GLOBAL CMS
+  // =========================================================================
+  const handleSaveSiteContent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingContent(true);
+    setContentSaveError(null);
+    try {
+      const res = await saveSiteContentAsync(siteContent);
+      isContentFormDirty.current = false;
+      if (res.success) {
+        setIsSavedContent(true);
+        setTimeout(() => setIsSavedContent(false), 4000);
+      } else {
+        setContentSaveError('Saved locally, but Supabase Cloud sync encountered an error. Check console.');
+      }
+    } catch (err: any) {
+      isContentFormDirty.current = false;
+      setContentSaveError('Saved locally.');
+    } finally {
+      setIsSavingContent(false);
+    }
+  };
+
+  const handleUpdateStep = (idx: number, field: string, val: string) => {
+    isContentFormDirty.current = true;
+    const steps = [...siteContent.homepage.methodology.steps];
+    steps[idx] = { ...steps[idx], [field]: val } as any;
+    setSiteContentState({
+      ...siteContent,
+      homepage: {
+        ...siteContent.homepage,
+        methodology: {
+          ...siteContent.homepage.methodology,
+          steps,
+        },
+      },
+    });
+  };
+
+  const handleUpdatePillar = (idx: number, field: 'num' | 'title' | 'detail', val: string) => {
+    isContentFormDirty.current = true;
+    const pillars = [...siteContent.aboutPage.pillarsSection.pillars];
+    pillars[idx] = { ...pillars[idx], [field]: val };
+    setSiteContentState({
+      ...siteContent,
+      aboutPage: {
+        ...siteContent.aboutPage,
+        pillarsSection: {
+          ...siteContent.aboutPage.pillarsSection,
+          pillars,
+        },
+      },
+    });
   };
 
   // =========================================================================
@@ -892,6 +966,18 @@ export default function AdminConsolePage() {
             12. Inquiries ({inquiries.length})
           </button>
 
+          <button
+            onClick={() => setActiveTab('site_content')}
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
+              activeTab === 'site_content'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <Globe className="h-3.5 w-3.5" />
+            13. Global Site Content & Page Copy
+          </button>
+
         </div>
       </section>
 
@@ -1139,7 +1225,7 @@ export default function AdminConsolePage() {
                     </label>
                     <input
                       type="text"
-                      value={heroConfig.eyebrow || 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS'}
+                      value={heroConfig.eyebrow ?? ''}
                       onChange={(e) => {
                         isHeroFormDirty.current = true;
                         setHeroConfigState({ ...heroConfig, eyebrow: e.target.value });
@@ -1156,7 +1242,7 @@ export default function AdminConsolePage() {
                     <input
                       type="text"
                       required
-                      value={heroConfig.headline}
+                      value={heroConfig.headline ?? ''}
                       onChange={(e) => {
                         isHeroFormDirty.current = true;
                         setHeroConfigState({ ...heroConfig, headline: e.target.value });
@@ -1173,7 +1259,7 @@ export default function AdminConsolePage() {
                     <textarea
                       rows={3}
                       required
-                      value={heroConfig.subheadline}
+                      value={heroConfig.subheadline ?? ''}
                       onChange={(e) => {
                         isHeroFormDirty.current = true;
                         setHeroConfigState({ ...heroConfig, subheadline: e.target.value });
@@ -1190,11 +1276,12 @@ export default function AdminConsolePage() {
                       </label>
                       <input
                         type="text"
-                        value={heroConfig.primaryCtaText || 'Pitch Your Idea'}
+                        value={heroConfig.primaryCtaText ?? ''}
                         onChange={(e) => {
                           isHeroFormDirty.current = true;
                           setHeroConfigState({ ...heroConfig, primaryCtaText: e.target.value });
                         }}
+                        placeholder="e.g. Pitch Your Idea"
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
                       />
                     </div>
@@ -1204,11 +1291,12 @@ export default function AdminConsolePage() {
                       </label>
                       <input
                         type="text"
-                        value={heroConfig.secondaryCtaText || 'Explore Flagship Conclave'}
+                        value={heroConfig.secondaryCtaText ?? ''}
                         onChange={(e) => {
                           isHeroFormDirty.current = true;
                           setHeroConfigState({ ...heroConfig, secondaryCtaText: e.target.value });
                         }}
+                        placeholder="e.g. Explore Flagship Conclave"
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
                       />
                     </div>
@@ -1220,9 +1308,10 @@ export default function AdminConsolePage() {
                     </label>
                     <input
                       type="text"
-                      value={(heroConfig.endorsements || ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']).join(', ')}
+                      value={endorsementsText}
                       onChange={(e) => {
                         isHeroFormDirty.current = true;
+                        setEndorsementsText(e.target.value);
                         const splitVals = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
                         setHeroConfigState({ ...heroConfig, endorsements: splitVals });
                       }}
@@ -1248,11 +1337,12 @@ export default function AdminConsolePage() {
                       </label>
                       <input
                         type="text"
-                        value={heroConfig.conclaveTitle || 'Concept Fusion 2026'}
+                        value={heroConfig.conclaveTitle ?? ''}
                         onChange={(e) => {
                           isHeroFormDirty.current = true;
                           setHeroConfigState({ ...heroConfig, conclaveTitle: e.target.value });
                         }}
+                        placeholder="e.g. Concept Fusion 2026"
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold"
                       />
                     </div>
@@ -1262,11 +1352,12 @@ export default function AdminConsolePage() {
                       </label>
                       <input
                         type="text"
-                        value={heroConfig.conclaveDates}
+                        value={heroConfig.conclaveDates ?? ''}
                         onChange={(e) => {
                           isHeroFormDirty.current = true;
                           setHeroConfigState({ ...heroConfig, conclaveDates: e.target.value });
                         }}
+                        placeholder="e.g. March 18–20, 2026"
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
                       />
                     </div>
@@ -1278,11 +1369,12 @@ export default function AdminConsolePage() {
                     </label>
                     <textarea
                       rows={2}
-                      value={heroConfig.conclaveTagline || 'Multidisciplinary innovation sprint bringing hardware prototypes, faculty mentors, and venture capital syndicates under one campus roof.'}
+                      value={heroConfig.conclaveTagline ?? ''}
                       onChange={(e) => {
                         isHeroFormDirty.current = true;
                         setHeroConfigState({ ...heroConfig, conclaveTagline: e.target.value });
                       }}
+                      placeholder="e.g. Multidisciplinary innovation sprint bringing hardware prototypes, faculty mentors, and venture capital syndicates under one campus roof."
                       className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
                     />
                   </div>
@@ -2665,6 +2757,1172 @@ export default function AdminConsolePage() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+                    {/* =====================================================================
+              TAB 13: GLOBAL SITE CONTENT & PAGE COPY (ZERO HARDCODED CONTENT)
+          ===================================================================== */}
+          {activeTab === 'site_content' && (
+            <div className="space-y-6 max-w-5xl">
+              <div>
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                  Institutional Master CMS
+                </span>
+                <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                  Global Site Content & Page Copy (Zero Hardcoded Text)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Every section across the entire website is editable here. Changes persist bidirectionally to Supabase Cloud and sync in real time across all open tabs.
+                </p>
+              </div>
+
+              {isSavedContent && (
+                <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-300 text-xs text-emerald-800 flex items-center gap-2 font-mono">
+                  <Check className="h-4 w-4 text-emerald-600" />
+                  <span>All global site content, copy, and methodology steps successfully saved to Supabase Cloud & broadcasted live!</span>
+                </div>
+              )}
+
+              {contentSaveError && (
+                <div className="p-3.5 rounded-md bg-amber-50 border border-amber-300 text-xs text-amber-800 flex items-center gap-2 font-mono">
+                  <AlertTriangle className="h-4 w-4 text-amber-600" />
+                  <span>{contentSaveError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSaveSiteContent} className="space-y-6">
+
+                {/* 1. Brand Identity, Navbar & Footer */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading flex items-center gap-2">
+                      <Building2 className="h-4 w-4 text-[#437BC1]" />
+                      1. Brand Identity, Navbar & Institutional Footer
+                    </h3>
+                    <p className="text-xs text-slate-500">Controls the logo text, header subtitle, campus physical address, secretariat phone, email, and accreditation list</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Brand / Site Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={siteContent.brand.siteName ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            brand: { ...siteContent.brand, siteName: e.target.value },
+                          });
+                        }}
+                        placeholder="e.g. EDCHITAM"
+                        className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold text-[#1D3461]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Institution / Header Subtext *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={siteContent.brand.collegeSubtext ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            brand: { ...siteContent.brand, collegeSubtext: e.target.value },
+                          });
+                        }}
+                        placeholder="e.g. Entrepreneurship Development Cell · Hyderabad"
+                        className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      Brand Tagline & Mission
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={siteContent.brand.tagline ?? ''}
+                      onChange={(e) => {
+                        isContentFormDirty.current = true;
+                        setSiteContentState({
+                          ...siteContent,
+                          brand: { ...siteContent.brand, tagline: e.target.value },
+                        });
+                      }}
+                      className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Secretariat Email
+                      </label>
+                      <input
+                        type="email"
+                        value={siteContent.brand.contactEmail ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            brand: { ...siteContent.brand, contactEmail: e.target.value },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Contact Phone
+                      </label>
+                      <input
+                        type="text"
+                        value={siteContent.brand.contactPhone ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            brand: { ...siteContent.brand, contactPhone: e.target.value },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Operating / Office Hours
+                      </label>
+                      <input
+                        type="text"
+                        value={siteContent.brand.officeHours ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            brand: { ...siteContent.brand, officeHours: e.target.value },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Campus Physical Address
+                      </label>
+                      <input
+                        type="text"
+                        value={siteContent.brand.campusAddress ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            brand: { ...siteContent.brand, campusAddress: e.target.value },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Copyright String
+                      </label>
+                      <input
+                        type="text"
+                        value={siteContent.brand.copyrightText ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            brand: { ...siteContent.brand, copyrightText: e.target.value },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Footer Accreditations (Comma-separated)
+                      </label>
+                      <input
+                        type="text"
+                        value={(siteContent.brand.accreditations || []).join(', ')}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            brand: {
+                              ...siteContent.brand,
+                              accreditations: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Ecosystem Partners (Comma-separated)
+                      </label>
+                      <input
+                        type="text"
+                        value={(siteContent.brand.ecosystemPartners || []).join(', ')}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            brand: {
+                              ...siteContent.brand,
+                              ecosystemPartners: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                </Card>
+
+                {/* 2. Venture Lifecycle Stepper (4 Methodology Stages) */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading flex items-center gap-2">
+                      <Layers className="h-4 w-4 text-[#437BC1]" />
+                      2. Venture Foundry Lifecycle Stepper (All 4 Incubation Stages)
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Controls the 4 interactive methodology phases displayed on the homepage: titles, timelines, narratives, and infrastructure
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Section Eyebrow</label>
+                      <input
+                        type="text"
+                        value={siteContent.homepage.methodology.eyebrow ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            homepage: {
+                              ...siteContent.homepage,
+                              methodology: { ...siteContent.homepage.methodology, eyebrow: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Section Title</label>
+                      <input
+                        type="text"
+                        value={siteContent.homepage.methodology.title ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            homepage: {
+                              ...siteContent.homepage,
+                              methodology: { ...siteContent.homepage.methodology, title: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Section Narrative Description</label>
+                    <textarea
+                      rows={2}
+                      value={siteContent.homepage.methodology.description ?? ''}
+                      onChange={(e) => {
+                        isContentFormDirty.current = true;
+                        setSiteContentState({
+                          ...siteContent,
+                          homepage: {
+                            ...siteContent.homepage,
+                            methodology: { ...siteContent.homepage.methodology, description: e.target.value },
+                          },
+                        });
+                      }}
+                      className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs leading-relaxed"
+                    />
+                  </div>
+
+                  {/* The 4 Stepper Cards */}
+                  <div className="space-y-4 pt-2">
+                    {siteContent.homepage.methodology.steps.map((st, sIdx) => (
+                      <div key={sIdx} className="p-4 rounded border border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+                        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+                          <span className="font-mono font-bold text-xs text-[#174581]">
+                            Stage {st.id || `0${sIdx + 1}`}
+                          </span>
+                          <span className="text-[11px] font-mono text-slate-500">Interactive Stepper Tab #{sIdx + 1}</span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="text-[11px] font-bold text-slate-700 block mb-1">Step Tab Title</label>
+                            <input
+                              type="text"
+                              value={st.title}
+                              onChange={(e) => handleUpdateStep(sIdx, 'title', e.target.value)}
+                              className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-bold text-[#1D3461]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-slate-700 block mb-1">Timeline Window</label>
+                            <input
+                              type="text"
+                              value={st.timeline}
+                              onChange={(e) => handleUpdateStep(sIdx, 'timeline', e.target.value)}
+                              className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-slate-700 block mb-1">CTA Button Text</label>
+                            <input
+                              type="text"
+                              value={st.ctaText}
+                              onChange={(e) => handleUpdateStep(sIdx, 'ctaText', e.target.value)}
+                              className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700 block mb-1">Detailed Headline</label>
+                          <input
+                            type="text"
+                            value={st.headline}
+                            onChange={(e) => handleUpdateStep(sIdx, 'headline', e.target.value)}
+                            className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-bold text-slate-800"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700 block mb-1">Narrative Description</label>
+                          <textarea
+                            rows={2}
+                            value={st.narrative}
+                            onChange={(e) => handleUpdateStep(sIdx, 'narrative', e.target.value)}
+                            className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs leading-relaxed"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700 block mb-1">Campus Infrastructure & Facilities</label>
+                          <input
+                            type="text"
+                            value={st.infrastructure}
+                            onChange={(e) => handleUpdateStep(sIdx, 'infrastructure', e.target.value)}
+                            className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs text-slate-600"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                {/* 3. Homepage Sections (Portfolio, Talent, Bottom CTA) */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-[#437BC1]" />
+                      3. Homepage Sections (Portfolio, Talent & Bottom Idea Pitch Banner)
+                    </h3>
+                    <p className="text-xs text-slate-500">Edit titles, subtitles, and button text across the homepage sections</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Portfolio Eyebrow</label>
+                      <input
+                        type="text"
+                        value={siteContent.homepage.portfolioSection.eyebrow ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            homepage: {
+                              ...siteContent.homepage,
+                              portfolioSection: { ...siteContent.homepage.portfolioSection, eyebrow: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Portfolio Title</label>
+                      <input
+                        type="text"
+                        value={siteContent.homepage.portfolioSection.title ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            homepage: {
+                              ...siteContent.homepage,
+                              portfolioSection: { ...siteContent.homepage.portfolioSection, title: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Portfolio Link Text</label>
+                      <input
+                        type="text"
+                        value={siteContent.homepage.portfolioSection.linkText ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            homepage: {
+                              ...siteContent.homepage,
+                              portfolioSection: { ...siteContent.homepage.portfolioSection, linkText: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Talent Ledger Eyebrow</label>
+                      <input
+                        type="text"
+                        value={siteContent.homepage.talentSection.eyebrow ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            homepage: {
+                              ...siteContent.homepage,
+                              talentSection: { ...siteContent.homepage.talentSection, eyebrow: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Talent Ledger Title</label>
+                      <input
+                        type="text"
+                        value={siteContent.homepage.talentSection.title ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            homepage: {
+                              ...siteContent.homepage,
+                              talentSection: { ...siteContent.homepage.talentSection, title: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Talent Ledger Description</label>
+                    <input
+                      type="text"
+                      value={siteContent.homepage.talentSection.description ?? ''}
+                      onChange={(e) => {
+                        isContentFormDirty.current = true;
+                        setSiteContentState({
+                          ...siteContent,
+                          homepage: {
+                            ...siteContent.homepage,
+                            talentSection: { ...siteContent.homepage.talentSection, description: e.target.value },
+                          },
+                        });
+                      }}
+                      className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                    />
+                  </div>
+
+                  {/* Bottom Idea Pitch CTA Banner */}
+                  <div className="p-4 rounded border border-[#E2E8F0] bg-[#F8FAFC] space-y-3 mt-3">
+                    <span className="text-[11px] font-mono font-bold text-[#174581] block uppercase">
+                      Bottom Idea Pitch CTA Banner
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-1">Banner Title</label>
+                        <input
+                          type="text"
+                          value={siteContent.homepage.ctaBanner.title ?? ''}
+                          onChange={(e) => {
+                            isContentFormDirty.current = true;
+                            setSiteContentState({
+                              ...siteContent,
+                              homepage: {
+                                ...siteContent.homepage,
+                                ctaBanner: { ...siteContent.homepage.ctaBanner, title: e.target.value },
+                              },
+                            });
+                          }}
+                          className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-1">Button Text</label>
+                        <input
+                          type="text"
+                          value={siteContent.homepage.ctaBanner.buttonText ?? ''}
+                          onChange={(e) => {
+                            isContentFormDirty.current = true;
+                            setSiteContentState({
+                              ...siteContent,
+                              homepage: {
+                                ...siteContent.homepage,
+                                ctaBanner: { ...siteContent.homepage.ctaBanner, buttonText: e.target.value },
+                              },
+                            });
+                          }}
+                          className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700 block mb-1">Banner Description</label>
+                      <textarea
+                        rows={2}
+                        value={siteContent.homepage.ctaBanner.description ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            homepage: {
+                              ...siteContent.homepage,
+                              ctaBanner: { ...siteContent.homepage.ctaBanner, description: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs leading-relaxed"
+                      />
+                    </div>
+                  </div>
+                </Card>
+
+                {/* 4. About / Incubation Page Copy */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading flex items-center gap-2">
+                      <FileCheck2 className="h-4 w-4 text-[#437BC1]" />
+                      4. About / Incubation Page Copy & 4 Foundational Pillars
+                    </h3>
+                    <p className="text-xs text-slate-500">Edit header copy, campus panoramic facility banner, and the 4 foundational pillars</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Header Eyebrow</label>
+                      <input
+                        type="text"
+                        value={siteContent.aboutPage.header.eyebrow ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            aboutPage: {
+                              ...siteContent.aboutPage,
+                              header: { ...siteContent.aboutPage.header, eyebrow: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Header Title</label>
+                      <input
+                        type="text"
+                        value={siteContent.aboutPage.header.title ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            aboutPage: {
+                              ...siteContent.aboutPage,
+                              header: { ...siteContent.aboutPage.header, title: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Header Mission Narrative</label>
+                    <textarea
+                      rows={2}
+                      value={siteContent.aboutPage.header.description ?? ''}
+                      onChange={(e) => {
+                        isContentFormDirty.current = true;
+                        setSiteContentState({
+                          ...siteContent,
+                          aboutPage: {
+                            ...siteContent.aboutPage,
+                            header: { ...siteContent.aboutPage.header, description: e.target.value },
+                          },
+                        });
+                      }}
+                      className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs leading-relaxed"
+                    />
+                  </div>
+
+                  {/* Panoramic Banner */}
+                  <div className="p-4 rounded border border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+                    <span className="text-[11px] font-mono font-bold text-[#174581] block uppercase">
+                      Panoramic Campus Banner Card
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-1">Badge Text</label>
+                        <input
+                          type="text"
+                          value={siteContent.aboutPage.panoramicBanner.badge ?? ''}
+                          onChange={(e) => {
+                            isContentFormDirty.current = true;
+                            setSiteContentState({
+                              ...siteContent,
+                              aboutPage: {
+                                ...siteContent.aboutPage,
+                                panoramicBanner: { ...siteContent.aboutPage.panoramicBanner, badge: e.target.value },
+                              },
+                            });
+                          }}
+                          className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-1">Banner Title</label>
+                        <input
+                          type="text"
+                          value={siteContent.aboutPage.panoramicBanner.title ?? ''}
+                          onChange={(e) => {
+                            isContentFormDirty.current = true;
+                            setSiteContentState({
+                              ...siteContent,
+                              aboutPage: {
+                                ...siteContent.aboutPage,
+                                panoramicBanner: { ...siteContent.aboutPage.panoramicBanner, title: e.target.value },
+                              },
+                            });
+                          }}
+                          className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-bold"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700 block mb-1">Banner Badges (Comma-separated)</label>
+                      <input
+                        type="text"
+                        value={(siteContent.aboutPage.panoramicBanner.badges || []).join(', ')}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            aboutPage: {
+                              ...siteContent.aboutPage,
+                              panoramicBanner: {
+                                ...siteContent.aboutPage.panoramicBanner,
+                                badges: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                              },
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {/* 4 Pillars */}
+                  <div className="space-y-3 pt-2">
+                    <span className="text-xs font-bold text-[#1D3461] block">
+                      The 4 Foundational Pillars:
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {siteContent.aboutPage.pillarsSection.pillars.map((pil, pIdx) => (
+                        <div key={pIdx} className="p-3 bg-[#F8FAFC] rounded border border-[#E2E8F0] space-y-2">
+                          <span className="font-mono text-[10px] font-bold text-[#174581] block">
+                            Pillar 0{pIdx + 1}
+                          </span>
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-700 block mb-0.5">Title</label>
+                            <input
+                              type="text"
+                              value={pil.title}
+                              onChange={(e) => handleUpdatePillar(pIdx, 'title', e.target.value)}
+                              className="w-full p-1 bg-white border border-[#E2E8F0] rounded text-xs font-bold"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-700 block mb-0.5">Detail & Framework Narrative</label>
+                            <textarea
+                              rows={3}
+                              value={pil.detail}
+                              onChange={(e) => handleUpdatePillar(pIdx, 'detail', e.target.value)}
+                              className="w-full p-1 bg-white border border-[#E2E8F0] rounded text-[11px] leading-relaxed"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </Card>
+
+                {/* 5. Contact Page & Secretariat Desk */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-[#437BC1]" />
+                      5. Contact Page Copy & Secretariat Desk
+                    </h3>
+                    <p className="text-xs text-slate-500">Edit contact header, secretariat desk information, and physical room location</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Header Badge</label>
+                      <input
+                        type="text"
+                        value={siteContent.contactPage.header.badge ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            contactPage: {
+                              ...siteContent.contactPage,
+                              header: { ...siteContent.contactPage.header, badge: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Header Title</label>
+                      <input
+                        type="text"
+                        value={siteContent.contactPage.header.title ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            contactPage: {
+                              ...siteContent.contactPage,
+                              header: { ...siteContent.contactPage.header, title: e.target.value },
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Header Description</label>
+                    <input
+                      type="text"
+                      value={siteContent.contactPage.header.description ?? ''}
+                      onChange={(e) => {
+                        isContentFormDirty.current = true;
+                        setSiteContentState({
+                          ...siteContent,
+                          contactPage: {
+                            ...siteContent.contactPage,
+                            header: { ...siteContent.contactPage.header, description: e.target.value },
+                          },
+                        });
+                      }}
+                      className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Secretariat Desk Title</label>
+                      <input
+                        type="text"
+                        value={siteContent.contactPage.secretariatTitle ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            contactPage: {
+                              ...siteContent.contactPage,
+                              secretariatTitle: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Secretariat Desk Subtitle</label>
+                      <input
+                        type="text"
+                        value={siteContent.contactPage.secretariatSubtitle ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            contactPage: {
+                              ...siteContent.contactPage,
+                              secretariatSubtitle: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Secretariat Desk Email</label>
+                      <input
+                        type="email"
+                        value={siteContent.contactPage.email ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            contactPage: {
+                              ...siteContent.contactPage,
+                              email: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Secretariat Desk Phone</label>
+                      <input
+                        type="text"
+                        value={siteContent.contactPage.phone ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            contactPage: {
+                              ...siteContent.contactPage,
+                              phone: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Secretariat Office Hours</label>
+                      <input
+                        type="text"
+                        value={siteContent.contactPage.officeHours ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            contactPage: {
+                              ...siteContent.contactPage,
+                              officeHours: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                </Card>
+
+                {/* 6. Directory Page Headings */}
+                <Card className="p-6 border-[#E2E8F0] space-y-4">
+                  <div className="border-b border-[#E2E8F0] pb-3">
+                    <h3 className="text-sm font-bold text-[#1D3461] font-heading flex items-center gap-2">
+                      <Layers className="h-4 w-4 text-[#437BC1]" />
+                      6. Directory Page Headings (Startups, Opportunities, Events & Team)
+                    </h3>
+                    <p className="text-xs text-slate-500">Edit the display headers for each of the main directories</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Startups Page */}
+                    <div className="p-3 bg-[#F8FAFC] rounded border border-[#E2E8F0] space-y-2">
+                      <span className="font-mono text-[10px] font-bold text-[#174581] block uppercase">
+                        Startups Directory Page (/startups)
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Eyebrow"
+                        value={siteContent.startupsPage.eyebrow ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            startupsPage: {
+                              ...siteContent.startupsPage,
+                              eyebrow: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Title"
+                        value={siteContent.startupsPage.title ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            startupsPage: {
+                              ...siteContent.startupsPage,
+                              title: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                      <textarea
+                        rows={2}
+                        placeholder="Description"
+                        value={siteContent.startupsPage.description ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            startupsPage: {
+                              ...siteContent.startupsPage,
+                              description: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs leading-relaxed"
+                      />
+                    </div>
+
+                    {/* Opportunities Page */}
+                    <div className="p-3 bg-[#F8FAFC] rounded border border-[#E2E8F0] space-y-2">
+                      <span className="font-mono text-[10px] font-bold text-[#174581] block uppercase">
+                        Opportunities Page (/opportunities)
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Eyebrow"
+                        value={siteContent.opportunitiesPage.eyebrow ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            opportunitiesPage: {
+                              ...siteContent.opportunitiesPage,
+                              eyebrow: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Title"
+                        value={siteContent.opportunitiesPage.title ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            opportunitiesPage: {
+                              ...siteContent.opportunitiesPage,
+                              title: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                      <textarea
+                        rows={2}
+                        placeholder="Description"
+                        value={siteContent.opportunitiesPage.description ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            opportunitiesPage: {
+                              ...siteContent.opportunitiesPage,
+                              description: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs leading-relaxed"
+                      />
+                    </div>
+
+                    {/* Events Page */}
+                    <div className="p-3 bg-[#F8FAFC] rounded border border-[#E2E8F0] space-y-2">
+                      <span className="font-mono text-[10px] font-bold text-[#174581] block uppercase">
+                        Events & Conclave Page (/events)
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Eyebrow"
+                        value={siteContent.eventsPage.eyebrow ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            eventsPage: {
+                              ...siteContent.eventsPage,
+                              eyebrow: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Title"
+                        value={siteContent.eventsPage.title ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            eventsPage: {
+                              ...siteContent.eventsPage,
+                              title: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                      <textarea
+                        rows={2}
+                        placeholder="Description"
+                        value={siteContent.eventsPage.description ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            eventsPage: {
+                              ...siteContent.eventsPage,
+                              description: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs leading-relaxed"
+                      />
+                    </div>
+
+                    {/* Team Page */}
+                    <div className="p-3 bg-[#F8FAFC] rounded border border-[#E2E8F0] space-y-2">
+                      <span className="font-mono text-[10px] font-bold text-[#174581] block uppercase">
+                        Team & Governance Page (/team)
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Eyebrow"
+                        value={siteContent.teamPage.eyebrow ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            teamPage: {
+                              ...siteContent.teamPage,
+                              eyebrow: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Title"
+                        value={siteContent.teamPage.title ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            teamPage: {
+                              ...siteContent.teamPage,
+                              title: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                      <textarea
+                        rows={2}
+                        placeholder="Description"
+                        value={siteContent.teamPage.description ?? ''}
+                        onChange={(e) => {
+                          isContentFormDirty.current = true;
+                          setSiteContentState({
+                            ...siteContent,
+                            teamPage: {
+                              ...siteContent.teamPage,
+                              description: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded text-xs leading-relaxed"
+                      />
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Submit Bar */}
+                <div className="flex justify-end pt-2 pb-6">
+                  <Button
+                    type="submit"
+                    variant="steel-primary"
+                    size="lg"
+                    disabled={isSavingContent}
+                    className="text-xs font-bold gap-2 px-8"
+                  >
+                    {isSavingContent ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 animate-spin" />
+                        Saving to Supabase & Broadcasting...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Save & Broadcast All Site Content Globally
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+              </form>
             </div>
           )}
 
