@@ -49,11 +49,11 @@ export default function HomePage() {
   };
 
   const stats = heroConfig?.stats || [
-    { label: 'Startups Incubated', value: '45+', subtext: 'From campus ideation to incorporation' },
-    { label: 'Capital Facilitated', value: '₹14.2 Cr', subtext: 'Grants, angel syndicates & state funds' },
-    { label: 'Active Mentors & VCs', value: '65+', subtext: 'Founders, VCs, and IIT-H / T-Hub leaders' },
-    { label: 'Students Impacted', value: '18,500+', subtext: 'Across 120+ colleges in Telangana & AP' },
-    { label: 'Conclave Footfall', value: '5,000+', subtext: 'Delegates, hackers & angel investors' },
+    { label: 'Startups Incubated', value: '0', subtext: 'From campus ideation to incorporation' },
+    { label: 'Capital Facilitated', value: '₹0', subtext: 'Grants, angel syndicates & state funds' },
+    { label: 'Active Mentors & VCs', value: '0', subtext: 'Founders, VCs, and IIT-H / T-Hub leaders' },
+    { label: 'Students Impacted', value: '0', subtext: 'Across student innovator cohorts' },
+    { label: 'Conclave Footfall', value: '0', subtext: 'Delegates, hackers & angel investors' },
   ];
 
   return (
@@ -202,7 +202,7 @@ export default function HomePage() {
               href="/startups"
               className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1"
             >
-              <span>Explore All 45+ Ventures</span>
+              <span>Explore All Incubated Ventures</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>

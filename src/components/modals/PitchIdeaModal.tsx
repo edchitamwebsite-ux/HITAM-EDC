@@ -23,6 +23,15 @@ export function PitchIdeaModal() {
       setIsOpen(true);
       setIsSuccess(false);
       setError(null);
+      if (typeof window !== 'undefined') {
+        try {
+          const uStr = localStorage.getItem('edc_current_user');
+          if (uStr) {
+            const u = JSON.parse(uStr);
+            if (u.email) setFounderEmail(u.email);
+          }
+        } catch {}
+      }
     };
     window.addEventListener('open_pitch_modal', handleOpen);
     return () => window.removeEventListener('open_pitch_modal', handleOpen);
@@ -151,7 +160,7 @@ export function PitchIdeaModal() {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. AgroPulse Soil Telemetry"
+                  placeholder="e.g. Autonomous Robotic Rover"
                   className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
                 />
               </div>

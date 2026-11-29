@@ -143,10 +143,10 @@ export default function EventsDirectoryPage() {
                   {/* Date Column */}
                   <div className="col-span-3 sm:col-span-2 space-y-0.5">
                     <span className="text-xs font-mono font-bold text-[#1D3461] block">
-                      {new Date(event.start_time).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }).toUpperCase()}
+                      {isNaN(new Date(event.start_time).getTime()) ? 'UPCOMING' : new Date(event.start_time).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }).toUpperCase()}
                     </span>
                     <span className="text-[10px] font-mono text-slate-400 block">
-                      {new Date(event.start_time).getFullYear()} · 09:30 AM
+                      {isNaN(new Date(event.start_time).getTime()) ? 2026 : new Date(event.start_time).getFullYear()} · 09:30 AM
                     </span>
                   </div>
 
@@ -170,7 +170,7 @@ export default function EventsDirectoryPage() {
                     </p>
                     <div className="flex items-center gap-3 text-[10px] font-mono text-slate-500 pt-0.5">
                       <span className="text-[#5A83B5] font-semibold">
-                        Pool: ₹{(event.prize_pool_inr / 100000).toFixed(1)}L
+                        Pool: ₹{(((event.prize_pool_inr || 0)) / 100000).toFixed(1)}L
                       </span>
                       <span>·</span>
                       <span>Team: {event.min_team_size}–{event.max_team_size} Builders</span>

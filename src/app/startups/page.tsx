@@ -28,7 +28,7 @@ export default function StartupsPage() {
                 Campus Ventures & Spinouts Directory
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                45+ student-founded entities incubated in HITAM makerspaces. From precision farming telemetry to solid-state solar microinverters.
+                Student-founded entities incubated in HITAM makerspaces. From precision telemetry and robotics to clean energy and deep tech.
               </p>
             </div>
 

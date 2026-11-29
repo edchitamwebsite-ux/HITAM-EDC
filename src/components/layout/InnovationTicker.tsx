@@ -71,7 +71,7 @@ export function InnovationTicker() {
     return null;
   }
 
-  const tickerText = config?.tickerText || 'Concept Fusion 2026: 74/100 Teams Registered — Final 26 Seats Available';
+  const tickerText = config?.tickerText || 'Concept Fusion 2026: Registrations Open — Limited Venue Capacity';
   const isUrgent = config?.tickerUrgent ?? false;
 
   return (

@@ -99,7 +99,7 @@ export function EventRegisterModal() {
               Concept Fusion 2026 Registration
             </h3>
             <p className="text-[11px] text-slate-500 font-mono">
-              74/100 Teams Confirmed · 26 Spots Available
+              Official Innovation Conclave · HITAM Campus
             </p>
           </div>
           <button

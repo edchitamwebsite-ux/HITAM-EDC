@@ -112,7 +112,7 @@ export default function RegisterPage() {
           Create an EDC Account
         </h2>
         <p className="mt-2 text-xs sm:text-sm text-slate-500">
-          Join 18,500+ student innovators across the HITAM entrepreneurial network
+          Join student innovators across the HITAM entrepreneurial network
         </p>
       </div>
 

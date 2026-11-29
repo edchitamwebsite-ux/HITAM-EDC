@@ -2,16 +2,18 @@
 
 import * as React from 'react';
 import { TalentLedger } from '@/components/opportunities/TalentLedger';
-import { getGrants, OpportunityGrant } from '@/lib/data-store';
+import { getGrants, getRoles, OpportunityGrant, TalentRole } from '@/lib/data-store';
 import { Button } from '@/components/ui/Button';
 import { ExternalLink, Sparkles, Trophy, Calendar } from 'lucide-react';
 
 export default function OpportunitiesPage() {
   const [activeTab, setActiveTab] = React.useState<'roles' | 'grants'>('roles');
   const [grantsList, setGrantsList] = React.useState<OpportunityGrant[]>([]);
+  const [rolesList, setRolesList] = React.useState<TalentRole[]>([]);
 
   const loadData = React.useCallback(() => {
     setGrantsList(getGrants());
+    setRolesList(getRoles());
   }, []);
 
   React.useEffect(() => {
@@ -49,7 +51,7 @@ export default function OpportunitiesPage() {
                   : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
-              Open Technical & Co-Founder Roles (3)
+              Open Technical & Co-Founder Roles ({rolesList.length})
             </button>
             <button
               onClick={() => setActiveTab('grants')}
@@ -86,7 +88,19 @@ export default function OpportunitiesPage() {
               </div>
 
               <div className="divide-y divide-[#E2E8F0]">
-                {grantsList.map((opp) => (
+                {grantsList.length === 0 ? (
+                  <div className="p-10 text-center space-y-2">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#437BC1] font-bold block">
+                      Grant Registry
+                    </span>
+                    <h4 className="text-sm font-bold text-[#1D3461] font-heading">
+                      No State Accelerators or Grants Currently Listed
+                    </h4>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+                      Upcoming institutional seed grants and state catalyst applications will be posted here by the secretariat.
+                    </p>
+                  </div>
+                ) : grantsList.map((opp) => (
                   <div key={opp.id} className="grid grid-cols-12 px-5 py-4 items-center gap-2 hover:bg-[#F8FAFC] transition-colors">
                     <div className="col-span-4 space-y-0.5">
                       <strong className="text-xs font-bold text-[#1D3461] block font-heading">{opp.title}</strong>

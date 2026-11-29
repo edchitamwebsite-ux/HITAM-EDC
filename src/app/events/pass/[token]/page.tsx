@@ -23,7 +23,45 @@ export default function StandalonePassPage() {
     } else {
       // Fallback check all teams
       const all = getEventTeams();
-      const fallback = all.find(t => t.qrToken === token || t.inviteCode.toUpperCase() === token.toUpperCase());
+      let fallback = all.find(t => 
+        t.qrToken === token || 
+        t.inviteCode.toUpperCase() === token.toUpperCase() ||
+        (t as any).reg_code === token ||
+        t.leadEmail.toLowerCase() === token.toLowerCase()
+      );
+
+      // Check student registrations storage
+      if (!fallback && typeof window !== 'undefined') {
+        try {
+          const myRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
+          const allRegs = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
+          const combined = [...myRegs, ...allRegs];
+          const regMatch = combined.find((r: any) => r.reg_code === token || r.id === token);
+          if (regMatch) {
+            fallback = {
+              id: regMatch.id || regMatch.reg_code,
+              eventId: regMatch.event_id || 'concept-fusion-2026',
+              eventName: regMatch.event_title || 'Concept Fusion 2026: Flagship Innovation Conclave',
+              teamName: regMatch.team_name || `${regMatch.lead_name || 'Innovator'}'s Squad`,
+              inviteCode: regMatch.reg_code || 'EDC-PASS',
+              track: regMatch.track || 'AI/ML & Edge Computing',
+              leadName: regMatch.lead_name || 'Student Innovator',
+              leadEmail: regMatch.lead_email || '',
+              leadRollNo: (regMatch.lead_email || '').split('@')[0].toUpperCase(),
+              members: [{
+                id: `mem-${Date.now()}`,
+                name: regMatch.lead_name || 'Student Innovator',
+                email: regMatch.lead_email || '',
+                rollNo: (regMatch.lead_email || '').split('@')[0].toUpperCase(),
+                department: regMatch.department || 'Engineering'
+              }],
+              qrToken: regMatch.reg_code,
+              checkedIn: Boolean(regMatch.attended),
+            } as EventTeam;
+          }
+        } catch {}
+      }
+
       setTeam(fallback || null);
     }
     setLoading(false);

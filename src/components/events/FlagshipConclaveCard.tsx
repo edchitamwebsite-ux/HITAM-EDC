@@ -27,7 +27,7 @@ export function FlagshipConclaveCard() {
   };
 
   const totalCapacity = config?.conclaveSpotsTotal ?? 100;
-  const registeredTeams = config?.conclaveSpotsRegistered ?? 74;
+  const registeredTeams = config?.conclaveSpotsRegistered ?? 0;
   const spotsLeft = Math.max(0, totalCapacity - registeredTeams);
   const progressPercent = Math.min(100, (registeredTeams / (totalCapacity || 1)) * 100);
   const prizePool = config?.conclavePrize || '₹2,50,000 Prize Pool';
