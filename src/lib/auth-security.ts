@@ -91,6 +91,7 @@ export async function verifyAdminSessionToken(token: string | undefined | null):
       'edc.hitam.website@hitam.org',
       'admin@hitam.org',
       'edc@hitam.org',
+      'edc.hitam.website@gmail.com',
       ...(envAdmin ? [envAdmin] : []),
       ...(envBackup ? [envBackup] : []),
     ]);
@@ -183,6 +184,7 @@ export async function isRequestAuthorizedAdmin(request: Request): Promise<boolea
           'edc.hitam.website@hitam.org',
           'admin@hitam.org',
           'edc@hitam.org',
+          'edc.hitam.website@gmail.com',
           ...(envAdmin ? [envAdmin] : []),
           ...(envBackup ? [envBackup] : []),
         ]);

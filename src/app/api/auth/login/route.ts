@@ -113,7 +113,12 @@ export async function POST(request: Request) {
       profile = p;
     } catch {}
 
-    const isAdmin = profile?.role === 'admin' || cleanEmail === masterAdminEmail || cleanEmail === backupAdminEmail;
+    const isAdmin =
+      profile?.role === 'admin' ||
+      cleanEmail === masterAdminEmail ||
+      cleanEmail === backupAdminEmail ||
+      cleanEmail === 'edc.hitam.website@gmail.com' ||
+      cleanEmail === 'edc@hitam.org';
     const role = isAdmin ? 'admin' : (profile?.role || 'student');
     const redirectUrl = isAdmin ? '/admin' : '/dashboard';
 
