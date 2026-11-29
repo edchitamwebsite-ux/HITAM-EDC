@@ -72,26 +72,17 @@ export default function HomePage() {
               
               {/* Monospace Institutional Eyebrow */}
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#1D3461] border border-[#376996] text-[11px] font-mono tracking-wider text-[#5A83B5] uppercase">
-                <span>HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT</span>
-                <span className="text-[#376996]">·</span>
-                <span className="text-slate-200">EDC AUTONOMOUS</span>
+                <span>{heroConfig?.eyebrow || 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS'}</span>
               </div>
 
               {/* Display Headline */}
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12] font-heading">
-                {heroConfig?.headline || (
-                  <>
-                    Where Student Ingenuity Becomes <br className="hidden sm:inline" />
-                    <span className="text-white underline decoration-[#437BC1] decoration-4 underline-offset-8">
-                      Venture-Grade
-                    </span> Innovation.
-                  </>
-                )}
+                {heroConfig?.headline || 'Student Foundry & Venture Incubation'}
               </h1>
 
               {/* Factual, Grounded Description */}
               <p className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
-                {heroConfig?.subheadline || 'Backing undergraduate engineers, hardware makers, and researchers at HITAM through dedicated electronics prototyping bays, full patent legal grants, and direct investor acceleration.'}
+                {heroConfig?.subheadline || 'Catalyzing engineering student IP into venture-backed technology companies through multidisciplinary makerspaces, non-dilutive seed grants, and tier-one VC syndicates.'}
               </p>
 
               {/* Dual Action Buttons (High Contrast Rules) */}
@@ -103,7 +94,7 @@ export default function HomePage() {
                   className="text-xs font-bold gap-2"
                 >
                   <Sparkles className="h-4 w-4 text-[#174581]" />
-                  Pitch Your Idea
+                  {heroConfig?.primaryCtaText || 'Pitch Your Idea'}
                 </Button>
 
                 <Button
@@ -112,22 +103,21 @@ export default function HomePage() {
                   onClick={handleOpenRegisterModal}
                   className="text-xs font-semibold gap-1.5"
                 >
-                  <span>Explore Flagship Conclave</span>
+                  <span>{heroConfig?.secondaryCtaText || 'Explore Flagship Conclave'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
 
               {/* Accreditation Hairline Strip */}
               <div className="pt-4 border-t border-[#376996]/60 flex flex-wrap items-center gap-5 text-xs text-slate-300 font-mono">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#5A83B5]" /> NAAC A+ Accredited
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#5A83B5]" /> T-Hub Ecosystem Partner
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#5A83B5]" /> 24/7 Green Makerspace
-                </span>
+                {(heroConfig?.endorsements && heroConfig.endorsements.length > 0 
+                  ? heroConfig.endorsements 
+                  : ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']
+                ).map((badge, idx) => (
+                  <span key={idx} className="flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#5A83B5]" /> {badge}
+                  </span>
+                ))}
               </div>
 
             </div>

@@ -11,7 +11,8 @@ import { EventItem, Startup } from '@/types';
 import { 
   deleteInquiry,
   getHeroConfig, 
-  saveHeroConfig, 
+  saveHeroConfig,
+  saveHeroConfigAsync,
   HeroConfig,
   getStartups, 
   saveStartup, 
@@ -109,6 +110,9 @@ export default function AdminConsolePage() {
   // 1. Hero & Broadcast State
   const [heroConfig, setHeroConfigState] = React.useState<HeroConfig>(getHeroConfig());
   const [isSavedHero, setIsSavedHero] = React.useState(false);
+  const [isSavingHero, setIsSavingHero] = React.useState(false);
+  const [heroSaveError, setHeroSaveError] = React.useState<string | null>(null);
+  const isHeroFormDirty = React.useRef(false);
 
   // 2. Startups State
   const [startupsList, setStartupsList] = React.useState<Startup[]>([]);
@@ -179,7 +183,9 @@ export default function AdminConsolePage() {
   // SYNCHRONIZATION ON MOUNT
   // =========================================================================
   const reloadAllData = React.useCallback(() => {
-    setHeroConfigState(getHeroConfig());
+    if (!isHeroFormDirty.current) {
+      setHeroConfigState(getHeroConfig());
+    }
     setStartupsList(getStartups());
     setPitchesList(getPitches());
     setUsersList(getUsers());
@@ -222,11 +228,25 @@ export default function AdminConsolePage() {
   // =========================================================================
   // ACTIONS: HERO & BROADCAST
   // =========================================================================
-  const handleSaveHeroBroadcast = (e: React.FormEvent) => {
+  const handleSaveHeroBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
-    saveHeroConfig(heroConfig);
-    setIsSavedHero(true);
-    setTimeout(() => setIsSavedHero(false), 3000);
+    setIsSavingHero(true);
+    setHeroSaveError(null);
+    try {
+      const res = await saveHeroConfigAsync(heroConfig);
+      isHeroFormDirty.current = false;
+      if (res.success) {
+        setIsSavedHero(true);
+        setTimeout(() => setIsSavedHero(false), 4000);
+      } else {
+        setHeroSaveError('Saved locally, but Supabase Cloud sync encountered an error. Check console.');
+      }
+    } catch (err: any) {
+      isHeroFormDirty.current = false;
+      setHeroSaveError('Saved locally.');
+    } finally {
+      setIsSavingHero(false);
+    }
   };
 
   const handleUpdateStat = (idx: number, field: 'label' | 'value' | 'subtext', val: string) => {
@@ -1037,7 +1057,14 @@ export default function AdminConsolePage() {
               {isSavedHero && (
                 <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-300 text-xs text-emerald-800 flex items-center gap-2 font-mono">
                   <Check className="h-4 w-4 text-emerald-600" />
-                  <span>Hero headline, announcement ticker, and metrics broadcasted live to the entire website!</span>
+                  <span>Hero headline, announcement ticker, and metrics broadcasted live to the entire website and saved to Supabase Cloud!</span>
+                </div>
+              )}
+
+              {heroSaveError && (
+                <div className="p-3.5 rounded-md bg-amber-50 border border-amber-300 text-xs text-amber-800 flex items-center gap-2 font-mono">
+                  <AlertTriangle className="h-4 w-4 text-amber-600" />
+                  <span>{heroSaveError}</span>
                 </div>
               )}
 
@@ -1055,7 +1082,10 @@ export default function AdminConsolePage() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setHeroConfigState({ ...heroConfig, tickerActive: !heroConfig.tickerActive })}
+                        onClick={() => {
+                          isHeroFormDirty.current = true;
+                          setHeroConfigState({ ...heroConfig, tickerActive: !heroConfig.tickerActive });
+                        }}
                         className={`px-3 py-1 rounded text-xs font-mono font-bold transition-colors ${
                           heroConfig.tickerActive ? 'bg-[#174581] text-white' : 'bg-slate-200 text-slate-600'
                         }`}
@@ -1064,7 +1094,10 @@ export default function AdminConsolePage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setHeroConfigState({ ...heroConfig, tickerUrgent: !heroConfig.tickerUrgent })}
+                        onClick={() => {
+                          isHeroFormDirty.current = true;
+                          setHeroConfigState({ ...heroConfig, tickerUrgent: !heroConfig.tickerUrgent });
+                        }}
                         className={`px-3 py-1 rounded text-xs font-mono font-bold transition-colors ${
                           heroConfig.tickerUrgent ? 'bg-rose-700 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200'
                         }`}
@@ -1082,7 +1115,10 @@ export default function AdminConsolePage() {
                       type="text"
                       required
                       value={heroConfig.tickerText}
-                      onChange={(e) => setHeroConfigState({ ...heroConfig, tickerText: e.target.value })}
+                      onChange={(e) => {
+                        isHeroFormDirty.current = true;
+                        setHeroConfigState({ ...heroConfig, tickerText: e.target.value });
+                      }}
                       className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#437BC1] focus:bg-white"
                     />
                   </div>
@@ -1092,34 +1128,106 @@ export default function AdminConsolePage() {
                 <Card className="p-6 border-[#E2E8F0] space-y-4">
                   <div className="border-b border-[#E2E8F0] pb-3">
                     <h3 className="text-sm font-bold text-[#1D3461] font-heading">
-                      2. Homepage Hero Editorial Copy
+                      2. Homepage Hero Editorial Copy (Left-Side Details)
                     </h3>
-                    <p className="text-xs text-slate-500">The primary display title and descriptive institutional copy</p>
+                    <p className="text-xs text-slate-500">The primary display title, eyebrow badge, subheadline, CTA buttons, and accreditation tags on the left side</p>
                   </div>
 
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Primary Headline
+                      Institutional Eyebrow Badge
+                    </label>
+                    <input
+                      type="text"
+                      value={heroConfig.eyebrow || 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS'}
+                      onChange={(e) => {
+                        isHeroFormDirty.current = true;
+                        setHeroConfigState({ ...heroConfig, eyebrow: e.target.value });
+                      }}
+                      placeholder="e.g. HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS"
+                      className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs text-slate-900 font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-[#437BC1] focus:bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      Primary Headline *
                     </label>
                     <input
                       type="text"
                       required
                       value={heroConfig.headline}
-                      onChange={(e) => setHeroConfigState({ ...heroConfig, headline: e.target.value })}
+                      onChange={(e) => {
+                        isHeroFormDirty.current = true;
+                        setHeroConfigState({ ...heroConfig, headline: e.target.value });
+                      }}
+                      placeholder="e.g. Student Foundry & Venture Incubation"
                       className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-[#437BC1] focus:bg-white"
                     />
                   </div>
 
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Subheadline / Institutional Mission Statement
+                      Subheadline / Institutional Mission Statement *
                     </label>
                     <textarea
                       rows={3}
                       required
                       value={heroConfig.subheadline}
-                      onChange={(e) => setHeroConfigState({ ...heroConfig, subheadline: e.target.value })}
+                      onChange={(e) => {
+                        isHeroFormDirty.current = true;
+                        setHeroConfigState({ ...heroConfig, subheadline: e.target.value });
+                      }}
+                      placeholder="Catalyzing engineering student IP into venture-backed technology companies through multidisciplinary makerspaces, non-dilutive seed grants, and tier-one VC syndicates."
                       className="w-full p-2.5 bg-slate-50 border border-[#E2E8F0] rounded text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#437BC1] focus:bg-white leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Primary CTA Button Label
+                      </label>
+                      <input
+                        type="text"
+                        value={heroConfig.primaryCtaText || 'Pitch Your Idea'}
+                        onChange={(e) => {
+                          isHeroFormDirty.current = true;
+                          setHeroConfigState({ ...heroConfig, primaryCtaText: e.target.value });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Secondary CTA Button Label
+                      </label>
+                      <input
+                        type="text"
+                        value={heroConfig.secondaryCtaText || 'Explore Flagship Conclave'}
+                        onChange={(e) => {
+                          isHeroFormDirty.current = true;
+                          setHeroConfigState({ ...heroConfig, secondaryCtaText: e.target.value });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      Accreditation & Trust Marks (Comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={(heroConfig.endorsements || ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']).join(', ')}
+                      onChange={(e) => {
+                        isHeroFormDirty.current = true;
+                        const splitVals = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                        setHeroConfigState({ ...heroConfig, endorsements: splitVals });
+                      }}
+                      placeholder="NAAC A+ Accredited, T-Hub Ecosystem Partner, 24/7 Green Makerspace"
+                      className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
                     />
                   </div>
                 </Card>
@@ -1128,12 +1236,58 @@ export default function AdminConsolePage() {
                 <Card className="p-6 border-[#E2E8F0] space-y-4">
                   <div className="border-b border-[#E2E8F0] pb-3">
                     <h3 className="text-sm font-bold text-[#1D3461] font-heading">
-                      3. Flagship Conclave Snapshot (Hero Card Metrics)
+                      3. Flagship Conclave Snapshot (Right-Side Hero Card)
                     </h3>
-                    <p className="text-xs text-slate-500">Controls the live registration progress bar and numbers on the hero</p>
+                    <p className="text-xs text-slate-500">Controls the card title, description, live registration progress bar and numbers on the hero card</p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Conclave Card Title
+                      </label>
+                      <input
+                        type="text"
+                        value={heroConfig.conclaveTitle || 'Concept Fusion 2026'}
+                        onChange={(e) => {
+                          isHeroFormDirty.current = true;
+                          setHeroConfigState({ ...heroConfig, conclaveTitle: e.target.value });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Conclave Dates
+                      </label>
+                      <input
+                        type="text"
+                        value={heroConfig.conclaveDates}
+                        onChange={(e) => {
+                          isHeroFormDirty.current = true;
+                          setHeroConfigState({ ...heroConfig, conclaveDates: e.target.value });
+                        }}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      Conclave Card Description / Immersion Scope
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={heroConfig.conclaveTagline || 'Multidisciplinary innovation sprint bringing hardware prototypes, faculty mentors, and venture capital syndicates under one campus roof.'}
+                      onChange={(e) => {
+                        isHeroFormDirty.current = true;
+                        setHeroConfigState({ ...heroConfig, conclaveTagline: e.target.value });
+                      }}
+                      className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="text-xs font-bold text-slate-700 block mb-1">
                         Total Capacity (Teams)
@@ -1141,7 +1295,10 @@ export default function AdminConsolePage() {
                       <input
                         type="number"
                         value={heroConfig.conclaveSpotsTotal}
-                        onChange={(e) => setHeroConfigState({ ...heroConfig, conclaveSpotsTotal: Number(e.target.value) })}
+                        onChange={(e) => {
+                          isHeroFormDirty.current = true;
+                          setHeroConfigState({ ...heroConfig, conclaveSpotsTotal: Number(e.target.value) });
+                        }}
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
                       />
                     </div>
@@ -1152,7 +1309,10 @@ export default function AdminConsolePage() {
                       <input
                         type="number"
                         value={heroConfig.conclaveSpotsRegistered}
-                        onChange={(e) => setHeroConfigState({ ...heroConfig, conclaveSpotsRegistered: Number(e.target.value) })}
+                        onChange={(e) => {
+                          isHeroFormDirty.current = true;
+                          setHeroConfigState({ ...heroConfig, conclaveSpotsRegistered: Number(e.target.value) });
+                        }}
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
                       />
                     </div>
@@ -1163,18 +1323,10 @@ export default function AdminConsolePage() {
                       <input
                         type="text"
                         value={heroConfig.conclavePrize}
-                        onChange={(e) => setHeroConfigState({ ...heroConfig, conclavePrize: e.target.value })}
-                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">
-                        Conclave Dates
-                      </label>
-                      <input
-                        type="text"
-                        value={heroConfig.conclaveDates}
-                        onChange={(e) => setHeroConfigState({ ...heroConfig, conclaveDates: e.target.value })}
+                        onChange={(e) => {
+                          isHeroFormDirty.current = true;
+                          setHeroConfigState({ ...heroConfig, conclavePrize: e.target.value });
+                        }}
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
                       />
                     </div>
@@ -1233,10 +1385,20 @@ export default function AdminConsolePage() {
                     type="submit"
                     variant="steel-primary"
                     size="lg"
+                    disabled={isSavingHero}
                     className="text-xs font-bold gap-2 px-8"
                   >
-                    <Check className="h-4 w-4" />
-                    Save & Broadcast Changes Globally
+                    {isSavingHero ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 animate-spin" />
+                        Saving to Supabase & Broadcasting...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Save & Broadcast Changes Globally
+                      </>
+                    )}
                   </Button>
                 </div>
 

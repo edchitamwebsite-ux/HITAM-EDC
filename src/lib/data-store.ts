@@ -32,6 +32,12 @@ export interface MentorMember {
 export interface HeroConfig {
   headline: string;
   subheadline: string;
+  eyebrow?: string;
+  primaryCtaText?: string;
+  secondaryCtaText?: string;
+  endorsements?: string[];
+  conclaveTitle?: string;
+  conclaveTagline?: string;
   tickerText: string;
   tickerActive: boolean;
   tickerUrgent: boolean;
@@ -178,8 +184,14 @@ export interface BuilderProfile {
 // ==============================================================================
 
 const DEFAULT_HERO_CONFIG: HeroConfig = {
-  headline: 'Autonomous Student Foundry & Venture Incubation',
+  headline: 'Student Foundry & Venture Incubation',
   subheadline: 'Catalyzing engineering student IP into venture-backed technology companies through multidisciplinary makerspaces, non-dilutive seed grants, and tier-one VC syndicates.',
+  eyebrow: 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS',
+  primaryCtaText: 'Pitch Your Idea',
+  secondaryCtaText: 'Explore Flagship Conclave',
+  endorsements: ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace'],
+  conclaveTitle: 'Concept Fusion 2026',
+  conclaveTagline: 'Multidisciplinary innovation sprint bringing hardware prototypes, faculty mentors, and venture capital syndicates under one campus roof.',
   tickerText: 'Concept Fusion 2026: Registrations Open — Limited Venue Capacity',
   tickerActive: true,
   tickerUrgent: false,
@@ -276,7 +288,19 @@ function getSupabase() {
 export function notifyStoreUpdate(entity: string) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('edc_store_updated', { detail: { entity, timestamp: Date.now() } }));
+    try {
+      localStorage.setItem('edc_store_sync_broadcast', `${entity}_${Date.now()}`);
+    } catch {}
   }
+}
+
+// Cross-tab synchronization listener
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'edc_store_sync_broadcast' || (e.key && e.key.startsWith('edc_'))) {
+      window.dispatchEvent(new CustomEvent('edc_store_updated', { detail: { entity: e.key, fromStorage: true, timestamp: Date.now() } }));
+    }
+  });
 }
 
 export function onStoreUpdate(callback: (entity?: string) => void): () => void {
@@ -305,9 +329,24 @@ export async function syncFromSupabase() {
     // 1. System Config & Ticker
     const { data: configData } = await supabase.from('system_config').select('*').eq('id', 'primary').maybeSingle();
     if (configData) {
+      let statsList = DEFAULT_HERO_CONFIG.stats;
+      let extraMeta: any = {};
+      if (Array.isArray(configData.stats)) {
+        statsList = configData.stats;
+      } else if (configData.stats && typeof configData.stats === 'object') {
+        statsList = Array.isArray(configData.stats.metrics) ? configData.stats.metrics : DEFAULT_HERO_CONFIG.stats;
+        extraMeta = configData.stats;
+      }
+
       const mergedConfig: HeroConfig = {
         headline: configData.headline || DEFAULT_HERO_CONFIG.headline,
         subheadline: configData.subheadline || DEFAULT_HERO_CONFIG.subheadline,
+        eyebrow: extraMeta.eyebrow || DEFAULT_HERO_CONFIG.eyebrow,
+        primaryCtaText: extraMeta.primaryCtaText || DEFAULT_HERO_CONFIG.primaryCtaText,
+        secondaryCtaText: extraMeta.secondaryCtaText || DEFAULT_HERO_CONFIG.secondaryCtaText,
+        endorsements: Array.isArray(extraMeta.endorsements) ? extraMeta.endorsements : DEFAULT_HERO_CONFIG.endorsements,
+        conclaveTitle: extraMeta.conclaveTitle || DEFAULT_HERO_CONFIG.conclaveTitle,
+        conclaveTagline: extraMeta.conclaveTagline || DEFAULT_HERO_CONFIG.conclaveTagline,
         tickerText: configData.ticker_text || DEFAULT_HERO_CONFIG.tickerText,
         tickerActive: configData.ticker_active ?? DEFAULT_HERO_CONFIG.tickerActive,
         tickerUrgent: configData.ticker_urgent ?? DEFAULT_HERO_CONFIG.tickerUrgent,
@@ -315,7 +354,7 @@ export async function syncFromSupabase() {
         conclaveSpotsRegistered: configData.conclave_spots_registered ?? DEFAULT_HERO_CONFIG.conclaveSpotsRegistered,
         conclavePrize: configData.conclave_prize || DEFAULT_HERO_CONFIG.conclavePrize,
         conclaveDates: configData.conclave_dates || DEFAULT_HERO_CONFIG.conclaveDates,
-        stats: Array.isArray(configData.stats) ? configData.stats : DEFAULT_HERO_CONFIG.stats,
+        stats: statsList,
       };
       localStorage.setItem('edc_hero_config', JSON.stringify(mergedConfig));
 
@@ -490,34 +529,66 @@ export function getHeroConfig(): HeroConfig {
   return DEFAULT_HERO_CONFIG;
 }
 
-export function saveHeroConfig(config: Partial<HeroConfig>): HeroConfig {
+export async function saveHeroConfigAsync(config: Partial<HeroConfig>): Promise<{ success: boolean; data: HeroConfig; error?: any }> {
   const current = getHeroConfig();
-  const updated = { ...current, ...config };
+  const updated: HeroConfig = { ...current, ...config };
   if (typeof window !== 'undefined') {
     localStorage.setItem('edc_hero_config', JSON.stringify(updated));
     logAdminAction('HERO_CONFIG_SAVE', 'Global Hero & Ticker', 'Updated display headlines and conclave quotas');
     notifyStoreUpdate('hero_config');
 
-    // Direct write to Supabase
     const supabase = getSupabase();
     if (supabase) {
-      supabase.from('system_config').upsert({
-        id: 'primary',
-        headline: updated.headline,
-        subheadline: updated.subheadline,
-        ticker_text: updated.tickerText,
-        ticker_active: updated.tickerActive,
-        ticker_urgent: updated.tickerUrgent,
-        conclave_spots_total: updated.conclaveSpotsTotal,
-        conclave_spots_registered: updated.conclaveSpotsRegistered,
-        conclave_prize: updated.conclavePrize,
-        conclave_dates: updated.conclaveDates,
-        stats: updated.stats,
-        updated_at: new Date().toISOString(),
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase system_config error:', error);
-      });
+      const packedStats = {
+        metrics: updated.stats,
+        eyebrow: updated.eyebrow,
+        primaryCtaText: updated.primaryCtaText,
+        secondaryCtaText: updated.secondaryCtaText,
+        endorsements: updated.endorsements,
+        conclaveTitle: updated.conclaveTitle,
+        conclaveTagline: updated.conclaveTagline,
+      };
+
+      try {
+        const { error } = await supabase.from('system_config').upsert({
+          id: 'primary',
+          headline: updated.headline,
+          subheadline: updated.subheadline,
+          ticker_text: updated.tickerText,
+          ticker_active: updated.tickerActive,
+          ticker_urgent: updated.tickerUrgent,
+          conclave_spots_total: updated.conclaveSpotsTotal,
+          conclave_spots_registered: updated.conclaveSpotsRegistered,
+          conclave_prize: updated.conclavePrize,
+          conclave_dates: updated.conclaveDates,
+          stats: packedStats,
+          updated_at: new Date().toISOString(),
+        });
+        if (error) {
+          console.error('Supabase system_config error:', error);
+          return { success: false, data: updated, error };
+        }
+      } catch (err) {
+        console.error('Supabase system_config exception:', err);
+        return { success: false, data: updated, error: err };
+      }
     }
+  }
+  return { success: true, data: updated };
+}
+
+export function saveHeroConfig(config: Partial<HeroConfig>): HeroConfig {
+  const current = getHeroConfig();
+  const updated: HeroConfig = { ...current, ...config };
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_hero_config', JSON.stringify(updated));
+    logAdminAction('HERO_CONFIG_SAVE', 'Global Hero & Ticker', 'Updated display headlines and conclave quotas');
+    notifyStoreUpdate('hero_config');
+
+    // Trigger async persistence in background
+    saveHeroConfigAsync(config).catch((err) => {
+      console.error('Background saveHeroConfigAsync failed:', err);
+    });
   }
   return updated;
 }

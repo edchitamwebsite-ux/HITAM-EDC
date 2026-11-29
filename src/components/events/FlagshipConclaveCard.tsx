@@ -53,10 +53,10 @@ export function FlagshipConclaveCard() {
         {/* Title & Scope */}
         <div className="space-y-1.5">
           <h3 className="text-2xl font-bold tracking-tight text-white font-heading">
-            Concept Fusion 2026
+            {config?.conclaveTitle || 'Concept Fusion 2026'}
           </h3>
           <p className="text-xs text-slate-200 leading-relaxed">
-            Multidisciplinary innovation sprint bringing hardware prototypes, faculty mentors, and venture capital syndicates under one campus roof.
+            {config?.conclaveTagline || 'Multidisciplinary innovation sprint bringing hardware prototypes, faculty mentors, and venture capital syndicates under one campus roof.'}
           </p>
         </div>
 
