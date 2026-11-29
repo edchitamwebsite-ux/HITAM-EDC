@@ -28,7 +28,7 @@ export default function GateCheckinPage() {
   const [headcount, setHeadcount] = React.useState({ totalRegistered: 0, checkedInCount: 0, pendingCount: 0, totalDelegates: 0 });
   const [recentCheckins, setRecentCheckins] = React.useState<EventTeam[]>([]);
   const [manualCode, setManualCode] = React.useState('');
-  const [coordinatorName, setCoordinatorName] = React.useState('Arun Kumar (Gate 1 - Main Concourse)');
+  const [coordinatorName, setCoordinatorName] = React.useState('Gate 1 Coordinator (Main Concourse)');
   
   // Scanner state
   const [cameraActive, setCameraActive] = React.useState(false);
@@ -247,10 +247,10 @@ export default function GateCheckinPage() {
             onChange={(e) => setCoordinatorName(e.target.value)}
             className="w-full text-xs font-medium p-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-slate-800 focus:outline-none focus:border-[#437BC1]"
           >
-            <option value="Arun Kumar (Gate 1 - Main Concourse)">Arun Kumar (Gate 1 - Main Concourse)</option>
-            <option value="Divya Srikanth (Gate 2 - Makerspace Wing)">Divya Srikanth (Gate 2 - Makerspace Wing)</option>
-            <option value="Sai Kiran Reddy (Gate 3 - Auditorium West)">Sai Kiran Reddy (Gate 3 - Auditorium West)</option>
-            <option value="Preeti Deshmukh (Gate 4 - VIP & Jury Entrance)">Preeti Deshmukh (Gate 4 - VIP & Jury Entrance)</option>
+            <option value="Gate 1 Coordinator (Main Concourse)">Gate 1 Coordinator (Main Concourse)</option>
+            <option value="Gate 2 Coordinator (Makerspace Wing)">Gate 2 Coordinator (Makerspace Wing)</option>
+            <option value="Gate 3 Coordinator (Auditorium West)">Gate 3 Coordinator (Auditorium West)</option>
+            <option value="Gate 4 Coordinator (VIP & Jury Entrance)">Gate 4 Coordinator (VIP & Jury Entrance)</option>
           </select>
         </div>
 
@@ -319,7 +319,7 @@ export default function GateCheckinPage() {
           <form onSubmit={handleManualSubmit} className="flex gap-2">
             <input
               type="text"
-              placeholder="e.g. EDC-CF84, 25E51A67G2, or QR Token"
+              placeholder="e.g. EDC-CF84, Roll No, or QR Token"
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               className="flex-1 text-xs font-mono p-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#437BC1]"

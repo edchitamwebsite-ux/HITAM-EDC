@@ -27,6 +27,40 @@ export function VentureShowcaseGrid() {
     }
   };
 
+  if (startups.length === 0) {
+    return (
+      <div className="col-span-full border border-dashed border-[#E2E8F0] rounded-md p-10 text-center bg-[#F8FAFC]">
+        <div className="max-w-md mx-auto space-y-3">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#437BC1] font-bold block">
+            Catalyst Cohorts Status
+          </span>
+          <h3 className="text-base font-bold text-[#1D3461] font-heading">
+            No Incubated Ventures Published Yet
+          </h3>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            All student-founded startups, hardware patents, and spinouts are managed and published directly from the Executive Admin Console.
+          </p>
+          <div className="pt-2 flex items-center justify-center gap-3">
+            <button
+              onClick={() => {
+                if (typeof window !== 'undefined') window.dispatchEvent(new Event('open_pitch_modal'));
+              }}
+              className="text-xs font-semibold px-3 py-1.5 rounded bg-[#1D3461] hover:bg-[#174581] text-white transition-colors cursor-pointer"
+            >
+              Pitch an Idea
+            </button>
+            <a
+              href="/admin"
+              className="text-xs font-mono font-medium text-[#437BC1] hover:underline"
+            >
+              Open Admin Console →
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {startups.map((venture) => {

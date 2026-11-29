@@ -157,7 +157,7 @@ function LoginFormContent() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. 25E51A67G2@hitam.org"
+              placeholder="e.g. student@hitam.org"
               className="w-full pl-9 pr-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#437BC1] focus:bg-white font-mono"
             />
           </div>

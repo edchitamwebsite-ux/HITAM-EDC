@@ -70,7 +70,6 @@ export async function POST(request: Request) {
     const isHitamStudent =
       cleanEmail.endsWith('@hitam.org') ||
       cleanEmail.includes('student') ||
-      cleanEmail.includes('shaik') ||
       /^[0-9]{2}[a-z0-9]+@/i.test(cleanEmail);
 
     if (isHitamStudent) {
@@ -89,9 +88,7 @@ export async function POST(request: Request) {
         user: {
           id: `student-${rollMatch}`,
           email: cleanEmail,
-          fullName: rollMatch.startsWith('25') || rollMatch.startsWith('24') || rollMatch.startsWith('23')
-            ? `Student Innovator (${rollMatch})`
-            : 'Shaik Rehan',
+          fullName: `Student Innovator (${rollMatch})`,
           role: 'student',
           college: 'HITAM Hyderabad',
           department: 'Computer Science & Engineering',

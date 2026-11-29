@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { getRoles } from '@/lib/data-store';
 
 interface RoleListing {
   id: string;
@@ -35,38 +36,21 @@ export function CoFounderOpportunityPreview() {
   const [pitchText, setPitchText] = React.useState('');
   const [isSuccess, setIsSuccess] = React.useState(false);
 
-  const featuredRoles: RoleListing[] = [
-    {
-      id: 'role-1',
-      startupName: 'AgroSense AI',
-      sector: 'AgriTech & IoT',
-      roleTitle: 'Lead Embedded IoT Firmware Engineer',
-      commitment: 'Part-Time / Co-Founder Equity',
-      skills: ['ESP32', 'FreeRTOS', 'LoRaWAN', 'Sensors'],
-      founder: 'Vikram Reddy (ECE 2026)',
-      stage: 'Seed / Field Testing'
-    },
-    {
-      id: 'role-2',
-      startupName: 'CleanWatt Dynamics',
-      sector: 'CleanTech Hardware',
-      roleTitle: 'Mechanical Design & Thermal CAD Lead',
-      commitment: 'Core Founding Member',
-      skills: ['SolidWorks', 'Ansys Thermal', 'Sheet Metal'],
-      founder: 'Sneha Patel (Mech 2026)',
-      stage: 'Prototyping Bay'
-    },
-    {
-      id: 'role-3',
-      startupName: 'MedPulse Diagnostic',
-      sector: 'HealthTech & Edge AI',
-      roleTitle: 'Full-Stack Next.js & Edge ML Engineer',
-      commitment: 'Technical Co-Founder',
-      skills: ['Next.js', 'TensorFlow Lite', 'Tailwind', 'Supabase'],
-      founder: 'Shaik Rehan (CSE 2026)',
-      stage: 'Catalyst Cohort 5'
-    }
-  ];
+  const [roles, setRoles] = React.useState<RoleListing[]>([]);
+
+  React.useEffect(() => {
+    const rawRoles = getRoles();
+    setRoles(rawRoles.map(r => ({
+      id: r.id,
+      startupName: r.startup,
+      sector: r.compensation || 'Venture Equity',
+      roleTitle: r.title,
+      commitment: r.commitment,
+      skills: r.stack || [],
+      founder: r.founderLead || 'Campus Founder',
+      stage: 'Campus Incubated'
+    })));
+  }, []);
 
   const handleApply = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +87,8 @@ export function CoFounderOpportunityPreview() {
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {featuredRoles.map((item) => (
+        {roles.length > 0 ? (
+          roles.map((item) => (
           <div 
             key={item.id} 
             className="p-6 rounded-2xl bg-white border border-slate-200 shadow-card hover:shadow-lg transition-all flex flex-col justify-between space-y-4"
@@ -162,8 +147,17 @@ export function CoFounderOpportunityPreview() {
               </Button>
             </div>
           </div>
-        ))}
-      </div>
+        ))
+      ) : (
+        <div className="col-span-full p-8 rounded-2xl bg-white border border-slate-200 text-center max-w-md mx-auto space-y-2">
+          <Users className="h-8 w-8 text-slate-400 mx-auto" />
+          <h4 className="text-sm font-bold text-navy-900 font-heading">No Active Co-Founder Openings Listed</h4>
+          <p className="text-xs text-slate-500">
+            New co-founder requests and team roles will appear here once published by campus ventures.
+          </p>
+        </div>
+      )}
+    </div>
 
       {/* Application Modal */}
       <Modal
@@ -201,7 +195,7 @@ export function CoFounderOpportunityPreview() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Shaik Rehan"
+                  placeholder="e.g. Student Innovator"
                   value={applicantName}
                   onChange={(e) => setApplicantName(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"

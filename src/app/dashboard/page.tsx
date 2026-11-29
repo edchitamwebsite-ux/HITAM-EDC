@@ -17,6 +17,8 @@ import {
   BuilderProfile,
   getMakerspaceBays,
   getEventTeams,
+  getPitches,
+  StudentPitch,
   EventTeam
 } from '@/lib/data-store';
 import { 
@@ -75,82 +77,84 @@ export default function StudentDashboardPage() {
 
   // Edit My Profile Modal State
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = React.useState(false);
-  const [myHeadline, setMyHeadline] = React.useState('Full-Stack & Edge ML Innovator | HITAM 2026');
-  const [mySkillsInput, setMySkillsInput] = React.useState('Next.js, TypeScript, ESP32, Python, CAD');
-  const [myLookingForInput, setMyLookingForInput] = React.useState('Robotics Engineer, Business Co-Founder');
-  const [myBio, setMyBio] = React.useState('Building hardware-integrated intelligent systems at HITAM Green Makerspace.');
+  const [myHeadline, setMyHeadline] = React.useState('Student Builder & Hardware Prototyper');
+  const [mySkillsInput, setMySkillsInput] = React.useState('');
+  const [myLookingForInput, setMyLookingForInput] = React.useState('');
+  const [myBio, setMyBio] = React.useState('');
 
   const [userProfile, setUserProfile] = React.useState({
-    fullName: 'Shaik Rehan',
+    fullName: 'Student Innovator',
     role: 'Student Innovator',
     college: 'HITAM Hyderabad',
-    department: 'Computer Science Engineering (2026)',
-    email: '25E51A67G2@hitam.org',
-    rollNo: '25E51A67G2',
-    initials: 'SR'
+    department: 'Engineering & Technology',
+    email: '',
+    rollNo: '',
+    initials: 'SI'
   });
+  const [isLoggedIn, setIsLoggedIn] = React.useState(false);
 
   const loadData = React.useCallback(() => {
     // 1. Synchronize Profile
-    const savedUser = localStorage.getItem('edc_current_user');
-    let currentEmail = '25E51A67G2@hitam.org';
+    const savedUser = typeof window !== 'undefined' ? localStorage.getItem('edc_current_user') : null;
+    let currentEmail = '';
     if (savedUser) {
       try {
         const u = JSON.parse(savedUser);
-        const name = u.fullName || u.name || 'Shaik Rehan';
-        currentEmail = u.email || '25E51A67G2@hitam.org';
+        const name = u.fullName || u.name || 'Student Innovator';
+        currentEmail = u.email || '';
         const parts = name.split(' ').filter(Boolean);
-        const initials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
+        const initials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : (name.slice(0, 2).toUpperCase() || 'SI');
         setUserProfile({
           fullName: name,
           role: u.role === 'admin' ? 'Super Administrator' : 'Student Innovator',
           college: u.college || 'HITAM Hyderabad',
-          department: u.department ? `${u.department} (${u.graduationYear || 2026})` : 'Computer Science Engineering (2026)',
+          department: u.department ? `${u.department} (${u.graduationYear || 2026})` : 'Engineering & Technology',
           email: currentEmail,
-          rollNo: currentEmail.split('@')[0].toUpperCase(),
+          rollNo: u.rollNo || (currentEmail ? currentEmail.split('@')[0].toUpperCase() : ''),
           initials: initials
         });
+        setIsLoggedIn(true);
       } catch {}
+    } else {
+      setIsLoggedIn(false);
     }
 
     // 2. Load my registrations & event teams
     const allTeams = getEventTeams();
-    const myFilteredTeams = allTeams.filter(t => 
-      t.leadEmail.toLowerCase() === currentEmail.toLowerCase() ||
-      t.members.some(m => m.email.toLowerCase() === currentEmail.toLowerCase() || m.rollNo.toUpperCase() === currentEmail.split('@')[0].toUpperCase())
-    );
+    const myFilteredTeams = currentEmail 
+      ? allTeams.filter(t => 
+          (t.leadEmail && t.leadEmail.toLowerCase() === currentEmail.toLowerCase()) ||
+          (t.members && t.members.some(m => (m.email && m.email.toLowerCase() === currentEmail.toLowerCase()) || (m.rollNo && currentEmail.split('@')[0] && m.rollNo.toUpperCase() === currentEmail.split('@')[0].toUpperCase())))
+        )
+      : [];
     setMyTeams(myFilteredTeams);
 
     const savedRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
     setRegistrations(savedRegs);
 
-    // 3. Load Startups & Tractions
-    const savedStartups = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
-    // Seed default venture if empty so founder traction tracker renders immediately
-    if (savedStartups.length === 0) {
-      const defaultVenture = [{
-        id: 'venture-neuralroots',
-        name: 'NeuralRoots Agritech',
-        tagline: 'Autonomous AI weed detection & soil moisture telemetry edge rigs',
-        problem: 'Crop yield reduction caused by delayed irrigation and pesticide over-spraying.',
-        solution: 'Ultra-low-power LoRaWAN multispectral sensor nodes with on-device TinyML classification.',
-        sector: 'Agritech & Robotics',
-        stage: 'Early_Traction',
-        trl_level: 'TRL 5 (Campus Field Validated)',
-        grant_raised_inr: 150000,
-        patents_filed: 1,
-        pilots_deployed: 3,
-        allocated_bay: 'Bay 01 — 3D Rapid Prototyping',
-        created_at: '2026-02-10T00:00:00Z',
-      }];
-      setStartups(defaultVenture);
-      localStorage.setItem('edc_my_startups', JSON.stringify(defaultVenture));
-    } else {
-      setStartups(savedStartups);
-    }
+    // 3. Load Startups & Tractions (Clean state from Supabase / pitches, ZERO mock items)
+    const allPitches = getPitches();
+    const myPitches = currentEmail ? allPitches.filter((p: StudentPitch) => p.lead_email?.toLowerCase() === currentEmail.toLowerCase()) : [];
+    const savedStartups = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('edc_my_startups') || '[]') : [];
+    
+    const combinedStartups = [...savedStartups, ...myPitches.map((p: StudentPitch) => ({
+      id: p.id,
+      name: p.name,
+      tagline: p.tagline,
+      problem: p.problem,
+      solution: p.solution,
+      sector: p.sector,
+      stage: p.stage,
+      status: p.status,
+      allocated_bay: p.allocated_bay || 'Pending Allocation',
+      seed_grant_inr: p.seed_grant_inr || 0,
+      created_at: p.created_at,
+    }))];
+    
+    setStartups(combinedStartups);
 
     // 4. Load Makerspace Bookings
-    setBookings(getMakerspaceBookings(currentEmail));
+    setBookings(currentEmail ? getMakerspaceBookings(currentEmail) : []);
 
     // 5. Load Builder Profiles
     setBuilders(getBuilderProfiles());
@@ -250,6 +254,14 @@ export default function StudentDashboardPage() {
       {/* Dashboard Top Banner (Editorial Canvas) */}
       <section className="py-8 border-b border-[#E2E8F0] bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {!isLoggedIn && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-md mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <span>You are currently viewing the guest portal. Sign in with your college account to view personalized conclave tickets and lab bay schedules.</span>
+              <Link href="/auth/login" className="font-bold underline text-[#1D3461] hover:text-[#174581] shrink-0">
+                Sign In to College Account →
+              </Link>
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             
             <div className="flex items-center gap-4">
@@ -486,7 +498,8 @@ export default function StudentDashboardPage() {
                 </Link>
               </div>
 
-              {startups.map((st, idx) => (
+              {startups.length > 0 ? (
+                startups.map((st, idx) => (
                 <div key={st.id || idx} className="bg-white border border-[#E2E8F0] rounded-md p-6 space-y-6 shadow-2xs">
                   {/* Top Venture Strip */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
@@ -524,7 +537,7 @@ export default function StudentDashboardPage() {
                     <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-center">
                       <div className="text-[10px] font-mono uppercase text-slate-500 font-bold">Seed Capital Disbursed</div>
                       <div className="text-base font-bold font-mono text-emerald-600 mt-0.5">
-                        ₹{(st.grant_raised_inr || 150000).toLocaleString('en-IN')}
+                        ₹{(st.grant_raised_inr ?? st.seed_grant_inr ?? 0).toLocaleString('en-IN')}
                       </div>
                       <div className="text-[9px] text-emerald-700 font-medium">Non-Dilutive Grant</div>
                     </div>
@@ -532,7 +545,7 @@ export default function StudentDashboardPage() {
                     <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-center">
                       <div className="text-[10px] font-mono uppercase text-slate-500 font-bold">Patents / Prior Art</div>
                       <div className="text-base font-bold font-mono text-[#437BC1] mt-0.5">
-                        {st.patents_filed || 1} Provisional
+                        {st.patents_filed ?? 0} Filed
                       </div>
                       <div className="text-[9px] text-slate-400">Indian Patent Office</div>
                     </div>
@@ -540,7 +553,7 @@ export default function StudentDashboardPage() {
                     <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-center">
                       <div className="text-[10px] font-mono uppercase text-slate-500 font-bold">Pilot Deployments</div>
                       <div className="text-base font-bold font-mono text-[#174581] mt-0.5">
-                        {st.pilots_deployed || 3} Active Rigs
+                        {st.pilots_deployed ?? 0} Deployed
                       </div>
                       <div className="text-[9px] text-slate-400">HITAM Botanical Farm</div>
                     </div>
@@ -592,9 +605,23 @@ export default function StudentDashboardPage() {
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
+              ))
+            ) : (
+              <div className="bg-white border border-[#E2E8F0] rounded-md p-12 text-center max-w-md mx-auto space-y-3">
+                <Rocket className="h-10 w-10 text-slate-400 mx-auto" />
+                <h3 className="text-base font-bold text-slate-800 font-heading">No Incubated Ventures Yet</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  You haven&apos;t submitted a venture pitch or your pitch is currently under review by the EDC screening committee.
+                </p>
+                <Link href="/startups/submit" className="inline-block pt-2">
+                  <button className="px-4 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded cursor-pointer">
+                    Submit Venture Pitch
+                  </button>
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
 
           {/* =====================================================================
               TAB 3: 24/7 MAKERSPACE LAB & PATENT CLINIC BOOKINGS

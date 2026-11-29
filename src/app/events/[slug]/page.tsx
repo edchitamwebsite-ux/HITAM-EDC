@@ -12,6 +12,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { SensitiveWatermark } from '@/components/security/SensitiveWatermark';
 import { DigitalEntryPass } from '@/components/events/DigitalEntryPass';
 import { 
+  getEvents,
   createEventTeam, 
   joinEventTeam, 
   getEventTeamByInviteCode, 
@@ -40,17 +41,22 @@ export default function EventDetailPage() {
   const router = useRouter();
   const slug = params?.slug as string;
 
-  const initialEvent = FEATURED_EVENTS.find((e) => e.slug === slug) || FEATURED_EVENTS[0];
-  const [event, setEvent] = React.useState(initialEvent);
+  const [event, setEvent] = React.useState<any>(null);
 
   React.useEffect(() => {
-    const saved = localStorage.getItem('edc_events_registry');
-    if (saved) {
-      try {
-        const list = JSON.parse(saved);
-        const match = list.find((e: any) => e.slug === slug);
-        if (match) setEvent(match);
-      } catch {}
+    const list = getEvents();
+    const match = list.find((e: any) => e.slug === slug || e.id === slug);
+    if (match) {
+      setEvent(match);
+    } else {
+      const saved = localStorage.getItem('edc_events_registry');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          const found = parsed.find((e: any) => e.slug === slug || e.id === slug);
+          if (found) setEvent(found);
+        } catch {}
+      }
     }
   }, [slug]);
 
@@ -98,13 +104,39 @@ export default function EventDetailPage() {
 
   const [formError, setFormError] = React.useState<string | null>(null);
 
-  const deadline = new Date(event.registration_deadline);
+  if (!event) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center">
+        <div className="max-w-md bg-white border border-[#E2E8F0] rounded-md p-8 shadow-xs space-y-4">
+          <AlertCircle className="h-10 w-10 text-[#437BC1] mx-auto" />
+          <h2 className="text-xl font-bold text-[#1D3461] font-heading">Event Not Found in Registry</h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            This event may not be published yet or was rescheduled. You can review scheduled events in the events directory or create a new conclave in the Admin Console.
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <Link href="/events">
+              <Button variant="outline-light" size="sm" className="text-xs">
+                ← Events Directory
+              </Button>
+            </Link>
+            <Link href="/admin">
+              <Button variant="steel-primary" size="sm" className="text-xs">
+                Admin Console →
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const deadline = new Date(event.registration_deadline || Date.now());
   const isExpired = new Date() > deadline;
   const isFull = event.current_registrations >= event.max_registrations;
   const canRegister = event.registration_open && !isExpired && !isFull;
 
   const handleAddMember = () => {
-    if (members.length < (event.max_team_size - 1)) {
+    if (members.length < ((event.max_team_size || 4) - 1)) {
       setMembers([...members, { name: '', email: '', college: 'HITAM' }]);
     }
   };
@@ -361,7 +393,7 @@ export default function EventDetailPage() {
                 <div className="space-y-3">
                   <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Frequently Asked Questions</h2>
                   <div className="space-y-3">
-                    {event.faqs.map((faq, i) => (
+                    {event.faqs.map((faq: any, i: number) => (
                       <div key={i} className="p-5 rounded-xl bg-white border border-slate-200 space-y-1.5 shadow-subtle">
                         <span className="text-sm font-bold text-navy-900 flex items-center gap-2 font-heading">
                           <HelpCircle className="h-4 w-4 text-teal-600 shrink-0" />

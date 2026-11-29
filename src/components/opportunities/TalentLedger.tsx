@@ -43,7 +43,20 @@ export function TalentLedger() {
 
       {/* Ledger Rows */}
       <div className="divide-y divide-[#E2E8F0]">
-        {roles.map((item) => (
+        {roles.length === 0 ? (
+        <div className="p-10 text-center space-y-2">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#437BC1] font-bold block">
+            Co-Founder Network
+          </span>
+          <h4 className="text-sm font-bold text-[#1D3461] font-heading">
+            No Open Roles Listed Yet
+          </h4>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+            Student venture founders will post open engineering, firmware, and business development positions here.
+          </p>
+        </div>
+      ) : (
+        roles.map((item) => (
           <div
             key={item.id}
             className="grid grid-cols-12 px-5 py-4 items-center gap-2 hover:bg-[#F8FAFC] transition-colors"
@@ -88,7 +101,7 @@ export function TalentLedger() {
               </Button>
             </div>
           </div>
-        ))}
+        )))}
       </div>
 
     </div>

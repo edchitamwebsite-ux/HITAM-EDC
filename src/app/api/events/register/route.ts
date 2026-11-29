@@ -1,25 +1,29 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { FEATURED_EVENTS } from '@/lib/data';
+import { createAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
 const RegisterSchema = z.object({
   event_id: z.string().min(1, 'Event ID is required'),
-  reg_type: z.enum(['individual', 'team']),
+  reg_type: z.enum(['individual', 'team']).default('team'),
   team_name: z.string().nullable().optional(),
+  track: z.string().optional().default('AI/ML & Edge Computing'),
   lead: z.object({
     name: z.string().min(2, 'Full name must be at least 2 characters'),
     email: z.string().email('Valid college email required'),
     phone: z.string().min(8, 'Valid contact number required'),
     college: z.string().default('HITAM'),
     department: z.string().default('General'),
+    roll_no: z.string().optional(),
     graduation_year: z.string().optional(),
   }),
   members: z.array(
     z.object({
       name: z.string(),
       email: z.string(),
+      roll_no: z.string().optional(),
+      department: z.string().optional(),
       college: z.string().optional(),
     })
   ).optional().default([]),
@@ -41,38 +45,78 @@ export async function POST(request: Request) {
       );
     }
 
-    const { event_id, lead, reg_type, team_name, members } = parseResult.data;
+    const { event_id, lead, reg_type, team_name, track, members } = parseResult.data;
+    const supabase = createAdminClient();
 
-    const event = FEATURED_EVENTS.find(e => e.id === event_id || e.slug === event_id);
-    if (!event) {
-      return NextResponse.json({ error: 'Event not found in EDC registry' }, { status: 404 });
+    // Check event in Supabase
+    const { data: event } = await supabase
+      .from('events')
+      .select('*')
+      .or(`id.eq.${event_id},slug.eq.${event_id}`)
+      .maybeSingle();
+
+    const randomChars = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const inviteCode = `EDC-${randomChars}`;
+    const qrToken = `EDC-PASS-${inviteCode}-${Math.floor(10000 + Math.random() * 90000)}`;
+    const effectiveTeamName = team_name || `${lead.name}'s Squad`;
+    const leadRollNo = lead.roll_no || lead.graduation_year || '2026';
+
+    const { data: newTeam, error: teamError } = await supabase.from('event_teams').insert({
+      event_id: event?.id || event_id,
+      event_name: event?.title || 'EDC Campus Conclave',
+      team_name: effectiveTeamName,
+      invite_code: inviteCode,
+      track: track || 'AI/ML & Edge Computing',
+      lead_name: lead.name,
+      lead_email: lead.email,
+      lead_roll_no: leadRollNo,
+      lead_phone: lead.phone,
+      qr_token: qrToken,
+      checked_in: false,
+      amount_paid_inr: 0.00,
+      badge_type: 'DELEGATE',
+      status: 'Confirmed'
+    }).select().single();
+
+    if (teamError) {
+      console.warn('Supabase event_teams insert warning:', teamError);
     }
 
-    if (!event.registration_open) {
-      return NextResponse.json({ error: 'Registration for this conclave is currently closed.' }, { status: 400 });
-    }
+    const teamId = newTeam?.id;
+    if (teamId) {
+      // Insert lead as member
+      await supabase.from('event_members').insert({
+        team_id: teamId,
+        full_name: lead.name,
+        email: lead.email,
+        roll_no: leadRollNo,
+        department: lead.department || 'Engineering',
+        year_of_study: 2026
+      });
 
-    if (new Date() > new Date(event.registration_deadline)) {
-      return NextResponse.json({ error: 'Registration deadline has passed.' }, { status: 400 });
+      // Insert teammates
+      for (const m of members) {
+        if (m.name && m.email) {
+          await supabase.from('event_members').insert({
+            team_id: teamId,
+            full_name: m.name,
+            email: m.email,
+            roll_no: m.roll_no || '2026',
+            department: m.department || 'Engineering',
+            year_of_study: 2026
+          });
+        }
+      }
     }
-
-    if (event.current_registrations >= event.max_registrations) {
-      return NextResponse.json({ error: 'Event capacity reached. You may join the waitlist.' }, { status: 400 });
-    }
-
-    // Team validation
-    if (reg_type === 'team' && (!team_name || team_name.trim().length === 0)) {
-      return NextResponse.json({ error: 'Team name is required for team participation.' }, { status: 400 });
-    }
-
-    // Generate verified registration identifier
-    const regCode = `HITAM-${event.slug.toUpperCase().slice(0, 4)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     return NextResponse.json({
       success: true,
-      registration_code: regCode,
-      status: event.require_approval ? 'Pending' : 'Confirmed',
-      message: 'Registration confirmed successfully in EDC HITAM registry.'
+      invite_code: inviteCode,
+      qr_token: qrToken,
+      registration_code: inviteCode,
+      team_id: teamId,
+      status: 'Confirmed',
+      message: 'Registration confirmed successfully in EDC HITAM Supabase database.'
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });

@@ -31,47 +31,18 @@ interface Post {
   createdAt: string;
 }
 
-const INITIAL_POSTS: Post[] = [
-  {
-    id: 'post-1',
-    author: 'Arun Kumar',
-    role: 'Founder @ CogniFlow AI (HITAM 26)',
-    category: 'Co_Founder_Hunt',
-    title: 'Looking for an Embedded Firmware Engineer for industrial edge camera node',
-    content: 'We are prototyping an on-premise industrial inspection node using ESP32-S3 and TinyML. Need a classmate who knows C/FreeRTOS and hardware serial interfaces. We have bay space allocated in HITAM Makerspace Bay 3.',
-    tags: ['ESP32', 'FreeRTOS', 'Hardware', 'CoFounder'],
-    likes: 14,
-    comments: 6,
-    createdAt: '2 hours ago'
-  },
-  {
-    id: 'post-2',
-    author: 'Divya Srikanth',
-    role: 'SolarGrid Pulse Lead (HITAM 25)',
-    category: 'Funding',
-    title: 'TSIC Student Catalyst Grant application review session',
-    content: 'Dr. Sheela Singh will be conducting a live grant draft review this Thursday at 4 PM in the EDC conference room. If you are preparing an application for the rural innovation grant, bring 2 hard copies of your budget breakdown.',
-    tags: ['TSIC', 'Grants', 'Mentorship'],
-    likes: 22,
-    comments: 9,
-    createdAt: '5 hours ago'
-  },
-  {
-    id: 'post-3',
-    author: 'Shaik Rehan',
-    role: 'Student Coordinator — EDC HITAM',
-    category: 'Ideation',
-    title: 'Concept Fusion 2026 track briefing & mentor pairing office hours',
-    content: 'Registrations for Concept Fusion have officially crossed 380! We are setting up track-specific Discord and WhatsApp channels for registered delegates. Check your inbox for mentor matching schedules.',
-    tags: ['ConceptFusion', 'Conclave', 'Announcements'],
-    likes: 38,
-    comments: 12,
-    createdAt: '1 day ago'
-  }
-];
+const INITIAL_POSTS: Post[] = [];
 
 export default function CommunityPage() {
-  const [posts, setPosts] = React.useState<Post[]>(INITIAL_POSTS);
+  const [posts, setPosts] = React.useState<Post[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('edc_community_posts');
+        if (saved) return JSON.parse(saved);
+      } catch {}
+    }
+    return INITIAL_POSTS;
+  });
   const [selectedCat, setSelectedCat] = React.useState<string>('All');
   const [searchQuery, setSearchQuery] = React.useState<string>('');
   
@@ -94,7 +65,11 @@ export default function CommunityPage() {
   });
 
   const handleLike = (id: string) => {
-    setPosts(posts.map(p => p.id === id ? { ...p, likes: p.likes + 1 } : p));
+    const updated = posts.map(p => p.id === id ? { ...p, likes: p.likes + 1 } : p);
+    setPosts(updated);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('edc_community_posts', JSON.stringify(updated));
+    }
   };
 
   const handleCreatePost = (e: React.FormEvent) => {
@@ -114,7 +89,11 @@ export default function CommunityPage() {
       createdAt: 'Just now'
     };
 
-    setPosts([newPost, ...posts]);
+    const updated = [newPost, ...posts];
+    setPosts(updated);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('edc_community_posts', JSON.stringify(updated));
+    }
     setIsModalOpen(false);
     setNewTitle('');
     setNewContent('');
@@ -183,7 +162,8 @@ export default function CommunityPage() {
       {/* Feed */}
       <section className="py-12">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {filtered.map((post) => (
+          {filtered.length > 0 ? (
+            filtered.map((post) => (
             <Card key={post.id} className="border-slate-200 bg-white shadow-card hover:shadow-lg transition-all p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -250,7 +230,21 @@ export default function CommunityPage() {
                 </button>
               </div>
             </Card>
-          ))}
+          ))
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center max-w-md mx-auto space-y-3">
+              <Users className="h-10 w-10 text-slate-400 mx-auto" />
+              <h3 className="text-base font-bold text-navy-900 font-heading">No Community Discussions Yet</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Be the first student innovator to start a discussion, find co-founders, or share prototyping questions.
+              </p>
+              <div className="pt-2">
+                <Button variant="navy" size="sm" onClick={() => setIsModalOpen(true)}>
+                  Start a Discussion
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -277,7 +271,7 @@ export default function CommunityPage() {
                 required
                 value={newAuthor}
                 onChange={(e) => setNewAuthor(e.target.value)}
-                placeholder="e.g. Arun Kumar"
+                placeholder="e.g. Student Innovator"
                 className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
               />
             </div>

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Search, MapPin, Trophy, Users, ArrowRight } from 'lucide-react';
 import { EventItem } from '@/types';
 
-export function EventsDirectoryPage() {
+export default function EventsDirectoryPage() {
   const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
   const [selectedCategory, setSelectedCategory] = React.useState<string>('All');
   const [searchQuery, setSearchQuery] = React.useState<string>('');
@@ -115,7 +115,27 @@ export function EventsDirectoryPage() {
 
             {/* Ledger Rows */}
             <div className="divide-y divide-[#E2E8F0]">
-              {filteredEvents.map((event) => (
+              {filteredEvents.length === 0 ? (
+                <div className="p-12 text-center space-y-3">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#437BC1] font-bold block">
+                    Campus Calendar Status
+                  </span>
+                  <h3 className="text-base font-bold text-[#1D3461] font-heading">
+                    No Events Scheduled Yet
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+                    Official conclaves, bootcamps, and hackathons will appear here once published from the Admin Console.
+                  </p>
+                  <div className="pt-2">
+                    <Link href="/admin">
+                      <Button variant="outline-light" size="sm" className="text-xs font-mono">
+                        Open Admin Console →
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                filteredEvents.map((event) => (
                 <div
                   key={event.id}
                   className="grid grid-cols-12 px-5 py-4 items-center gap-2 hover:bg-[#F8FAFC] transition-colors"
@@ -192,7 +212,7 @@ export function EventsDirectoryPage() {
                     )}
                   </div>
                 </div>
-              ))}
+              ))) }
             </div>
 
           </div>
@@ -203,5 +223,3 @@ export function EventsDirectoryPage() {
     </div>
   );
 }
-
-export default EventsDirectoryPage;

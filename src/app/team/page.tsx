@@ -59,7 +59,12 @@ export default function TeamPage() {
           </div>
 
           <div className="border border-[#E2E8F0] rounded-md overflow-hidden bg-white shadow-xs divide-y divide-[#E2E8F0]">
-            {facultyList.map((item) => (
+            {facultyList.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500 font-mono">
+                Faculty advisory board and incubation council members are managed via the Executive Admin Console.
+              </div>
+            ) : (
+              facultyList.map((item) => (
               <div key={item.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors">
                 <div className="space-y-1 max-w-xl">
                   <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1] block">
@@ -87,7 +92,8 @@ export default function TeamPage() {
                   </div>
                 )}
               </div>
-            ))}
+            ))
+          )}
           </div>
         </div>
       </section>
@@ -108,7 +114,12 @@ export default function TeamPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {studentList.map((member) => (
+            {studentList.length === 0 ? (
+              <div className="col-span-full border border-dashed border-[#E2E8F0] rounded-md p-8 text-center text-xs text-slate-500 font-mono bg-[#F8FAFC]">
+                Student steering committee appointments are published from the Admin Console.
+              </div>
+            ) : (
+              studentList.map((member) => (
               <div
                 key={member.id}
                 className="p-5 rounded-md border border-[#E2E8F0] bg-white shadow-xs space-y-2 hover:border-[#376996]/50 transition-colors"
@@ -138,7 +149,8 @@ export default function TeamPage() {
                   </div>
                 )}
               </div>
-            ))}
+            ))
+          )}
           </div>
         </div>
       </section>
