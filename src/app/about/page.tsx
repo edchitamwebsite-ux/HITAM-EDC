@@ -78,7 +78,7 @@ export default function AboutPage() {
       </section>
 
       {/* 4 Pillars Grid */}
-      <section className="py-12 border-b border-[#E2E8F0]">
+      <section id="catalyst" className="py-12 border-b border-[#E2E8F0] scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
             <div>
@@ -115,7 +115,7 @@ export default function AboutPage() {
       </section>
 
       {/* Facilities & IP Charter */}
-      <section className="py-12">
+      <section id="patents" className="py-12 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
             
@@ -146,7 +146,7 @@ export default function AboutPage() {
               </ul>
             </div>
 
-            <div className="p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-4 shadow-xs">
+            <div id="maker-bay" className="p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-4 shadow-xs scroll-mt-24">
               <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#1D3461]">
                 <Building2 className="h-4 w-4 text-[#437BC1]" />
                 <span>Green Campus Makerspace Specs</span>

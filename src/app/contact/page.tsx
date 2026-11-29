@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { saveInquiry } from '@/lib/data-store';
 import { 
   MapPin, 
   Mail, 
@@ -30,26 +31,20 @@ export default function ContactPage() {
 
     setIsSubmitting(true);
 
-    const inquiryPayload = {
-      id: `inq-${Date.now()}`,
-      name: name.trim(),
-      email: email.trim(),
-      subject,
-      message: message.trim(),
-      status: 'New',
-      created_at: new Date().toISOString()
-    };
-
     try {
-      const existing = JSON.parse(localStorage.getItem('edc_inquiries') || '[]');
-      existing.unshift(inquiryPayload);
-      localStorage.setItem('edc_inquiries', JSON.stringify(existing));
+      saveInquiry({
+        name: name.trim(),
+        email: email.trim(),
+        subject,
+        message: message.trim(),
+        status: 'New',
+      });
     } catch {}
 
     setTimeout(() => {
       setIsSubmitting(false);
       setSubmitted(true);
-    }, 400);
+    }, 300);
   };
 
   return (
@@ -166,7 +161,7 @@ export default function ContactPage() {
                           required
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          placeholder="e.g. Arun Kumar"
+                          placeholder="e.g. Student Innovator or Partner"
                           className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
                         />
                       </div>
@@ -178,7 +173,7 @@ export default function ContactPage() {
                           required
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          placeholder="e.g. arun@gmail.com"
+                          placeholder="e.g. innovator@hitam.org"
                           className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
                         />
                       </div>

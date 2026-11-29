@@ -136,7 +136,7 @@ export function RoleApplyModal() {
                     required
                     value={applicantName}
                     onChange={(e) => setApplicantName(e.target.value)}
-                    placeholder="e.g. Arun Kumar"
+                    placeholder="e.g. Student Innovator"
                     className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
                   />
                 </div>

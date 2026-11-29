@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { X, CheckCircle2, AlertCircle, QrCode, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { getSystemControls } from '@/lib/data-store';
+import { getSystemControls, createEventTeam, EventTeam } from '@/lib/data-store';
 
 export function EventRegisterModal() {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -11,7 +11,7 @@ export function EventRegisterModal() {
   const [leadName, setLeadName] = React.useState('');
   const [leadEmail, setLeadEmail] = React.useState('');
   const [department, setDepartment] = React.useState('CSE');
-  const [track, setTrack] = React.useState('AI/ML & Edge Computing');
+  const [track, setTrack] = React.useState<EventTeam['track']>('AI/ML & Edge Computing');
   
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [confirmedPass, setConfirmedPass] = React.useState<any | null>(null);
@@ -59,20 +59,21 @@ export function EventRegisterModal() {
         timestamp: new Date().toISOString(),
       };
 
-      // Save to student registrations
+      // Direct Supabase insertion via createEventTeam
+      createEventTeam({
+        eventId: 'concept-fusion-2026',
+        eventName: 'Concept Fusion 2026: Flagship Innovation Conclave',
+        teamName: pass.team_name,
+        track,
+        leadName,
+        leadEmail,
+        leadRollNo: leadEmail.split('@')[0].toUpperCase(),
+      });
+
+      // Local storage synchronization
       const myRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
       myRegs.unshift(pass);
       localStorage.setItem('edc_my_registrations', JSON.stringify(myRegs));
-
-      // Save to admin pool
-      const allRegs = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
-      allRegs.unshift({
-        id: `reg-${Date.now()}`,
-        ...pass,
-        lead: { name: leadName, email: leadEmail, college: 'HITAM', department },
-        attended: false,
-      });
-      localStorage.setItem('edc_all_registrations', JSON.stringify(allRegs));
 
       setConfirmedPass(pass);
     } catch {
@@ -187,7 +188,7 @@ export function EventRegisterModal() {
                   required
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
-                  placeholder="e.g. SolarGrid Innovators"
+                  placeholder="e.g. NextGen Innovators"
                   className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
                 />
               </div>
@@ -244,13 +245,15 @@ export function EventRegisterModal() {
                   </label>
                   <select
                     value={track}
-                    onChange={(e) => setTrack(e.target.value)}
+                    onChange={(e) => setTrack(e.target.value as EventTeam['track'])}
                     className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1] bg-white"
                   >
-                    <option value="AI/ML">AI/ML & Edge Computing</option>
-                    <option value="CleanTech">CleanTech & Smart Energy</option>
-                    <option value="AgriTech">Smart Agri & Robotics</option>
-                    <option value="HealthTech">Biomedical & Sensors</option>
+                    <option value="AI/ML & Edge Computing">AI/ML & Edge Computing</option>
+                    <option value="CleanTech & EV Mobility">CleanTech & EV Mobility</option>
+                    <option value="Smart Cities & IoT">Smart Cities & IoT</option>
+                    <option value="HealthTech & MedDev">HealthTech & MedDev</option>
+                    <option value="Agritech">Agritech & Robotics</option>
+                    <option value="Open Innovation">Open Innovation</option>
                   </select>
                 </div>
               </div>

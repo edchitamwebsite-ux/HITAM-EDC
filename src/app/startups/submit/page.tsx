@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
+import { savePitch } from '@/lib/data-store';
 import { 
   Sparkles, 
   ArrowLeft, 
@@ -46,32 +47,47 @@ export default function SubmitStartupIdeaPage() {
     setIsSubmitting(true);
 
     try {
+      const currentUserStr = typeof window !== 'undefined' ? localStorage.getItem('edc_current_user') : null;
+      let leadEmail = 'student@hitam.org';
+      if (currentUserStr) {
+        try {
+          const u = JSON.parse(currentUserStr);
+          if (u.email) leadEmail = u.email;
+        } catch {}
+      }
+
       const payload = {
-        id: `draft-${Date.now()}`,
         name,
         tagline,
         problem,
         solution,
-        target_audience: targetAudience,
+        target_audience: targetAudience || 'General Market',
         sector,
         stage,
+        lead_email: leadEmail,
         founder_names: founderNames.split(',').map(s => s.trim()).filter(Boolean),
         skills_needed: skillsNeeded.split(',').map(s => s.trim()).filter(Boolean),
         deck_url: deckUrl,
-        status: 'Under_Review',
-        created_at: new Date().toISOString()
+        status: 'Under_Review' as const,
       };
 
-      // Save to localStorage
+      // Save directly to Supabase and cache via savePitch
+      savePitch(payload);
+
+      // Local student records
       const existing = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
-      existing.push(payload);
+      existing.unshift({
+        id: `pitch-${Date.now()}`,
+        ...payload,
+        created_at: new Date().toISOString(),
+      });
       localStorage.setItem('edc_my_startups', JSON.stringify(existing));
 
-      // Attempt server post
+      // Redundant server API post
       fetch('/api/startups/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       }).catch(() => {});
 
       setSuccess(true);
@@ -159,7 +175,7 @@ export default function SubmitStartupIdeaPage() {
                         required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. Agronix Intelligence"
+                        placeholder="e.g. NextGen Autonomous Robotics"
                         className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
                       />
                     </div>
@@ -280,7 +296,7 @@ export default function SubmitStartupIdeaPage() {
                         type="text"
                         value={founderNames}
                         onChange={(e) => setFounderNames(e.target.value)}
-                        placeholder="e.g. Arun Kumar (CSE), Divya (ECE)"
+                        placeholder="e.g. Lead Founder (CSE), Co-Lead (ECE)"
                         className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
                       />
                     </div>

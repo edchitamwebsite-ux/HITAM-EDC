@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal';
 import { SensitiveWatermark } from '@/components/security/SensitiveWatermark';
 import { EventItem, Startup } from '@/types';
 import { 
+  deleteInquiry,
   getHeroConfig, 
   saveHeroConfig, 
   HeroConfig,
@@ -2470,12 +2471,27 @@ export default function AdminConsolePage() {
                     <Card key={idx} className="p-4 border-[#E2E8F0] space-y-2">
                       <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
                         <span className="font-bold text-xs text-[#1D3461]">{inq.name} &lt;{inq.email}&gt;</span>
-                        <span className="text-[10px] font-mono text-slate-400">{inq.timestamp}</span>
+                        <span className="text-[10px] font-mono text-slate-400">
+                          {inq.created_at ? new Date(inq.created_at).toLocaleString() : (inq.timestamp || 'Recent')}
+                        </span>
                       </div>
                       <p className="text-xs text-slate-700 bg-[#F8FAFC] p-3 rounded border border-[#E2E8F0]">
                         {inq.message}
                       </p>
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-between pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm('Delete this inquiry?')) {
+                              deleteInquiry(inq.id);
+                              reloadAllData();
+                            }
+                          }}
+                          className="text-[11px] text-red-600 hover:text-red-800 font-semibold cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Delete
+                        </button>
                         <a href={`mailto:${inq.email}?subject=EDC HITAM Response`}>
                           <Button variant="steel-primary" size="sm" className="text-xs gap-1">
                             <Mail className="h-3 w-3" />
@@ -3112,7 +3128,7 @@ export default function AdminConsolePage() {
                   type="text"
                   value={editingRole.founderLead}
                   onChange={(e) => setEditingRole({ ...editingRole, founderLead: e.target.value })}
-                  placeholder="e.g. Vikram Reddy, ECE 2026"
+                  placeholder="e.g. Student Lead, ECE 2026"
                   className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
                 />
               </div>

@@ -17,7 +17,8 @@ import {
   joinEventTeam, 
   getEventTeamByInviteCode, 
   EventTeam, 
-  getSystemControls 
+  getSystemControls, 
+  onStoreUpdate 
 } from '@/lib/data-store';
 import { 
   Calendar, 
@@ -44,20 +45,26 @@ export default function EventDetailPage() {
   const [event, setEvent] = React.useState<any>(null);
 
   React.useEffect(() => {
-    const list = getEvents();
-    const match = list.find((e: any) => e.slug === slug || e.id === slug);
-    if (match) {
-      setEvent(match);
-    } else {
-      const saved = localStorage.getItem('edc_events_registry');
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          const found = parsed.find((e: any) => e.slug === slug || e.id === slug);
-          if (found) setEvent(found);
-        } catch {}
+    const loadEvent = () => {
+      const list = getEvents();
+      const match = list.find((e: any) => e.slug === slug || e.id === slug);
+      if (match) {
+        setEvent(match);
+      } else {
+        const saved = typeof window !== 'undefined' ? localStorage.getItem('edc_events_registry') : null;
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            const found = parsed.find((e: any) => e.slug === slug || e.id === slug);
+            if (found) setEvent(found);
+          } catch {}
+        }
       }
-    }
+    };
+
+    loadEvent();
+    const unsub = onStoreUpdate(() => loadEvent());
+    return () => unsub();
   }, [slug]);
 
   // Dynamic Registration Modal State
@@ -735,7 +742,7 @@ export default function EventDetailPage() {
                     required
                     value={teamName}
                     onChange={(e) => setTeamName(e.target.value)}
-                    placeholder="e.g. Titan Hackers, Agronix"
+                    placeholder="e.g. Innovators Club, Team Alpha"
                     className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-900"
                   />
                 </div>

@@ -455,6 +455,12 @@ export async function syncFromSupabase() {
       localStorage.setItem('edc_audit_logs', JSON.stringify(formattedLogs));
     }
 
+    // 12. Inquiries
+    const { data: inqData } = await supabase.from('inquiries').select('*').order('created_at', { ascending: false });
+    if (inqData) {
+      localStorage.setItem('edc_inquiries', JSON.stringify(inqData));
+    }
+
     notifyStoreUpdate('supabase_sync_complete');
   } catch (err) {
     console.warn('Supabase sync warning:', err);
@@ -1836,6 +1842,80 @@ export function issueAccreditedPass(params: {
     notifyStoreUpdate('registrations');
   }
   return passObj;
+}
+
+// ==============================================================================
+// 15. INQUIRIES & CONTACT DESK (SUPABASE BACKED)
+// ==============================================================================
+
+export interface InquiryItem {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status?: string;
+  created_at: string;
+}
+
+export function getInquiries(): InquiryItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem('edc_inquiries');
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return [];
+}
+
+export function saveInquiry(inquiry: { name: string; email: string; subject?: string; message: string; status?: string }): InquiryItem {
+  const item: InquiryItem = {
+    id: `inq-${Date.now()}`,
+    name: inquiry.name.trim(),
+    email: inquiry.email.trim(),
+    subject: inquiry.subject || 'General Inquiry',
+    message: inquiry.message.trim(),
+    status: inquiry.status || 'New',
+    created_at: new Date().toISOString(),
+  };
+
+  if (typeof window !== 'undefined') {
+    const list = getInquiries();
+    const updated = [item, ...list];
+    localStorage.setItem('edc_inquiries', JSON.stringify(updated));
+    notifyStoreUpdate('inquiries');
+  }
+
+  const supabase = getSupabase();
+  if (supabase) {
+    supabase.from('inquiries').insert({
+      name: item.name,
+      email: item.email,
+      subject: item.subject,
+      message: item.message,
+      status: item.status,
+    }).then(({ error }) => {
+      if (error) console.warn('Supabase saveInquiry warning:', error);
+    });
+  }
+
+  return item;
+}
+
+export function deleteInquiry(id: string): InquiryItem[] {
+  const list = getInquiries().filter(i => i.id !== id);
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_inquiries', JSON.stringify(list));
+    notifyStoreUpdate('inquiries');
+  }
+
+  const supabase = getSupabase();
+  if (supabase) {
+    supabase.from('inquiries').delete().eq('id', id).then(({ error }) => {
+      if (error) console.warn('Supabase deleteInquiry warning:', error);
+    });
+  }
+
+  return list;
 }
 
 export function resetAllRegistriesToInstitutionalBaseline() {
