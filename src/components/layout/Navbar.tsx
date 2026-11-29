@@ -59,6 +59,9 @@ export function Navbar() {
 
   const handleSignOut = async () => {
     if (typeof document !== 'undefined') {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } catch {}
       document.cookie = 'edc_admin_auth=; path=/; max-age=0;';
       document.cookie = 'edc_student_auth=; path=/; max-age=0;';
       localStorage.removeItem('edc_current_user');

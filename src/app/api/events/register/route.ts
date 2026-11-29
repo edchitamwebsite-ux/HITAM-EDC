@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/server';
+import { computeEventLifecycle } from '@/lib/event-manager';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,6 +55,40 @@ export async function POST(request: Request) {
       .select('*')
       .or(`id.eq.${event_id},slug.eq.${event_id}`)
       .maybeSingle();
+
+    if (event) {
+      const lifecycle = computeEventLifecycle(event, new Date());
+      if (event.publication_status === 'Draft' || lifecycle.lifecycle_status === 'Draft') {
+        return NextResponse.json(
+          { error: 'This event is currently in Draft mode and not open for public registrations.' },
+          { status: 403 }
+        );
+      }
+      if (lifecycle.lifecycle_status === 'Cancelled') {
+        return NextResponse.json(
+          { error: 'This event has been cancelled.' },
+          { status: 400 }
+        );
+      }
+      if (lifecycle.lifecycle_status === 'Completed') {
+        return NextResponse.json(
+          { error: 'This event has already concluded. Registrations are closed.' },
+          { status: 400 }
+        );
+      }
+      if (!lifecycle.can_register) {
+        if (lifecycle.registration_status === 'Capacity_Full') {
+          return NextResponse.json(
+            { error: 'Event capacity reached. Registrations are full.' },
+            { status: 400 }
+          );
+        }
+        return NextResponse.json(
+          { error: 'Registrations for this event are currently closed.' },
+          { status: 400 }
+        );
+      }
+    }
 
     const randomChars = Math.random().toString(36).substring(2, 6).toUpperCase();
     const inviteCode = `EDC-${randomChars}`;

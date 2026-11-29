@@ -195,10 +195,10 @@ const DEFAULT_HERO_CONFIG: HeroConfig = {
   tickerText: 'Concept Fusion 2026: Registrations Open — Limited Venue Capacity',
   tickerActive: true,
   tickerUrgent: false,
-  conclaveSpotsTotal: 100,
+  conclaveSpotsTotal: 50,
   conclaveSpotsRegistered: 0,
   conclavePrize: '₹2,50,000 Prize Pool',
-  conclaveDates: 'March 18–20, 2026',
+  conclaveDates: 'December 11–13, 2026',
   stats: INSTITUTIONAL_STATS,
 };
 
@@ -273,7 +273,7 @@ const DEFAULT_GRANTS: OpportunityGrant[] = [];
 // ==============================================================================
 
 let cachedSupabase: ReturnType<typeof createClient> | null = null;
-function getSupabase() {
+export function getSupabase() {
   if (typeof window === 'undefined') return null;
   if (!cachedSupabase) {
     try {
@@ -338,23 +338,28 @@ export async function syncFromSupabase() {
         extraMeta = configData.stats;
       }
 
+      const currentLocal = getHeroConfig();
       const mergedConfig: HeroConfig = {
-        headline: configData.headline || DEFAULT_HERO_CONFIG.headline,
-        subheadline: configData.subheadline || DEFAULT_HERO_CONFIG.subheadline,
-        eyebrow: extraMeta.eyebrow || DEFAULT_HERO_CONFIG.eyebrow,
-        primaryCtaText: extraMeta.primaryCtaText || DEFAULT_HERO_CONFIG.primaryCtaText,
-        secondaryCtaText: extraMeta.secondaryCtaText || DEFAULT_HERO_CONFIG.secondaryCtaText,
-        endorsements: Array.isArray(extraMeta.endorsements) ? extraMeta.endorsements : DEFAULT_HERO_CONFIG.endorsements,
-        conclaveTitle: extraMeta.conclaveTitle || DEFAULT_HERO_CONFIG.conclaveTitle,
-        conclaveTagline: extraMeta.conclaveTagline || DEFAULT_HERO_CONFIG.conclaveTagline,
-        tickerText: configData.ticker_text || DEFAULT_HERO_CONFIG.tickerText,
-        tickerActive: configData.ticker_active ?? DEFAULT_HERO_CONFIG.tickerActive,
-        tickerUrgent: configData.ticker_urgent ?? DEFAULT_HERO_CONFIG.tickerUrgent,
-        conclaveSpotsTotal: configData.conclave_spots_total ?? DEFAULT_HERO_CONFIG.conclaveSpotsTotal,
-        conclaveSpotsRegistered: configData.conclave_spots_registered ?? DEFAULT_HERO_CONFIG.conclaveSpotsRegistered,
-        conclavePrize: configData.conclave_prize || DEFAULT_HERO_CONFIG.conclavePrize,
-        conclaveDates: configData.conclave_dates || DEFAULT_HERO_CONFIG.conclaveDates,
-        stats: statsList,
+        headline: configData.headline || currentLocal.headline || DEFAULT_HERO_CONFIG.headline,
+        subheadline: configData.subheadline || currentLocal.subheadline || DEFAULT_HERO_CONFIG.subheadline,
+        eyebrow: configData.eyebrow || extraMeta.eyebrow || currentLocal.eyebrow || DEFAULT_HERO_CONFIG.eyebrow,
+        primaryCtaText: configData.primary_cta_text || extraMeta.primaryCtaText || currentLocal.primaryCtaText || DEFAULT_HERO_CONFIG.primaryCtaText,
+        secondaryCtaText: configData.secondary_cta_text || extraMeta.secondaryCtaText || currentLocal.secondaryCtaText || DEFAULT_HERO_CONFIG.secondaryCtaText,
+        endorsements: (Array.isArray(configData.endorsements) && configData.endorsements.length > 0)
+          ? configData.endorsements
+          : (Array.isArray(extraMeta.endorsements) && extraMeta.endorsements.length > 0)
+            ? extraMeta.endorsements
+            : currentLocal.endorsements || DEFAULT_HERO_CONFIG.endorsements,
+        conclaveTitle: configData.conclave_title || extraMeta.conclaveTitle || currentLocal.conclaveTitle || DEFAULT_HERO_CONFIG.conclaveTitle,
+        conclaveTagline: configData.conclave_tagline || extraMeta.conclaveTagline || currentLocal.conclaveTagline || DEFAULT_HERO_CONFIG.conclaveTagline,
+        tickerText: configData.ticker_text || currentLocal.tickerText || DEFAULT_HERO_CONFIG.tickerText,
+        tickerActive: configData.ticker_active ?? currentLocal.tickerActive ?? DEFAULT_HERO_CONFIG.tickerActive,
+        tickerUrgent: configData.ticker_urgent ?? currentLocal.tickerUrgent ?? DEFAULT_HERO_CONFIG.tickerUrgent,
+        conclaveSpotsTotal: configData.conclave_spots_total ?? currentLocal.conclaveSpotsTotal ?? DEFAULT_HERO_CONFIG.conclaveSpotsTotal,
+        conclaveSpotsRegistered: configData.conclave_spots_registered ?? currentLocal.conclaveSpotsRegistered ?? DEFAULT_HERO_CONFIG.conclaveSpotsRegistered,
+        conclavePrize: configData.conclave_prize || currentLocal.conclavePrize || DEFAULT_HERO_CONFIG.conclavePrize,
+        conclaveDates: configData.conclave_dates || currentLocal.conclaveDates || DEFAULT_HERO_CONFIG.conclaveDates,
+        stats: (Array.isArray(statsList) && statsList.length > 0) ? statsList : currentLocal.stats || DEFAULT_HERO_CONFIG.stats,
       };
       localStorage.setItem('edc_hero_config', JSON.stringify(mergedConfig));
 
@@ -541,6 +546,20 @@ export async function saveHeroConfigAsync(config: Partial<HeroConfig>): Promise<
     logAdminAction('HERO_CONFIG_SAVE', 'Global Hero & Ticker', 'Updated display headlines and conclave quotas');
     notifyStoreUpdate('hero_config');
 
+    // Persist via Next.js Server API route with admin privileges
+    try {
+      const res = await fetch('/api/admin/system-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated),
+      });
+      if (res.ok) {
+        return { success: true, data: updated };
+      }
+    } catch (apiErr) {
+      console.warn('API /api/admin/system-config failed, trying direct Supabase client fallback:', apiErr);
+    }
+
     const supabase = getSupabase();
     if (supabase) {
       try {
@@ -571,6 +590,12 @@ export async function saveHeroConfigAsync(config: Partial<HeroConfig>): Promise<
           conclave_spots_registered: updated.conclaveSpotsRegistered,
           conclave_prize: updated.conclavePrize,
           conclave_dates: updated.conclaveDates,
+          eyebrow: updated.eyebrow,
+          primary_cta_text: updated.primaryCtaText,
+          secondary_cta_text: updated.secondaryCtaText,
+          endorsements: updated.endorsements,
+          conclave_title: updated.conclaveTitle,
+          conclave_tagline: updated.conclaveTagline,
           stats: packedStats,
           updated_at: new Date().toISOString(),
         });
@@ -696,7 +721,6 @@ export function deleteStartup(id: string): Startup[] {
       logAdminAction('STARTUP_DELETE', deletedItem.name, 'Purged venture from incubation catalog');
     }
     notifyStoreUpdate('startups');
-
     // Direct delete from Supabase
     const supabase = getSupabase();
     if (supabase) {
@@ -724,11 +748,18 @@ export function getEvents(): EventItem[] {
 export function saveEvent(event: Partial<EventItem> & { title: string }): EventItem[] {
   const list = getEvents();
   let updated: EventItem[];
-  const id = event.id || `event-${Date.now()}`;
+  const isUUID = (str?: string) => Boolean(str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str));
+  const id = (event.id && isUUID(event.id))
+    ? event.id 
+    : (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      }));
   const slug = event.slug || event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const existingIdx = list.findIndex(e => e.id === id || e.slug === slug);
 
   const fullEvent: EventItem = {
+    ...event,
     id,
     title: event.title,
     slug,
@@ -759,6 +790,48 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
     faqs: event.faqs || [],
     coordinators: event.coordinators || '',
     is_featured: event.is_featured ?? false,
+    // Lifecycle & Publication
+    publication_status: event.publication_status || 'Published',
+    lifecycle_status: event.lifecycle_status || 'Upcoming',
+    registration_status: event.registration_status || 'Open',
+    is_manual_override: event.is_manual_override ?? false,
+    manual_override_status: event.manual_override_status,
+    manual_override_reason: event.manual_override_reason,
+    manual_override_at: event.manual_override_at,
+    manual_override_by: event.manual_override_by,
+    // Content sections
+    agenda: event.agenda || [],
+    speakers: event.speakers || [],
+    prizes: event.prizes || [],
+    sponsors: event.sponsors || [],
+    custom_questions: event.custom_questions || [],
+    popup_config: event.popup_config || {},
+    sections_order: event.sections_order || ['about','agenda','speakers','prizes','eligibility','rules','faqs','sponsors'],
+    // Dynamic placements
+    show_on_events_page: event.show_on_events_page ?? true,
+    show_on_homepage: event.show_on_homepage ?? false,
+    show_in_popup: event.show_in_popup ?? false,
+    show_in_footer: event.show_in_footer ?? false,
+    hide_from_public: event.hide_from_public ?? false,
+    // Gallery & Custom sections
+    gallery_images: event.gallery_images || [],
+    custom_sections: event.custom_sections || [],
+    // Meta & details
+    format: event.format || 'In-Person',
+    organizer: event.organizer || 'EDC HITAM',
+    contact_person: event.contact_person || '',
+    contact_email: event.contact_email || '',
+    contact_phone: event.contact_phone || '',
+    online_meeting_url: event.online_meeting_url || '',
+    duration_label: event.duration_label || '',
+    timezone: event.timezone || 'IST (UTC+05:30)',
+    // Payment preparedness
+    is_paid_event: event.is_paid_event ?? false,
+    team_fee_inr: event.team_fee_inr || 0,
+    payment_status: event.payment_status || 'unpaid',
+    payment_order_id: event.payment_order_id || '',
+    payment_reference: event.payment_reference || '',
+    amount_paid_inr: event.amount_paid_inr || 0,
     created_at: event.created_at || new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -775,10 +848,85 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
     logAdminAction('EVENT_SAVE', fullEvent.title, `Published / modified event ledger item (${fullEvent.status})`);
     notifyStoreUpdate('events');
 
-    // Direct write to Supabase
+    // Persist via Next.js Server API route with admin privileges
+    try {
+      fetch('/api/admin/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fullEvent),
+      }).catch((err) => console.warn('Server API save event background error:', err));
+    } catch {}
+
+    // Direct write to Supabase with comprehensive schema support
     const supabase = getSupabase();
     if (supabase) {
-      supabase.from('events').upsert({
+      const fullRow = {
+        id: fullEvent.id,
+        title: fullEvent.title,
+        slug: fullEvent.slug,
+        tagline: fullEvent.tagline,
+        category: fullEvent.category,
+        description: fullEvent.description,
+        about: fullEvent.about,
+        banner_url: fullEvent.banner_url,
+        poster_url: fullEvent.poster_url,
+        start_time: fullEvent.start_time,
+        end_time: fullEvent.end_time,
+        venue: fullEvent.venue,
+        location: fullEvent.location,
+        max_registrations: fullEvent.max_registrations,
+        current_registrations: fullEvent.current_registrations,
+        prize_pool_inr: fullEvent.prize_pool_inr,
+        is_team_event: fullEvent.is_team_event,
+        min_team_size: fullEvent.min_team_size,
+        max_team_size: fullEvent.max_team_size,
+        registration_fee_inr: fullEvent.registration_fee_inr,
+        status: fullEvent.status,
+        registration_open: fullEvent.registration_open,
+        registration_deadline: fullEvent.registration_deadline,
+        waitlist_enabled: fullEvent.waitlist_enabled,
+        require_approval: fullEvent.require_approval,
+        is_featured: fullEvent.is_featured,
+        publication_status: fullEvent.publication_status,
+        lifecycle_status: fullEvent.lifecycle_status,
+        registration_status: fullEvent.registration_status,
+        is_manual_override: fullEvent.is_manual_override,
+        manual_override_status: fullEvent.manual_override_status,
+        manual_override_reason: fullEvent.manual_override_reason,
+        manual_override_at: fullEvent.manual_override_at,
+        manual_override_by: fullEvent.manual_override_by,
+        agenda: fullEvent.agenda,
+        speakers: fullEvent.speakers,
+        prizes: fullEvent.prizes,
+        sponsors: fullEvent.sponsors,
+        custom_questions: fullEvent.custom_questions,
+        popup_config: fullEvent.popup_config,
+        sections_order: fullEvent.sections_order,
+        show_on_events_page: fullEvent.show_on_events_page,
+        show_on_homepage: fullEvent.show_on_homepage,
+        show_in_popup: fullEvent.show_in_popup,
+        show_in_footer: fullEvent.show_in_footer,
+        hide_from_public: fullEvent.hide_from_public,
+        gallery_images: fullEvent.gallery_images,
+        custom_sections: fullEvent.custom_sections,
+        format: fullEvent.format,
+        organizer: fullEvent.organizer,
+        contact_person: fullEvent.contact_person,
+        contact_email: fullEvent.contact_email,
+        contact_phone: fullEvent.contact_phone,
+        online_meeting_url: fullEvent.online_meeting_url,
+        duration_label: fullEvent.duration_label,
+        timezone: fullEvent.timezone,
+        is_paid_event: fullEvent.is_paid_event,
+        team_fee_inr: fullEvent.team_fee_inr,
+        payment_status: fullEvent.payment_status,
+        payment_order_id: fullEvent.payment_order_id,
+        payment_reference: fullEvent.payment_reference,
+        amount_paid_inr: fullEvent.amount_paid_inr,
+        updated_at: new Date().toISOString(),
+      };
+
+      const basicRow = {
         id: fullEvent.id,
         title: fullEvent.title,
         slug: fullEvent.slug,
@@ -806,8 +954,15 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
         require_approval: fullEvent.require_approval,
         is_featured: fullEvent.is_featured,
         updated_at: new Date().toISOString(),
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase events upsert error:', error);
+      };
+
+      supabase.from('events').upsert(fullRow).then(({ error }: any) => {
+        if (error) {
+          // If columns don't exist yet, retry with baseline schema
+          supabase.from('events').upsert(basicRow).then(({ error: retryErr }: any) => {
+            if (retryErr) console.error('Supabase fallback events upsert error:', retryErr);
+          });
+        }
       });
     }
   }
@@ -825,6 +980,13 @@ export function deleteEvent(id: string): EventItem[] {
       logAdminAction('EVENT_DELETE', deletedItem.title, 'Removed event from official calendar');
     }
     notifyStoreUpdate('events');
+
+    // Persist delete via Next.js Server API route with admin privileges
+    try {
+      fetch(`/api/admin/events?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      }).catch((err) => console.warn('Server API delete event background error:', err));
+    } catch {}
 
     // Direct delete from Supabase
     const supabase = getSupabase();
@@ -1053,7 +1215,6 @@ export function deleteMentor(id: string): MentorMember[] {
       logAdminAction('MENTOR_DELETE', deleted.name, 'Removed from governance directory');
     }
     notifyStoreUpdate('mentors');
-
     // Direct delete from Supabase
     const supabase = getSupabase();
     if (supabase) {
@@ -1136,7 +1297,6 @@ export function deleteRole(id: string): TalentRole[] {
       logAdminAction('ROLE_DELETE', deleted.title, `Archived talent vacancy for ${deleted.startup}`);
     }
     notifyStoreUpdate('roles');
-
     // Direct delete from Supabase
     const supabase = getSupabase();
     if (supabase) {

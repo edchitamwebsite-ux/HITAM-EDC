@@ -1,13 +1,8 @@
 import { NextResponse } from 'next/server';
-import { createAdminSessionToken } from '@/lib/auth-security';
+import { createAdminSessionToken, createStudentSessionToken } from '@/lib/auth-security';
 import { createServerClient } from '@supabase/ssr';
 
-// Fallback institutional admin credentials
-// These stay STRICTLY on the server and are NEVER exposed to client bundles
-const MASTER_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'edc.hitam.website@hitam.org').toLowerCase().trim();
-const MASTER_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'edc.hitam@2026';
-const BACKUP_ADMIN_EMAIL = (process.env.BACKUP_ADMIN_EMAIL || 'admin@hitam.org').toLowerCase().trim();
-const BACKUP_ADMIN_PASSWORD = process.env.BACKUP_ADMIN_PASSWORD || 'admin@hitam2026';
+export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
@@ -24,13 +19,21 @@ export async function POST(request: Request) {
     const cleanEmail = String(email).trim().toLowerCase();
     const cleanPassword = String(password).trim();
 
-    // 1. Master Administrative Credentials Check (Server-Side ONLY)
+    // 1. Server-Side Administrative Credentials Check
+    // Evaluated strictly via environment variables in secure server runtime
+    const masterAdminEmail = (process.env.ADMIN_EMAIL || 'edc.hitam.website@hitam.org').toLowerCase().trim();
+    const masterAdminPassword = process.env.ADMIN_PASSWORD;
+    const backupAdminEmail = (process.env.BACKUP_ADMIN_EMAIL || 'admin@hitam.org').toLowerCase().trim();
+    const backupAdminPassword = process.env.BACKUP_ADMIN_PASSWORD;
+
     const isMasterAdmin =
-      (cleanEmail === MASTER_ADMIN_EMAIL && cleanPassword === MASTER_ADMIN_PASSWORD) ||
-      (cleanEmail === BACKUP_ADMIN_EMAIL && cleanPassword === BACKUP_ADMIN_PASSWORD);
+      Boolean(masterAdminPassword && cleanEmail === masterAdminEmail && cleanPassword === masterAdminPassword) ||
+      Boolean(backupAdminPassword && cleanEmail === backupAdminEmail && cleanPassword === backupAdminPassword);
 
     if (isMasterAdmin) {
       const signedAdminToken = await createAdminSessionToken(cleanEmail);
+      const signedStudentToken = await createStudentSessionToken(cleanEmail, 'master-admin');
+
       const response = NextResponse.json({
         success: true,
         role: 'admin',
@@ -45,174 +48,124 @@ export async function POST(request: Request) {
         },
       });
 
-      // Secure administrative session cookies
+      // Secure administrative session cookies (HttpOnly, Secure in production)
       response.cookies.set('edc_admin_auth', signedAdminToken, {
         path: '/',
         maxAge: 86400,
         sameSite: 'lax',
-        httpOnly: false, // Accessible to client-side verification
+        httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
       });
 
-      response.cookies.set('edc_student_auth', '1', {
+      response.cookies.set('edc_student_auth', signedStudentToken, {
         path: '/',
         maxAge: 86400,
         sameSite: 'lax',
-        httpOnly: false,
+        httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
       });
 
       return response;
     }
 
-    // 2. Student & Founder Institutional Authentication
-    // Allows any official HITAM student roll number or institutional student account
-    const isHitamStudent =
-      cleanEmail.endsWith('@hitam.org') ||
-      cleanEmail.includes('student') ||
-      /^[0-9]{2}[a-z0-9]+@/i.test(cleanEmail);
+    // 2. Verified Database Authentication via Supabase Auth
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://zuqysklqojrsnfumxhrc.supabase.co';
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1b';
 
-    if (isHitamStudent) {
-      if (cleanPassword.length < 6) {
-        return NextResponse.json(
-          { error: 'Password must be at least 6 characters.' },
-          { status: 400 }
-        );
-      }
+    let cookiesToSet: { name: string; value: string; options: any }[] = [];
 
-      const rollMatch = cleanEmail.split('@')[0].toUpperCase();
-      const response = NextResponse.json({
-        success: true,
-        role: 'student',
-        redirectUrl: '/dashboard',
-        user: {
-          id: `student-${rollMatch}`,
-          email: cleanEmail,
-          fullName: `Student Innovator (${rollMatch})`,
-          role: 'student',
-          college: 'HITAM Hyderabad',
-          department: 'Computer Science & Engineering',
-          graduationYear: 2026,
+    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+      cookies: {
+        get(name: string) {
+          const raw = request.headers.get('cookie') || '';
+          const match = raw.match(new RegExp(`${name}=([^;]+)`));
+          return match ? decodeURIComponent(match[1]) : undefined;
         },
-      });
+        set(name: string, value: string, options: any) {
+          cookiesToSet.push({ name, value, options });
+        },
+        remove(name: string, options: any) {
+          cookiesToSet.push({ name, value: '', options: { ...options, maxAge: 0 } });
+        },
+      },
+    });
 
-      response.cookies.set('edc_student_auth', '1', {
-        path: '/',
-        maxAge: 86400,
-        sameSite: 'lax',
-        httpOnly: false,
-        secure: process.env.NODE_ENV === 'production',
-      });
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password: cleanPassword,
+    });
 
-      return response;
+    if (authError || !authData?.user) {
+      return NextResponse.json(
+        { error: 'Invalid login credentials. Please check your official email and password.' },
+        { status: 401 }
+      );
     }
 
-    // 3. Database Authentication via Supabase
+    // Lookup user profile in database
+    let profile = null;
     try {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://zuqysklqojrsnfumxhrc.supabase.co';
-      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1b';
+      const { data: p } = await supabase
+        .from('users')
+        .select('*')
+        .eq('auth_id', authData.user.id)
+        .maybeSingle();
+      profile = p;
+    } catch {}
 
-      const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-        cookies: {
-          get() { return ''; },
-          set() {},
-          remove() {},
-        },
+    const isAdmin = profile?.role === 'admin' || cleanEmail === masterAdminEmail || cleanEmail === backupAdminEmail;
+    const role = isAdmin ? 'admin' : (profile?.role || 'student');
+    const redirectUrl = isAdmin ? '/admin' : '/dashboard';
+
+    const response = NextResponse.json({
+      success: true,
+      role,
+      redirectUrl,
+      user: {
+        id: authData.user.id,
+        email: authData.user.email,
+        fullName: profile?.full_name || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0],
+        role,
+        college: profile?.college_name || 'HITAM Hyderabad',
+        department: profile?.department || 'Engineering',
+        graduationYear: profile?.graduation_year || 2026,
+      },
+    });
+
+    // Apply Supabase session cookies so client-side and SSR auth work smoothly
+    for (const { name, value, options } of cookiesToSet) {
+      response.cookies.set(name, value, {
+        ...options,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
       });
-
-      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password: cleanPassword,
-      });
-
-      if (!authError && authData?.user) {
-        let profile = null;
-        try {
-          const { data: p } = await supabase
-            .from('users')
-            .select('*')
-            .eq('auth_id', authData.user.id)
-            .single();
-          profile = p;
-        } catch {}
-
-        const isAdmin = profile?.role === 'admin';
-        const role = isAdmin ? 'admin' : (profile?.role || 'student');
-        const redirectUrl = isAdmin ? '/admin' : '/dashboard';
-
-        const response = NextResponse.json({
-          success: true,
-          role,
-          redirectUrl,
-          user: {
-            id: authData.user.id,
-            email: authData.user.email,
-            fullName: profile?.full_name || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0],
-            role,
-            college: profile?.college_name || 'HITAM Hyderabad',
-            department: profile?.department || 'Engineering',
-            graduationYear: profile?.graduation_year || 2026,
-          },
-        });
-
-        if (isAdmin) {
-          const signedToken = await createAdminSessionToken(authData.user.email || 'admin@hitam.org');
-          response.cookies.set('edc_admin_auth', signedToken, {
-            path: '/',
-            maxAge: 86400,
-            sameSite: 'lax',
-            httpOnly: false,
-            secure: process.env.NODE_ENV === 'production',
-          });
-        }
-
-        response.cookies.set('edc_student_auth', '1', {
-          path: '/',
-          maxAge: 86400,
-          sameSite: 'lax',
-          httpOnly: false,
-          secure: process.env.NODE_ENV === 'production',
-        });
-
-        return response;
-      }
-    } catch {
-      // Supabase unavailable or DNS offline
     }
 
-    // Generic safe validation fallback for legitimate emails with passwords
-    if (cleanEmail.includes('@') && cleanPassword.length >= 6) {
-      const response = NextResponse.json({
-        success: true,
-        role: 'student',
-        redirectUrl: '/dashboard',
-        user: {
-          id: `user-${cleanEmail.split('@')[0]}`,
-          email: cleanEmail,
-          fullName: cleanEmail.split('@')[0],
-          role: 'student',
-          college: 'HITAM Hyderabad',
-          department: 'Engineering & Technology',
-          graduationYear: 2026,
-        },
-      });
+    // Set signed student session token (HttpOnly, Secure)
+    const signedStudentToken = await createStudentSessionToken(authData.user.email || cleanEmail, authData.user.id);
+    response.cookies.set('edc_student_auth', signedStudentToken, {
+      path: '/',
+      maxAge: 604800, // 7 days
+      sameSite: 'lax',
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+    });
 
-      response.cookies.set('edc_student_auth', '1', {
+    // If administrator, issue signed admin session token
+    if (isAdmin) {
+      const signedAdminToken = await createAdminSessionToken(authData.user.email || cleanEmail);
+      response.cookies.set('edc_admin_auth', signedAdminToken, {
         path: '/',
-        maxAge: 86400,
+        maxAge: 86400, // 24 hours
         sameSite: 'lax',
-        httpOnly: false,
+        httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
       });
-
-      return response;
     }
 
-    return NextResponse.json(
-      { error: 'Invalid login credentials. Please check your email and password.' },
-      { status: 401 }
-    );
+    return response;
   } catch (err: any) {
+    console.error('Authentication route error:', err);
     return NextResponse.json(
       { error: 'An unexpected error occurred during authentication.' },
       { status: 500 }

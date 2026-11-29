@@ -7,6 +7,7 @@ import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-co
 import { Button } from '@/components/ui/Button';
 import { Search, MapPin, Trophy, Users, ArrowRight } from 'lucide-react';
 import { EventItem } from '@/types';
+import { computeEventLifecycle } from '@/lib/event-manager';
 
 export default function EventsDirectoryPage() {
   const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
@@ -28,19 +29,30 @@ export default function EventsDirectoryPage() {
 
   const ep = siteContent?.eventsPage || DEFAULT_SITE_CONTENT.eventsPage;
 
-  const categories = ['All', 'Conclaves', 'Hackathons', 'Bootcamps', 'Pitch Days'];
+  const customCategories = Array.from(new Set(
+    eventsList
+      .filter(e => e.category && !['Flagship_Conclave', 'Networking', 'Hackathon', 'Workshop', 'Seminar', 'Webinar', 'Guest_Lecture', 'Bootcamp', 'Workshop_Bootcamp', 'Competition', 'Pitch_Showdown'].includes(e.category))
+      .map(e => e.category as string)
+  ));
+  const categories = ['All', 'Conclaves', 'Hackathons', 'Workshops', 'Seminars', 'Bootcamps', 'Competitions', ...customCategories];
 
   const filteredEvents = eventsList.filter((event) => {
+    // Hide drafts and unpublished from public ledger
+    if (event.publication_status === 'Draft' || event.publication_status === 'Unpublished' || event.publication_status === 'Archived') {
+      return false;
+    }
     const matchesCat = 
       selectedCategory === 'All' || 
-      (selectedCategory === 'Conclaves' && event.category === 'Flagship_Conclave') ||
+      (selectedCategory === 'Conclaves' && (event.category === 'Flagship_Conclave' || event.category === 'Networking')) ||
       (selectedCategory === 'Hackathons' && event.category === 'Hackathon') ||
-      (selectedCategory === 'Bootcamps' && event.category === 'Workshop_Bootcamp') ||
-      (selectedCategory === 'Pitch Days' && event.category === 'Pitch_Showdown');
+      (selectedCategory === 'Workshops' && event.category === 'Workshop') ||
+      (selectedCategory === 'Seminars' && (event.category === 'Seminar' || event.category === 'Webinar' || event.category === 'Guest_Lecture')) ||
+      (selectedCategory === 'Bootcamps' && (event.category === 'Bootcamp' || event.category === 'Workshop_Bootcamp')) ||
+      (selectedCategory === 'Competitions' && (event.category === 'Competition' || event.category === 'Pitch_Showdown'));
     const matchesSearch = 
       event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      event.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      event.venue.toLowerCase().includes(searchQuery.toLowerCase());
+      (event.tagline || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (event.venue || '').toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCat && matchesSearch;
   });
 
@@ -165,10 +177,18 @@ export default function EventsDirectoryPage() {
                         {event.title}
                       </Link>
                       {event.is_featured && (
-                        <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#174581] text-white">
+                        <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#174581] text-white font-bold">
                           Flagship
                         </span>
                       )}
+                      {(() => {
+                        const lc = computeEventLifecycle(event, new Date());
+                        return (
+                          <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded border font-bold uppercase ${lc.badge_color_class}`}>
+                            {lc.lifecycle_status.replace('_', ' ')}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <p className="text-[11px] text-slate-500 line-clamp-1">
                       {event.tagline}

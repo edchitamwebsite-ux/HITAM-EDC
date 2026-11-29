@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { verifyAdminSessionToken } from '@/lib/auth-security';
+import { verifyAdminSessionToken, verifyStudentSessionToken } from '@/lib/auth-security';
 
 const DEFAULT_SUPABASE_URL = 'https://zuqysklqojrsnfumxhrc.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1b';
@@ -75,10 +75,12 @@ export async function middleware(request: NextRequest) {
   const adminSession = request.cookies.get('edc_admin_auth')?.value;
   const isValidAdmin = await verifyAdminSessionToken(adminSession);
   const studentSession = request.cookies.get('edc_student_auth')?.value;
+  const studentVerification = await verifyStudentSessionToken(studentSession);
+  const isValidStudent = studentVerification.valid;
 
-  // Protect student dashboard routes (allow authenticated Supabase users, verified admins, and session holders)
+  // Protect student dashboard routes (allow authenticated Supabase users, verified admins, and verified student session holders)
   if (pathname.startsWith('/dashboard')) {
-    if (!user && !isValidAdmin && !studentSession) {
+    if (!user && !isValidAdmin && !isValidStudent) {
       const redirectUrl = new URL('/auth/login', request.url);
       redirectUrl.searchParams.set('next', pathname);
       return NextResponse.redirect(redirectUrl);

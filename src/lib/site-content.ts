@@ -374,6 +374,20 @@ export async function saveSiteContentAsync(content: Partial<SiteContent>): Promi
       localStorage.setItem('edc_store_sync_broadcast', `site_content_${Date.now()}`);
     } catch {}
 
+    // 1. Try server API route with admin credentials
+    try {
+      const res = await fetch('/api/admin/system-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ siteContent: updated }),
+      });
+      if (res.ok) {
+        return { success: true, data: updated };
+      }
+    } catch (apiErr) {
+      console.warn('API /api/admin/system-config failed for site content, trying direct fallback:', apiErr);
+    }
+
     try {
       const supabase = createClient();
       if (supabase) {

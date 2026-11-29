@@ -5,16 +5,30 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { MapPin, Mail, Globe, ArrowUpRight } from 'lucide-react';
 import { getSiteContent, SiteContent } from '@/lib/site-content';
+import { getEvents } from '@/lib/data-store';
+import { EventItem } from '@/types';
 
 export function Footer() {
   const [content, setContent] = React.useState<SiteContent | null>(null);
+  const [footerEvents, setFooterEvents] = React.useState<EventItem[]>([]);
+
+  const loadData = React.useCallback(() => {
+    setContent(getSiteContent());
+    const allEvents = getEvents();
+    const activeFooterEvts = allEvents.filter(e => (e.show_in_footer || e.is_featured) && e.publication_status === 'Published');
+    setFooterEvents(activeFooterEvts);
+  }, []);
 
   React.useEffect(() => {
-    setContent(getSiteContent());
-    const handleUpdate = () => setContent(getSiteContent());
+    loadData();
+    const handleUpdate = () => loadData();
     window.addEventListener('edc_store_updated', handleUpdate);
-    return () => window.removeEventListener('edc_store_updated', handleUpdate);
-  }, []);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('edc_store_updated', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, [loadData]);
 
   const brand = content?.brand;
 
@@ -97,32 +111,45 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Col 4: Programs */}
+          {/* Col 4: Programs & Featured Conclaves */}
           <div className="space-y-3">
             <h4 className="text-[11px] font-bold text-white font-mono uppercase tracking-wider">
-              Programs
+              {footerEvents.length > 0 ? 'Featured Conclaves' : 'Programs'}
             </h4>
             <ul className="space-y-2 text-xs">
-              <li>
-                <Link href="/events" className="hover:text-white transition-colors">
-                  Conclaves & Immersion Hackathons
-                </Link>
-              </li>
-              <li>
-                <Link href="/about#catalyst" className="hover:text-white transition-colors">
-                  Catalyst Venture Foundry
-                </Link>
-              </li>
-              <li>
-                <Link href="/about#patents" className="hover:text-white transition-colors">
-                  Patent Legal Aid Program
-                </Link>
-              </li>
-              <li>
-                <Link href="/about#maker-bay" className="hover:text-white transition-colors">
-                  24/7 Green Makerspace Labs
-                </Link>
-              </li>
+              {footerEvents.length > 0 ? (
+                footerEvents.slice(0, 4).map(evt => (
+                  <li key={evt.id}>
+                    <Link href={`/events/${evt.slug}`} className="hover:text-white transition-colors flex items-center justify-between group">
+                      <span className="truncate group-hover:text-white">{evt.title}</span>
+                      <ArrowUpRight className="h-3 w-3 text-slate-400 group-hover:text-white shrink-0 ml-1" />
+                    </Link>
+                  </li>
+                ))
+              ) : (
+                <>
+                  <li>
+                    <Link href="/events" className="hover:text-white transition-colors">
+                      Conclaves & Immersion Hackathons
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/about#catalyst" className="hover:text-white transition-colors">
+                      Catalyst Venture Foundry
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/about#patents" className="hover:text-white transition-colors">
+                      Patent Legal Aid Program
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/about#maker-bay" className="hover:text-white transition-colors">
+                      24/7 Green Makerspace Labs
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
 

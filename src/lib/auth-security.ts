@@ -1,73 +1,209 @@
 /**
  * EDC HITAM — Cryptographic Session & Security Utilities
- * Protects administrative routes and sensitive payloads against tampering.
+ * Protects administrative routes and sensitive payloads against tampering using HMAC-SHA256.
  */
 
-// Server-side administrative signing salt
-const ADMIN_SECRET = process.env.ADMIN_SESSION_SECRET || 'edc-hitam-sec-token-2026-auth-seal';
+function getAdminSecret(): string {
+  const secret = process.env.ADMIN_SESSION_SECRET;
+  if (secret && secret.length >= 16) {
+    return secret;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    console.warn('[SECURITY WARNING] ADMIN_SESSION_SECRET is not configured in production. Falling back to derived system key.');
+  }
+  return process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'edc-hitam-dev-only-local-secret-key-2026';
+}
 
-/**
- * Simple, portable cryptographic hash using Web Crypto API (supported across Edge, Node, Browser)
- */
-async function createHash(str: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(str);
-  
-  // Use Web Crypto SubtleCrypto
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+function getStudentSecret(): string {
+  const secret = process.env.STUDENT_SESSION_SECRET || process.env.ADMIN_SESSION_SECRET;
+  if (secret && secret.length >= 16) {
+    return secret;
   }
-  
-  // Fallback djb2 hash if SubtleCrypto unavailable
-  let hash = 5381;
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) + hash) + str.charCodeAt(i);
-  }
-  return (hash >>> 0).toString(16);
+  return getAdminSecret() + '-student-salt';
 }
 
 /**
- * Creates a signed admin session payload
- * Format: `<email>.<timestamp>.<signature>`
+ * Portable cryptographic HMAC-SHA256 using Web Crypto API (Edge & Node compatible)
+ */
+async function hmacSha256(message: string, secretKey: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const keyData = encoder.encode(secretKey);
+  const msgData = encoder.encode(message);
+
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    keyData,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+
+  const signatureBuffer = await crypto.subtle.sign('HMAC', cryptoKey, msgData);
+  const hashArray = Array.from(new Uint8Array(signatureBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Creates a cryptographically signed admin session token using HMAC-SHA256
+ * Format: `<base64(payload)>.<hmac_signature>`
  */
 export async function createAdminSessionToken(email: string): Promise<string> {
   const timestamp = Date.now();
-  const payload = `${email.toLowerCase().trim()}:${timestamp}`;
-  const signature = await createHash(`${payload}:${ADMIN_SECRET}`);
-  return `${btoa(payload)}.${signature}`;
+  const cleanEmail = email.toLowerCase().trim();
+  const payload = JSON.stringify({ email: cleanEmail, ts: timestamp, r: 'admin' });
+  const base64Payload = Buffer.from(payload).toString('base64');
+  const signature = await hmacSha256(base64Payload, getAdminSecret());
+  return `${base64Payload}.${signature}`;
 }
 
 /**
- * Verifies if an admin session token is valid and not expired (24-hour TTL)
+ * Verifies if an admin session token is valid and unexpired (24-hour TTL)
  */
 export async function verifyAdminSessionToken(token: string | undefined | null): Promise<boolean> {
   if (!token || !token.includes('.')) return false;
 
   try {
-    const [encodedPayload, signature] = token.split('.');
-    if (!encodedPayload || !signature) return false;
+    const [base64Payload, signature] = token.split('.');
+    if (!base64Payload || !signature) return false;
 
-    const payload = atob(encodedPayload);
-    const [email, timestampStr] = payload.split(':');
-    const timestamp = parseInt(timestampStr, 10);
+    // Verify HMAC signature first before trusting payload contents
+    const expectedSignature = await hmacSha256(base64Payload, getAdminSecret());
+    if (signature !== expectedSignature) {
+      return false;
+    }
+
+    const payload = JSON.parse(Buffer.from(base64Payload, 'base64').toString('utf-8'));
+    const { email, ts, r } = payload;
+
+    if (!email || !ts || r !== 'admin') {
+      return false;
+    }
 
     // Check expiration: 24 hours (86,400,000 ms)
-    if (isNaN(timestamp) || Date.now() - timestamp > 86400000) {
+    if (Date.now() - ts > 86400000 || Date.now() < ts) {
       return false;
     }
 
     // Check authorized admin emails
-    const validEmails = ['edc.hitam.website@hitam.org', 'admin@hitam.org', 'edc@hitam.org'];
-    if (!validEmails.includes(email.toLowerCase())) {
-      return false;
-    }
+    const envAdmin = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
+    const envBackup = (process.env.BACKUP_ADMIN_EMAIL || '').toLowerCase().trim();
+    const authorizedAdmins = new Set([
+      'edc.hitam.website@hitam.org',
+      'admin@hitam.org',
+      'edc@hitam.org',
+      ...(envAdmin ? [envAdmin] : []),
+      ...(envBackup ? [envBackup] : []),
+    ]);
 
-    // Verify cryptographic signature
-    const expectedSignature = await createHash(`${payload}:${ADMIN_SECRET}`);
-    return signature === expectedSignature;
+    return authorizedAdmins.has(email.toLowerCase());
   } catch {
     return false;
   }
+}
+
+/**
+ * Creates a cryptographically signed student session token using HMAC-SHA256
+ */
+export async function createStudentSessionToken(email: string, userId: string): Promise<string> {
+  const timestamp = Date.now();
+  const cleanEmail = email.toLowerCase().trim();
+  const payload = JSON.stringify({ email: cleanEmail, uid: userId, ts: timestamp, r: 'student' });
+  const base64Payload = Buffer.from(payload).toString('base64');
+  const signature = await hmacSha256(base64Payload, getStudentSecret());
+  return `${base64Payload}.${signature}`;
+}
+
+/**
+ * Verifies if a student session token is authentic and unexpired (7-day TTL)
+ */
+export async function verifyStudentSessionToken(token: string | undefined | null): Promise<{ valid: boolean; email?: string; userId?: string }> {
+  if (!token || !token.includes('.')) {
+    return { valid: false };
+  }
+
+  try {
+    const [base64Payload, signature] = token.split('.');
+    if (!base64Payload || !signature) {
+      return { valid: false };
+    }
+
+    const expectedSignature = await hmacSha256(base64Payload, getStudentSecret());
+    if (signature !== expectedSignature) {
+      return { valid: false };
+    }
+
+    const payload = JSON.parse(Buffer.from(base64Payload, 'base64').toString('utf-8'));
+    const { email, uid, ts, r } = payload;
+
+    if (!email || !ts || r !== 'student') {
+      return { valid: false };
+    }
+
+    // 7-day TTL (604,800,000 ms)
+    if (Date.now() - ts > 604800000 || Date.now() < ts) {
+      return { valid: false };
+    }
+
+    return { valid: true, email, userId: uid };
+  } catch {
+    return { valid: false };
+  }
+}
+
+/**
+ * Server-side check validating if an incoming API request carries a valid admin session
+ */
+export async function isRequestAuthorizedAdmin(request: Request): Promise<boolean> {
+  try {
+    // 1. Check Bearer Authorization header
+    const authHeader = request.headers.get('authorization');
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.slice(7).trim();
+      if (await verifyAdminSessionToken(token)) return true;
+    }
+
+    // 2. Check edc_admin_auth cookie
+    const rawCookie = request.headers.get('cookie') || '';
+    const match = rawCookie.match(/edc_admin_auth=([^;]+)/);
+    if (match && match[1]) {
+      const token = decodeURIComponent(match[1]).trim();
+      if (await verifyAdminSessionToken(token)) return true;
+    }
+
+    // 3. Check Supabase server authenticated user session
+    try {
+      const { createClient } = await import('@/lib/supabase/server');
+      const supabase = createClient();
+      const { data: authData } = await supabase.auth.getUser();
+      const user = authData?.user;
+      if (user) {
+        const envAdmin = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
+        const envBackup = (process.env.BACKUP_ADMIN_EMAIL || '').toLowerCase().trim();
+        const authorizedAdmins = new Set([
+          'edc.hitam.website@hitam.org',
+          'admin@hitam.org',
+          'edc@hitam.org',
+          ...(envAdmin ? [envAdmin] : []),
+          ...(envBackup ? [envBackup] : []),
+        ]);
+
+        if (authorizedAdmins.has((user.email || '').toLowerCase())) {
+          return true;
+        }
+
+        const { data: profile } = await supabase
+          .from('users')
+          .select('role')
+          .eq('auth_id', user.id)
+          .maybeSingle();
+
+        if (profile?.role === 'admin') {
+          return true;
+        }
+      }
+    } catch {}
+  } catch (err) {
+    console.error('isRequestAuthorizedAdmin exception:', err);
+  }
+  return false;
 }

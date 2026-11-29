@@ -8,6 +8,7 @@ import { PitchIdeaModal } from '@/components/modals/PitchIdeaModal';
 import { EventRegisterModal } from '@/components/modals/EventRegisterModal';
 import { RoleApplyModal } from '@/components/modals/RoleApplyModal';
 import { StartupDetailDrawer } from '@/components/startups/StartupDetailDrawer';
+import { AnnouncementPopup } from '@/components/events/AnnouncementPopup';
 
 export const metadata: Metadata = {
   title: {
@@ -78,6 +79,7 @@ export default function RootLayout({
         <EventRegisterModal />
         <RoleApplyModal />
         <StartupDetailDrawer />
+        <AnnouncementPopup />
       </body>
     </html>
   );

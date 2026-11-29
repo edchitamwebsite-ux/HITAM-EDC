@@ -29,7 +29,15 @@ export type EventCategory =
   | 'Workshop_Bootcamp'
   | 'Keynote_Fireside'
   | 'Industrial_Visit'
-  | 'Internship_Expo';
+  | 'Internship_Expo'
+  | 'Workshop'
+  | 'Seminar'
+  | 'Webinar'
+  | 'Bootcamp'
+  | 'Competition'
+  | 'Guest_Lecture'
+  | 'Networking'
+  | (string & {});
 
 export type EventStatus = 
   | 'Draft'
@@ -39,12 +47,164 @@ export type EventStatus =
   | 'Cancelled'
   | 'Archived';
 
+export type EventPublicationStatus = 
+  | 'Draft'
+  | 'Ready_For_Review'
+  | 'Published'
+  | 'Unpublished'
+  | 'Archived';
+
+export type EventLifecycleStatus = 
+  | 'Upcoming'
+  | 'Registration_Open'
+  | 'Registration_Closed'
+  | 'Ongoing'
+  | 'Completed'
+  | 'Cancelled'
+  | 'Draft'
+  | 'Archived';
+
+export type EventRegState = 
+  | 'Open'
+  | 'Closed'
+  | 'Waitlist_Only'
+  | 'Capacity_Full'
+  | 'Paused';
+
+export interface EventSpeaker {
+  id?: string;
+  name: string;
+  title?: string;
+  role?: string;
+  bio?: string;
+  organization?: string;
+  avatar_url?: string;
+  linkedin_url?: string;
+}
+
+export interface EventAgendaItem {
+  id?: string;
+  time: string;
+  title: string;
+  description?: string;
+  speaker?: string;
+}
+
+export interface EventPrizeItem {
+  id?: string;
+  rank: string;
+  title?: string;
+  reward?: string;
+  amount?: string;
+  description?: string;
+}
+
+export interface EventSponsorItem {
+  id?: string;
+  name: string;
+  tier: string;
+  logo_url?: string;
+}
+
+export interface EventCustomQuestion {
+  id: string;
+  label: string;
+  type: 'text' | 'textarea' | 'select' | 'checkbox';
+  options?: string[];
+  required: boolean;
+  help_text?: string;
+}
+
+export interface EventPopupConfig {
+  is_enabled?: boolean;
+  enabled?: boolean;
+  title?: string;
+  banner_title?: string;
+  message?: string;
+  badge_text?: string;
+  cta_label?: string;
+  cta_action?: string;
+  image_url?: string;
+}
+
+export interface EventTemplate {
+  id: string;
+  name: string;
+  description: string;
+  category: EventCategory;
+  is_archived: boolean;
+  version?: number;
+  template_data?: Omit<Partial<EventItem>, 'id' | 'created_at' | 'updated_at'>;
+  default_fields?: {
+    tagline?: string;
+    venue?: string;
+    event_type?: 'individual' | 'team';
+    min_team_size?: number;
+    max_team_size?: number;
+    max_registrations?: number;
+    registration_fee_inr?: number;
+    tags?: string[];
+    about?: string;
+    sections_order?: string[];
+  };
+  registration_settings?: {
+    reg_type?: 'individual' | 'team';
+    min_team_size?: number;
+    max_team_size?: number;
+    require_roll_number?: boolean;
+    require_department?: boolean;
+    require_github?: boolean;
+    require_linkedin?: boolean;
+    require_pitch_summary?: boolean;
+    allow_waitlist?: boolean;
+  };
+  custom_questions?: EventCustomQuestion[];
+  agenda?: EventAgendaItem[];
+  speakers?: EventSpeaker[];
+  prizes?: EventPrizeItem[];
+  rules?: string[];
+  faqs?: Array<{ question: string; answer: string }>;
+  sponsors?: EventSponsorItem[];
+  popup_config?: EventPopupConfig;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EventLifecycleHistoryEntry {
+  id: string;
+  event_id: string;
+  event_title?: string;
+  previous_status: string;
+  new_status: string;
+  admin_email: string;
+  reason: string;
+  is_manual_override?: boolean;
+  trigger_type?: 'manual_override' | 'automatic' | 'scheduled';
+  timestamp: string;
+}
+
 export type RegistrationAvailability = 
   | 'Open'
   | 'Closed'
   | 'Paused'
   | 'Waitlist_Only'
   | 'Upcoming';
+
+export interface EventGalleryImage {
+  id: string;
+  url: string;
+  caption?: string;
+  is_primary?: boolean;
+  order?: number;
+}
+
+export interface EventCustomSection {
+  id: string;
+  title: string;
+  content?: string;
+  order: number;
+  items?: any[];
+}
 
 export interface EventItem {
   id: string;
@@ -68,15 +228,58 @@ export interface EventItem {
   max_team_size: number;
   registration_fee_inr: number;
   status: EventStatus;
+  publication_status?: EventPublicationStatus;
+  lifecycle_status?: EventLifecycleStatus;
+  registration_status?: EventRegState;
+  is_manual_override?: boolean;
+  manual_override_status?: EventLifecycleStatus;
+  manual_override_reason?: string;
+  manual_override_at?: string;
+  manual_override_by?: string;
   registration_open: boolean;
   registration_deadline: string;
   waitlist_enabled: boolean;
   require_approval: boolean;
   eligibility_criteria?: string;
-  rules?: string;
+  event_type?: 'individual' | 'team';
+  tags?: string[];
+  rules?: string | string[];
   faqs?: Array<{ question: string; answer: string }>;
+  agenda?: EventAgendaItem[];
+  speakers?: EventSpeaker[];
+  prizes?: EventPrizeItem[];
+  sponsors?: EventSponsorItem[];
+  custom_questions?: EventCustomQuestion[];
+  popup_config?: EventPopupConfig;
+  sections_order?: string[];
   coordinators?: string;
   is_featured: boolean;
+  format?: 'In-Person' | 'Virtual' | 'Hybrid' | string;
+  objectives?: string[];
+  organizer?: string;
+  collaborating_clubs?: string[];
+  contact_person?: string;
+  contact_email?: string;
+  contact_phone?: string;
+  online_meeting_url?: string;
+  duration_label?: string;
+  timezone?: string;
+  show_on_events_page?: boolean;
+  show_on_homepage?: boolean;
+  show_in_featured?: boolean;
+  show_in_upcoming?: boolean;
+  show_in_completed?: boolean;
+  show_in_popup?: boolean;
+  show_in_footer?: boolean;
+  hide_from_public?: boolean;
+  gallery_images?: EventGalleryImage[];
+  custom_sections?: EventCustomSection[];
+  is_paid_event?: boolean;
+  team_fee_inr?: number;
+  payment_status?: 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded' | 'waived';
+  payment_order_id?: string;
+  payment_reference?: string;
+  amount_paid_inr?: number;
   created_at: string;
   updated_at: string;
 }

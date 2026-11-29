@@ -24,8 +24,8 @@ import { getHeroConfig, HeroConfig } from '@/lib/data-store';
 import { getSiteContent, SiteContent } from '@/lib/site-content';
 
 export default function HomePage() {
-  const [heroConfig, setHeroConfig] = React.useState<HeroConfig | null>(null);
-  const [siteContent, setSiteContent] = React.useState<SiteContent | null>(null);
+  const [heroConfig, setHeroConfig] = React.useState<HeroConfig>(() => getHeroConfig());
+  const [siteContent, setSiteContent] = React.useState<SiteContent>(() => getSiteContent());
 
   const loadData = React.useCallback(() => {
     setHeroConfig(getHeroConfig());
@@ -34,9 +34,65 @@ export default function HomePage() {
 
   React.useEffect(() => {
     loadData();
+
+    // Immediately fetch public system_config to ensure instant synchronization with cloud
+    fetch('/api/system-config')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.success && json?.data) {
+          const configData = json.data;
+          const currentLocal = getHeroConfig();
+          const extraMeta = (configData.stats && typeof configData.stats === 'object' && !Array.isArray(configData.stats)) 
+            ? configData.stats 
+            : {};
+          const statsList = Array.isArray(configData.stats) 
+            ? configData.stats 
+            : (Array.isArray(extraMeta.metrics) ? extraMeta.metrics : currentLocal.stats);
+
+          const freshConfig: HeroConfig = {
+            headline: configData.headline || extraMeta.headline || currentLocal.headline,
+            subheadline: configData.subheadline || extraMeta.subheadline || currentLocal.subheadline,
+            eyebrow: configData.eyebrow || extraMeta.eyebrow || currentLocal.eyebrow,
+            primaryCtaText: configData.primary_cta_text || extraMeta.primaryCtaText || currentLocal.primaryCtaText,
+            secondaryCtaText: configData.secondary_cta_text || extraMeta.secondaryCtaText || currentLocal.secondaryCtaText,
+            endorsements: (Array.isArray(configData.endorsements) && configData.endorsements.length > 0)
+              ? configData.endorsements
+              : (Array.isArray(extraMeta.endorsements) && extraMeta.endorsements.length > 0)
+                ? extraMeta.endorsements
+                : currentLocal.endorsements,
+            conclaveTitle: configData.conclave_title || extraMeta.conclaveTitle || currentLocal.conclaveTitle,
+            conclaveTagline: configData.conclave_tagline || extraMeta.conclaveTagline || currentLocal.conclaveTagline,
+            tickerText: configData.ticker_text || currentLocal.tickerText,
+            tickerActive: configData.ticker_active ?? currentLocal.tickerActive,
+            tickerUrgent: configData.ticker_urgent ?? currentLocal.tickerUrgent,
+            conclaveSpotsTotal: configData.conclave_spots_total ?? currentLocal.conclaveSpotsTotal,
+            conclaveSpotsRegistered: configData.conclave_spots_registered ?? currentLocal.conclaveSpotsRegistered,
+            conclavePrize: configData.conclave_prize || currentLocal.conclavePrize,
+            conclaveDates: configData.conclave_dates || currentLocal.conclaveDates,
+            stats: statsList,
+          };
+
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('edc_hero_config', JSON.stringify(freshConfig));
+            if (extraMeta.siteContent) {
+              localStorage.setItem('edc_site_content', JSON.stringify(extraMeta.siteContent));
+            }
+          }
+          setHeroConfig(freshConfig);
+          if (extraMeta.siteContent) {
+            setSiteContent(getSiteContent());
+          }
+        }
+      })
+      .catch(() => {});
+
     const handleUpdate = () => loadData();
     window.addEventListener('edc_store_updated', handleUpdate);
-    return () => window.removeEventListener('edc_store_updated', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('edc_store_updated', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
   }, [loadData]);
 
   const handleOpenPitchModal = () => {

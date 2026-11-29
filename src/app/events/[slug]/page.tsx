@@ -20,6 +20,7 @@ import {
   getSystemControls, 
   onStoreUpdate 
 } from '@/lib/data-store';
+import { computeEventLifecycle } from '@/lib/event-manager';
 import { 
   Calendar, 
   Clock, 
@@ -110,6 +111,7 @@ export default function EventDetailPage() {
   ]);
 
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [customAnswers, setCustomAnswers] = React.useState<Record<string, any>>({});
 
   if (!event) {
     return (
@@ -137,10 +139,9 @@ export default function EventDetailPage() {
     );
   }
 
-  const deadline = new Date(event.registration_deadline || Date.now());
-  const isExpired = new Date() > deadline;
-  const isFull = event.current_registrations >= event.max_registrations;
-  const canRegister = event.registration_open && !isExpired && !isFull;
+  const isFull = (event.current_registrations || 0) >= (event.max_registrations || 100);
+  const lifecycle = computeEventLifecycle(event, new Date());
+  const canRegister = lifecycle.can_register && !isFull;
 
   const handleAddMember = () => {
     if (members.length < ((event.max_team_size || 4) - 1)) {
@@ -229,6 +230,7 @@ export default function EventDetailPage() {
         event_id: event.id,
         reg_code: regCode,
         reg_type: regType,
+        custom_answers: customAnswers,
         team: newTeam,
         team_name: regType === 'team' ? teamName : null,
         lead: {
@@ -391,6 +393,122 @@ export default function EventDetailPage() {
                   <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Rules & Code of Conduct</h2>
                   <div className="p-6 rounded-2xl bg-white border border-slate-200 text-xs text-slate-600 leading-relaxed shadow-card">
                     <p>{event.rules}</p>
+                  </div>
+                </div>
+              )}
+
+              
+              {/* Event Agenda & Schedule */}
+              {event.agenda && event.agenda.length > 0 && (
+                <div className="space-y-3">
+                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Event Schedule & Sessions</h2>
+                  <div className="space-y-3">
+                    {event.agenda.map((slot: any, idx: number) => (
+                      <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-subtle">
+                        <div className="space-y-1">
+                          <span className="text-xs font-mono font-bold text-[#174581] bg-blue-50 px-2 py-0.5 rounded">
+                            {slot.time || slot.time_slot || slot.session_time || 'Session ' + (idx + 1)}
+                          </span>
+                          <h4 className="font-bold text-sm text-navy-900">{slot.title || slot.session_title}</h4>
+                          {slot.description && <p className="text-xs text-slate-500">{slot.description}</p>}
+                        </div>
+                        {slot.speaker && (
+                          <span className="text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200 self-start sm:self-center font-medium">
+                            Speaker: {slot.speaker}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Speakers, Judges & Mentors */}
+              {event.speakers && event.speakers.length > 0 && (
+                <div className="space-y-3">
+                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Distinguished Speakers & Mentors</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    {event.speakers.map((spk: any, idx: number) => (
+                      <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 text-center space-y-2 shadow-subtle">
+                        <div className="w-16 h-16 rounded-full bg-slate-100 mx-auto overflow-hidden border border-slate-200 flex items-center justify-center">
+                          {spk.photo_url || spk.avatar ? (
+                            <img src={spk.photo_url || spk.avatar} alt={spk.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <Users className="h-7 w-7 text-slate-400" />
+                          )}
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-sm text-navy-900">{spk.name}</h4>
+                          <p className="text-[11px] text-[#437BC1] font-medium">{spk.role || spk.designation || 'Keynote Speaker'}</p>
+                          {spk.organization && <p className="text-[10px] text-slate-500">{spk.organization}</p>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Prizes & Grant Rewards */}
+              {event.prizes && event.prizes.length > 0 && (
+                <div className="space-y-3">
+                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Prizes & Grants</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {event.prizes.map((prz: any, idx: number) => (
+                      <div key={idx} className="p-4 rounded-xl bg-amber-50/50 border border-amber-200/80 text-center space-y-1.5 shadow-subtle">
+                        <Trophy className="h-6 w-6 text-amber-600 mx-auto" />
+                        <h4 className="font-bold text-xs uppercase text-amber-900 tracking-wider font-heading">{prz.title || prz.position || 'Prize'}</h4>
+                        <p className="text-lg font-black text-navy-900">{prz.amount || prz.reward}</p>
+                        {prz.description && <p className="text-[11px] text-slate-600">{prz.description}</p>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Dynamic Custom Sections */}
+              {event.custom_sections && event.custom_sections.length > 0 && (
+                <div className="space-y-6">
+                  {event.custom_sections.map((sec: any) => (
+                    <div key={sec.id} className="space-y-3">
+                      <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">{sec.title}</h2>
+                      <div className="p-6 rounded-2xl bg-white border border-slate-200 text-sm text-slate-600 leading-relaxed shadow-card whitespace-pre-line">
+                        {sec.content}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Event Gallery */}
+              {event.gallery_images && event.gallery_images.length > 0 && (
+                <div className="space-y-3">
+                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Event Gallery</h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {event.gallery_images.map((img: any, idx: number) => (
+                      <div key={img.id || idx} className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video relative group">
+                        <img src={img.url} alt={img.caption || 'Event photograph'} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        {img.caption && (
+                          <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-1.5 text-white text-[10px] text-center truncate">
+                            {img.caption}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Ecosystem Sponsors & Partners */}
+              {event.sponsors && event.sponsors.length > 0 && (
+                <div className="space-y-3">
+                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Ecosystem Sponsors & Partners</h2>
+                  <div className="flex flex-wrap items-center gap-4 p-5 rounded-2xl bg-white border border-slate-200">
+                    {event.sponsors.map((sp: any, idx: number) => (
+                      <div key={idx} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+                        {sp.logo_url && <img src={sp.logo_url} alt={sp.name} className="h-5 w-auto object-contain" />}
+                        <span>{sp.name || sp.organization}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

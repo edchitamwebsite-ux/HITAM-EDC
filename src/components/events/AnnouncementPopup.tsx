@@ -61,6 +61,36 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
         }
       }
 
+      // 2. Check if any published event is configured to show as a popup
+      const eventsRaw = localStorage.getItem('edc_events_registry');
+      if (eventsRaw) {
+        try {
+          const evts = JSON.parse(eventsRaw);
+          const popupEvt = evts.find((e: any) => 
+            (e.show_in_popup || e.popup_config?.enabled || e.popup_config?.is_enabled) && 
+            e.publication_status === 'Published'
+          );
+          if (popupEvt) {
+            const mapped: any = {
+              id: `event-popup-${popupEvt.id}`,
+              title: popupEvt.popup_config?.banner_title || popupEvt.title,
+              message: popupEvt.popup_config?.message || popupEvt.tagline || popupEvt.description,
+              badge_text: popupEvt.popup_config?.badge_text || popupEvt.category || 'Conclave Announcement',
+              image_url: popupEvt.poster_url || popupEvt.banner_url || '/images/events/ConceptFusion-headerbanner.png',
+              banner_image: popupEvt.banner_url || popupEvt.poster_url || '/images/events/ConceptFusion-headerbanner.png',
+              cta_label: popupEvt.popup_config?.cta_label || 'Register Now',
+              cta_url: `/events/${popupEvt.slug}`,
+              version: 1,
+              repeat_policy: 'always_until_dismissed',
+              is_active: true,
+            };
+            setAnnouncement(mapped);
+            checkDismissal(mapped);
+            return;
+          }
+        } catch {}
+      }
+
       const res = await fetch('/api/announcements/active');
       if (res.ok) {
         const data = await res.json();

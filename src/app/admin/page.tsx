@@ -7,7 +7,28 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SensitiveWatermark } from '@/components/security/SensitiveWatermark';
-import { EventItem, Startup } from '@/types';
+import { EventItem, Startup, EventTemplate, EventLifecycleStatus, EventPublicationStatus } from '@/types';
+import { EventTemplateStudioModal } from '@/components/events/EventTemplateStudioModal';
+import { EventPreviewModal } from '@/components/events/EventPreviewModal';
+import { EventStatusOverrideModal } from '@/components/events/EventStatusOverrideModal';
+import { ImageSelectorModal } from '@/components/ui/ImageSelectorModal';
+import { REPOSITORY_IMAGE_ASSETS, RepositoryAsset } from '@/lib/asset-registry';
+import { 
+  computeEventLifecycle, 
+  createTemplateFromEvent, 
+  createEventFromTemplate,
+  getEventTemplates 
+} from '@/lib/event-manager';
+import { 
+  Eye, 
+  ShieldAlert, 
+  Copy, 
+  BookmarkCheck, 
+  Filter, 
+  ChevronDown,
+  Image as ImageIcon,
+  Folder
+} from 'lucide-react';
 import { 
   deleteInquiry,
   getHeroConfig, 
@@ -102,7 +123,7 @@ import { InstitutionalSummarySheet } from '@/components/admin/InstitutionalSumma
 
 export default function AdminConsolePage() {
   const [activeTab, setActiveTab] = React.useState<
-    'broadcast' | 'startups' | 'pitches' | 'users' | 'governance' | 'events' | 'bays' | 'grants' | 'talent' | 'participants' | 'system' | 'inquiries' | 'site_content'
+    'broadcast' | 'startups' | 'pitches' | 'users' | 'governance' | 'events' | 'bays' | 'grants' | 'talent' | 'participants' | 'system' | 'inquiries' | 'site_content' | 'media_assets'
   >('broadcast');
 
   // =========================================================================
@@ -151,11 +172,42 @@ export default function AdminConsolePage() {
   const [isMentorModalOpen, setIsMentorModalOpen] = React.useState(false);
   const [mentorCategoryFilter, setMentorCategoryFilter] = React.useState('All');
 
-  // 6. Events State
+  // 6. Events & Lifecycle Management State
   const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
   const [editingEvent, setEditingEvent] = React.useState<EventItem | null>(null);
   const [isEventModalOpen, setIsEventModalOpen] = React.useState(false);
   const [selectedEventId, setSelectedEventId] = React.useState<string>('');
+  
+  // Advanced Event Modals & Preview States
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = React.useState(false);
+  const [previewEvent, setPreviewEvent] = React.useState<Partial<EventItem> | null>(null);
+  const [isTemplateStudioOpen, setIsTemplateStudioOpen] = React.useState(false);
+  const [isStatusOverrideModalOpen, setIsStatusOverrideModalOpen] = React.useState(false);
+  const [statusOverrideEvent, setStatusOverrideEvent] = React.useState<EventItem | null>(null);
+  const [isCreateChoiceModalOpen, setIsCreateChoiceModalOpen] = React.useState(false);
+  const [eventSaveSuccessMsg, setEventSaveSuccessMsg] = React.useState<string | null>(null);
+  
+  // Media Assets & Image Selector State
+  const [isImageSelectorOpen, setIsImageSelectorOpen] = React.useState(false);
+  const [imageSelectorTarget, setImageSelectorTarget] = React.useState<'poster' | 'banner' | 'gallery'>('poster');
+  const [imageSelectorTitle, setImageSelectorTitle] = React.useState('Select Image from Repository');
+  const [mediaAssetCategoryFilter, setMediaAssetCategoryFilter] = React.useState('all');
+  const [mediaAssetSearchQuery, setMediaAssetSearchQuery] = React.useState('');
+  const [copiedAssetPath, setCopiedAssetPath] = React.useState<string | null>(null);
+
+  // Event Modal Internal Tab & Custom Sections
+  const [eventModalSubTab, setEventModalSubTab] = React.useState<'general' | 'schedule' | 'registration' | 'placement' | 'gallery_sections'>('general');
+  const [newCustomCategoryInput, setNewCustomCategoryInput] = React.useState('');
+  const [isAddingCustomCategory, setIsAddingCustomCategory] = React.useState(false);
+  const [customCategoriesList, setCustomCategoriesList] = React.useState<string[]>([
+    'Workshop', 'Hackathon', 'Seminar', 'Webinar', 'Bootcamp', 'Competition', 'Guest_Lecture', 'Networking', 'Flagship_Conclave'
+  ]);
+
+  // Event List Filters
+  const [eventSearchQuery, setEventSearchQuery] = React.useState('');
+  const [eventCategoryFilter, setEventCategoryFilter] = React.useState('all');
+  const [eventLifecycleFilter, setEventLifecycleFilter] = React.useState('all');
+  const [eventPublicationFilter, setEventPublicationFilter] = React.useState('all');
 
   // 7. Makerspace Bays State
   const [baysList, setBaysList] = React.useState<MakerspaceBay[]>([]);
@@ -250,7 +302,12 @@ export default function AdminConsolePage() {
     setIsSavingHero(true);
     setHeroSaveError(null);
     try {
-      const res = await saveHeroConfigAsync(heroConfig);
+      const splitVals = endorsementsText.split(',').map((s) => s.trim()).filter(Boolean);
+      const configToSave: HeroConfig = {
+        ...heroConfig,
+        endorsements: splitVals.length > 0 ? splitVals : heroConfig.endorsements,
+      };
+      const res = await saveHeroConfigAsync(configToSave);
       isHeroFormDirty.current = false;
       if (res.success) {
         setIsSavedHero(true);
@@ -525,6 +582,108 @@ export default function AdminConsolePage() {
     saveEvent(editingEvent);
     setIsEventModalOpen(false);
     setEditingEvent(null);
+    reloadAllData();
+    setEventSaveSuccessMsg('Event saved successfully');
+    setTimeout(() => setEventSaveSuccessMsg(null), 3000);
+  };
+
+  const handleOpenPreview = (evt: Partial<EventItem>) => {
+    setPreviewEvent(evt);
+    setIsPreviewModalOpen(true);
+  };
+
+  const handleOpenStatusOverride = (evt: EventItem) => {
+    setStatusOverrideEvent(evt);
+    setIsStatusOverrideModalOpen(true);
+  };
+
+  const handleDuplicateEvent = (evt: EventItem) => {
+    const timestamp = Date.now();
+    const duplicated: EventItem = {
+      ...JSON.parse(JSON.stringify(evt)),
+      id: `event-${timestamp}`,
+      slug: `${evt.slug}-copy-${timestamp.toString().slice(-4)}`,
+      title: `${evt.title} (Copy)`,
+      publication_status: 'Draft',
+      status: 'Draft',
+      is_manual_override: false,
+      current_registrations: 0,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    saveEvent(duplicated);
+    reloadAllData();
+    setEventSaveSuccessMsg(`Duplicated "${evt.title}" as draft`);
+    setTimeout(() => setEventSaveSuccessMsg(null), 3000);
+  };
+
+  const handleSaveEventAsTemplate = (evt: EventItem) => {
+    const templateName = prompt('Enter a name for this reusable template:', `${evt.title} Template`);
+    if (!templateName) return;
+    const templateDesc = prompt('Enter a brief description for this template:', `Standard configuration based on ${evt.title}`) || '';
+    createTemplateFromEvent(evt, templateName, templateDesc);
+    setEventSaveSuccessMsg(`Saved "${templateName}" to Template Studio`);
+    setTimeout(() => setEventSaveSuccessMsg(null), 3000);
+  };
+
+  const handleTogglePublication = (evt: EventItem) => {
+    const nextStatus: EventPublicationStatus = evt.publication_status === 'Published' ? 'Unpublished' : 'Published';
+    const updated: EventItem = {
+      ...evt,
+      publication_status: nextStatus,
+      status: nextStatus === 'Published' ? 'Published' : 'Draft',
+    };
+    saveEvent(updated);
+    reloadAllData();
+  };
+
+  const handleSelectTemplateForNewEvent = (template: EventTemplate) => {
+    const initialDraft = createEventFromTemplate(template);
+    const slug = `event-${Date.now()}`;
+    const fullDraft: EventItem = {
+      id: slug,
+      title: '',
+      slug,
+      tagline: initialDraft.tagline || '',
+      category: initialDraft.category || 'Workshop',
+      description: initialDraft.about || '',
+      about: initialDraft.about || '',
+      banner_url: '/images/events/ConceptFusion-headerbanner.png',
+      poster_url: '/images/events/ConceptFusion-Poster.jpeg',
+      start_time: '2026-12-01T09:00:00+05:30',
+      end_time: '2026-12-02T18:00:00+05:30',
+      venue: initialDraft.venue || 'HITAM Green Campus Arena',
+      location: 'Medchal, Hyderabad',
+      max_registrations: initialDraft.max_registrations || 100,
+      current_registrations: 0,
+      prize_pool_inr: initialDraft.prize_pool_inr || 0,
+      is_team_event: initialDraft.event_type === 'team',
+      min_team_size: initialDraft.min_team_size || 1,
+      max_team_size: initialDraft.max_team_size || 1,
+      registration_fee_inr: initialDraft.registration_fee_inr || 0,
+      status: 'Draft',
+      publication_status: 'Draft',
+      registration_open: true,
+      registration_deadline: '2026-11-30T23:59:00+05:30',
+      waitlist_enabled: true,
+      require_approval: false,
+      is_featured: false,
+      agenda: initialDraft.agenda || [],
+      speakers: initialDraft.speakers || [],
+      prizes: initialDraft.prizes || [],
+      rules: Array.isArray(initialDraft.rules) ? initialDraft.rules.join('\n') : (initialDraft.rules || ''),
+      faqs: initialDraft.faqs || [],
+      sponsors: initialDraft.sponsors || [],
+      custom_questions: initialDraft.custom_questions || [],
+      popup_config: initialDraft.popup_config,
+      sections_order: initialDraft.sections_order,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setEditingEvent(fullDraft);
+    setIsTemplateStudioOpen(false);
+    setIsCreateChoiceModalOpen(false);
+    setIsEventModalOpen(true);
   };
 
   const handleDeleteEvent = (id: string, title: string) => {
@@ -976,6 +1135,18 @@ export default function AdminConsolePage() {
           >
             <Globe className="h-3.5 w-3.5" />
             13. Global Site Content & Page Copy
+          </button>
+
+          <button
+            onClick={() => setActiveTab('media_assets')}
+            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
+              activeTab === 'media_assets'
+                ? 'border-[#174581] text-[#174581]'
+                : 'border-transparent text-slate-500 hover:text-[#174581]'
+            }`}
+          >
+            <ImageIcon className="h-3.5 w-3.5" />
+            14. Media Assets & GitHub Directory
           </button>
 
         </div>
@@ -1499,6 +1670,147 @@ export default function AdminConsolePage() {
           )}
 
           {/* =====================================================================
+              TAB 14: MEDIA ASSETS & GITHUB IMAGE DIRECTORY
+          ===================================================================== */}
+          {activeTab === 'media_assets' && (
+            <div className="space-y-6 max-w-6xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                    Asset Management
+                  </span>
+                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                    Media Assets & GitHub Image Directory ({REPOSITORY_IMAGE_ASSETS.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Committed repository assets in public/images/. Add new image files to the repository to make them available across all events and pages.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="steel-primary"
+                    size="sm"
+                    onClick={() => {
+                      setImageSelectorTitle('Repository Image Explorer');
+                      setIsImageSelectorOpen(true);
+                    }}
+                    className="text-xs font-bold gap-1.5 shadow-xs"
+                  >
+                    <ImageIcon className="h-4 w-4" />
+                    <span>Open Image Selector</span>
+                  </Button>
+                </div>
+              </div>
+
+              {/* GitHub Image Directory Conventions Guide */}
+              <Card className="p-5 border-blue-200 bg-blue-50/40 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#174581] font-heading">
+                  <Folder className="h-4 w-4 text-[#174581]" />
+                  <span>GitHub Repository Image Directory Conventions</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-700">
+                  <div className="p-3 bg-white rounded border border-blue-200 space-y-1">
+                    <span className="font-bold text-[#174581] block font-mono text-[11px]">public/images/events/</span>
+                    <p className="text-slate-600 text-[11px]">Store event posters, cover banners, and hackathon highlights. Web path: <code>/images/events/filename.png</code></p>
+                  </div>
+                  <div className="p-3 bg-white rounded border border-blue-200 space-y-1">
+                    <span className="font-bold text-[#174581] block font-mono text-[11px]">public/images/brand/</span>
+                    <p className="text-slate-600 text-[11px]">Store institutional logos, crests, and emblems. Web path: <code>/images/brand/filename.png</code></p>
+                  </div>
+                  <div className="p-3 bg-white rounded border border-blue-200 space-y-1">
+                    <span className="font-bold text-[#174581] block font-mono text-[11px]">public/images/team/</span>
+                    <p className="text-slate-600 text-[11px]">Store faculty advisors, student presidents, and mentor portraits. Web path: <code>/images/team/filename.png</code></p>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500 font-mono">
+                  Tip: When pushing new images to GitHub, they become immediately accessible by entering or selecting their relative web path (/images/...).
+                </p>
+              </Card>
+
+              {/* Filter and Search Bar */}
+              <div className="p-4 bg-white border border-slate-200 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  {['all', 'events', 'brand', 'team'].map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setMediaAssetCategoryFilter(cat)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-bold uppercase font-mono transition-colors ${
+                        mediaAssetCategoryFilter === cat
+                          ? 'bg-[#174581] text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {cat === 'all' ? 'All Assets' : cat}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search asset filename or path..."
+                    value={mediaAssetSearchQuery}
+                    onChange={(e) => setMediaAssetSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#437BC1] focus:bg-white font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Assets Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                {REPOSITORY_IMAGE_ASSETS
+                  .filter(a => {
+                    const matchesCat = mediaAssetCategoryFilter === 'all' || a.category === mediaAssetCategoryFilter;
+                    const matchesSearch = 
+                      a.name.toLowerCase().includes(mediaAssetSearchQuery.toLowerCase()) ||
+                      a.path.toLowerCase().includes(mediaAssetSearchQuery.toLowerCase());
+                    return matchesCat && matchesSearch;
+                  })
+                  .map((asset) => (
+                    <Card key={asset.id} className="p-3 border-slate-200 flex flex-col justify-between hover:shadow-md transition-shadow group">
+                      <div className="relative w-full h-28 bg-slate-100 rounded overflow-hidden flex items-center justify-center p-1.5 mb-2">
+                        <img
+                          src={asset.path}
+                          alt={asset.name}
+                          className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-blue-50 text-[#174581] font-bold inline-block">
+                          {asset.category}
+                        </span>
+                        <h4 className="text-xs font-bold text-slate-800 truncate" title={asset.name}>
+                          {asset.name}
+                        </h4>
+                        <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-100">
+                          <span className="text-[9px] font-mono text-slate-400 truncate">
+                            {asset.path}
+                          </span>
+                          <button
+                            onClick={() => {
+                              if (typeof navigator !== 'undefined') {
+                                navigator.clipboard.writeText(asset.path);
+                                setCopiedAssetPath(asset.path);
+                                setTimeout(() => setCopiedAssetPath(null), 2000);
+                              }
+                            }}
+                            className="p-1 rounded text-slate-400 hover:text-slate-800 hover:bg-slate-100"
+                            title="Copy path"
+                          >
+                            {copiedAssetPath === asset.path ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                          </button>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+              </div>
+
+            </div>
+          )}
+
+          {/* =====================================================================
               TAB 2: STARTUPS & VENTURE REGISTRY
           ===================================================================== */}
           {activeTab === 'startups' && (
@@ -1937,112 +2249,352 @@ export default function AdminConsolePage() {
           )}
 
           {/* =====================================================================
-              TAB 6: EVENTS & CONCLAVES STUDIO
+              TAB 6: EVENTS & CONCLAVES STUDIO (TEMPLATES, PREVIEW & LIFECYCLE)
           ===================================================================== */}
-          {activeTab === 'events' && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
-                    Event Operations
-                  </span>
-                  <h2 className="text-xl font-bold text-[#1D3461] font-heading">
-                    Events, Sprints & Conclave Lifecycle Controls ({eventsList.length})
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Create new competitions, toggle registration switches, edit venue/prize parameters, and delete events.
-                  </p>
+          {activeTab === 'events' && (() => {
+            const eventTelemetry = {
+              total: eventsList.length,
+              drafts: eventsList.filter(e => e.publication_status === 'Draft' || computeEventLifecycle(e).lifecycle_status === 'Draft').length,
+              upcoming: eventsList.filter(e => computeEventLifecycle(e).lifecycle_status === 'Upcoming' && e.publication_status !== 'Draft').length,
+              ongoing: eventsList.filter(e => computeEventLifecycle(e).lifecycle_status === 'Ongoing').length,
+              completed: eventsList.filter(e => computeEventLifecycle(e).lifecycle_status === 'Completed').length,
+              cancelled: eventsList.filter(e => computeEventLifecycle(e).lifecycle_status === 'Cancelled').length,
+              regOpen: eventsList.filter(e => computeEventLifecycle(e).can_register).length,
+              regClosed: eventsList.filter(e => !computeEventLifecycle(e).can_register && e.publication_status !== 'Draft').length,
+            };
+
+            const filteredEvents = eventsList.filter(e => {
+              const lc = computeEventLifecycle(e, new Date());
+              const matchesSearch = 
+                e.title.toLowerCase().includes(eventSearchQuery.toLowerCase()) ||
+                (e.tagline || '').toLowerCase().includes(eventSearchQuery.toLowerCase()) ||
+                (e.venue || '').toLowerCase().includes(eventSearchQuery.toLowerCase());
+              const matchesCat = eventCategoryFilter === 'all' || e.category === eventCategoryFilter;
+              const matchesLifecycle = eventLifecycleFilter === 'all' || lc.lifecycle_status === eventLifecycleFilter;
+              const matchesPub = eventPublicationFilter === 'all' || (e.publication_status || 'Published') === eventPublicationFilter;
+              return matchesSearch && matchesCat && matchesLifecycle && matchesPub;
+            });
+
+            return (
+              <div className="space-y-6">
+                
+                {/* 1. Header & Quick Action Buttons */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold">
+                      Enterprise Event Management
+                    </span>
+                    <h2 className="text-xl font-bold text-[#1D3461] font-heading">
+                      Events, Templates & Automated Lifecycle Engine
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Manage reusable templates, preview before publishing, and monitor date-driven automated lifecycle transitions.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline-dark"
+                      size="sm"
+                      onClick={() => setIsTemplateStudioOpen(true)}
+                      className="text-xs font-bold gap-1.5"
+                    >
+                      <Layers className="h-4 w-4 text-[#174581]" />
+                      <span>Template Studio</span>
+                    </Button>
+
+                    <Button
+                      variant="steel-primary"
+                      size="sm"
+                      onClick={() => setIsCreateChoiceModalOpen(true)}
+                      className="text-xs font-bold gap-1.5 shadow-xs"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Create Event</span>
+                    </Button>
+                  </div>
                 </div>
 
-                <Button
-                  variant="steel-primary"
-                  size="sm"
-                  onClick={() => handleOpenEventModal()}
-                  className="text-xs font-bold gap-1.5 shadow-xs"
-                >
-                  <Plus className="h-4 w-4" />
-                  Create New Event
-                </Button>
-              </div>
+                {/* Success Notification */}
+                {eventSaveSuccessMsg && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-800 animate-in fade-in flex items-center justify-between">
+                    <span>{eventSaveSuccessMsg}</span>
+                  </div>
+                )}
 
-              <div className="grid grid-cols-1 gap-4">
-                {eventsList.map((evt) => (
-                  <Card key={evt.id} className="p-5 border-[#E2E8F0] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-lg font-bold text-[#1D3461] font-heading">{evt.title}</h3>
-                        <Badge variant="teal" className="text-[10px]">{evt.category}</Badge>
-                        {evt.is_featured && <Badge variant="amber" className="text-[10px]">Featured</Badge>}
-                      </div>
-                      <p className="text-xs text-slate-500">{evt.tagline}</p>
-                      <div className="flex flex-wrap gap-4 text-xs text-slate-600 pt-1 font-mono">
-                        <span>Venue: <strong className="text-slate-800">{evt.venue}</strong></span>
-                        <span>Capacity: <strong className="text-slate-800">{evt.current_registrations} / {evt.max_registrations}</strong></span>
-                        <span>Prize Pool: <strong className="text-teal-700">₹{evt.prize_pool_inr.toLocaleString('en-IN')}</strong></span>
-                      </div>
+                {/* 2. Telemetry Dashboard Strip */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                  <div className="p-3.5 rounded-lg border border-slate-200 bg-white shadow-xs">
+                    <span className="text-[10px] font-mono uppercase text-slate-500 font-bold block">Total Events</span>
+                    <span className="text-2xl font-extrabold text-[#174581] font-mono">{eventTelemetry.total}</span>
+                  </div>
+                  <div className="p-3.5 rounded-lg border border-amber-200 bg-amber-50/50 shadow-xs">
+                    <span className="text-[10px] font-mono uppercase text-amber-800 font-bold block">Drafts</span>
+                    <span className="text-2xl font-extrabold text-amber-700 font-mono">{eventTelemetry.drafts}</span>
+                  </div>
+                  <div className="p-3.5 rounded-lg border border-blue-200 bg-blue-50/50 shadow-xs">
+                    <span className="text-[10px] font-mono uppercase text-blue-800 font-bold block">Upcoming</span>
+                    <span className="text-2xl font-extrabold text-blue-700 font-mono">{eventTelemetry.upcoming}</span>
+                  </div>
+                  <div className="p-3.5 rounded-lg border border-emerald-200 bg-emerald-50/50 shadow-xs">
+                    <span className="text-[10px] font-mono uppercase text-emerald-800 font-bold block">Reg Open</span>
+                    <span className="text-2xl font-extrabold text-emerald-700 font-mono">{eventTelemetry.regOpen}</span>
+                  </div>
+                  <div className="p-3.5 rounded-lg border border-purple-200 bg-purple-50/50 shadow-xs">
+                    <span className="text-[10px] font-mono uppercase text-purple-800 font-bold block">Live / Ongoing</span>
+                    <span className="text-2xl font-extrabold text-purple-700 font-mono">{eventTelemetry.ongoing}</span>
+                  </div>
+                  <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 shadow-xs">
+                    <span className="text-[10px] font-mono uppercase text-slate-600 font-bold block">Completed</span>
+                    <span className="text-2xl font-extrabold text-slate-700 font-mono">{eventTelemetry.completed}</span>
+                  </div>
+                  <div className="p-3.5 rounded-lg border border-rose-200 bg-rose-50/50 shadow-xs">
+                    <span className="text-[10px] font-mono uppercase text-rose-800 font-bold block">Cancelled</span>
+                    <span className="text-2xl font-extrabold text-rose-700 font-mono">{eventTelemetry.cancelled}</span>
+                  </div>
+                </div>
+
+                {/* 3. Search and Multi-Filtering Strip */}
+                <div className="p-4 bg-white border border-slate-200 rounded-lg flex flex-col md:flex-row items-center justify-between gap-3 shadow-xs">
+                  <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+                    <div className="relative w-full sm:w-60">
+                      <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Search event, track, venue..."
+                        value={eventSearchQuery}
+                        onChange={(e) => setEventSearchQuery(e.target.value)}
+                        className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#437BC1] focus:bg-white"
+                      />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100">
-                      {/* Registration Toggle */}
-                      <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded border border-[#E2E8F0] text-xs font-mono">
-                        <span className="text-slate-600 font-medium">Status:</span>
-                        <button
-                          onClick={() => handleToggleRegistration(evt.id)}
-                          className={`px-2.5 py-0.5 rounded font-bold text-[10px] transition-colors ${
-                            evt.registration_open 
-                              ? 'bg-emerald-600 text-white' 
-                              : 'bg-red-100 text-red-700 border border-red-200'
-                          }`}
-                        >
-                          {evt.registration_open ? 'OPEN' : 'CLOSED'}
-                        </button>
-                      </div>
+                    {/* Category Filter */}
+                    <select
+                      value={eventCategoryFilter}
+                      onChange={(e) => setEventCategoryFilter(e.target.value)}
+                      className="py-1.5 px-2.5 bg-slate-50 border border-slate-200 rounded text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#437BC1]"
+                    >
+                      <option value="all">All Categories</option>
+                      <option value="Workshop">Workshop</option>
+                      <option value="Hackathon">Hackathon</option>
+                      <option value="Seminar">Seminar</option>
+                      <option value="Webinar">Webinar</option>
+                      <option value="Bootcamp">Bootcamp</option>
+                      <option value="Competition">Competition</option>
+                      <option value="Guest_Lecture">Guest Lecture</option>
+                      <option value="Networking">Networking</option>
+                      <option value="Flagship_Conclave">Flagship Conclave</option>
+                    </select>
 
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleOpenEventModal(evt)}
-                        className="text-xs gap-1"
-                      >
-                        <Edit className="h-3.5 w-3.5 text-[#437BC1]" />
-                        Edit
-                      </Button>
+                    {/* Lifecycle Filter */}
+                    <select
+                      value={eventLifecycleFilter}
+                      onChange={(e) => setEventLifecycleFilter(e.target.value)}
+                      className="py-1.5 px-2.5 bg-slate-50 border border-slate-200 rounded text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#437BC1]"
+                    >
+                      <option value="all">All Lifecycle States</option>
+                      <option value="Upcoming">Upcoming</option>
+                      <option value="Ongoing">Live / Ongoing</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Cancelled">Cancelled</option>
+                      <option value="Draft">Draft</option>
+                    </select>
 
-                      <Link href={`/events/${evt.slug}`} target="_blank">
-                        <Button variant="outline" size="sm" className="text-xs gap-1">
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          Live
-                        </Button>
-                      </Link>
+                    {/* Publication Filter */}
+                    <select
+                      value={eventPublicationFilter}
+                      onChange={(e) => setEventPublicationFilter(e.target.value)}
+                      className="py-1.5 px-2.5 bg-slate-50 border border-slate-200 rounded text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#437BC1]"
+                    >
+                      <option value="all">All Publications</option>
+                      <option value="Published">Published</option>
+                      <option value="Draft">Draft Only</option>
+                      <option value="Unpublished">Unpublished</option>
+                      <option value="Archived">Archived</option>
+                    </select>
+                  </div>
 
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={() => {
-                          setSelectedEventId(evt.id);
-                          setActiveTab('participants');
-                        }}
-                        className="text-xs"
-                      >
-                        Roster
-                      </Button>
+                  <span className="text-xs font-mono text-slate-500 shrink-0">
+                    Showing {filteredEvents.length} of {eventsList.length} events
+                  </span>
+                </div>
 
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDeleteEvent(evt.id, evt.title)}
-                        className="text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-red-600" />
-                      </Button>
+                {/* 4. Events Cards List */}
+                <div className="grid grid-cols-1 gap-4">
+                  {filteredEvents.length === 0 ? (
+                    <div className="p-12 text-center bg-white rounded-lg border border-slate-200">
+                      <p className="text-sm font-semibold text-slate-700">No events found matching your filter criteria</p>
+                      <p className="text-xs text-slate-500 mt-1">Try resetting search filters or create a new event.</p>
                     </div>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
+                  ) : (
+                    filteredEvents.map((evt) => {
+                      const lc = computeEventLifecycle(evt, new Date());
+                      return (
+                        <Card key={evt.id} className="p-5 border-[#E2E8F0] shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4 hover:border-[#437BC1]/50 transition-colors">
+                          
+                          <div className="space-y-2 max-w-2xl">
+                            {/* Badges strip */}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-base font-bold text-[#1D3461] font-heading mr-1">
+                                {evt.title}
+                              </span>
+                              <Badge variant="teal" className="text-[10px] font-mono">
+                                {evt.category.replace('_', ' ')}
+                              </Badge>
+                              
+                              {/* Publication Status Badge */}
+                              <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
+                                evt.publication_status === 'Draft' 
+                                  ? 'bg-amber-100 text-amber-800 border border-amber-300' 
+                                  : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              }`}>
+                                {evt.publication_status || 'Published'}
+                              </span>
 
-          {/* =====================================================================
+                              {/* Automated Lifecycle Status Badge */}
+                              <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold uppercase ${lc.badge_color_class}`}>
+                                {lc.lifecycle_status.replace('_', ' ')}
+                              </span>
+
+                              {evt.is_manual_override && (
+                                <span className="text-[10px] font-mono bg-purple-100 text-purple-800 border border-purple-300 px-1.5 py-0.5 rounded font-bold">
+                                  Override
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-xs text-slate-600 line-clamp-2">
+                              {evt.tagline || evt.description}
+                            </p>
+
+                            <div className="flex flex-wrap gap-4 text-xs text-slate-600 pt-1 font-mono">
+                              <span>Venue: <strong className="text-slate-800">{evt.venue}</strong></span>
+                              <span>Dates: <strong className="text-slate-800">{new Date(evt.start_time).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}</strong></span>
+                              <span>Capacity: <strong className="text-slate-800">{evt.current_registrations} / {evt.max_registrations}</strong></span>
+                              {evt.prize_pool_inr > 0 && (
+                                <span>Prize: <strong className="text-emerald-700">₹{evt.prize_pool_inr.toLocaleString('en-IN')}</strong></span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Quick Action Buttons */}
+                          <div className="flex flex-wrap items-center gap-2 border-t xl:border-t-0 pt-3 xl:pt-0 border-slate-100 shrink-0">
+                            
+                            {/* Preview Button */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleOpenPreview(evt)}
+                              className="text-xs gap-1 border-blue-200 text-[#174581] hover:bg-blue-50"
+                              title="Inspect Desktop & Mobile Preview"
+                            >
+                              <Eye className="h-3.5 w-3.5 text-[#174581]" />
+                              <span>Preview</span>
+                            </Button>
+
+                            {/* Status Override */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleOpenStatusOverride(evt)}
+                              className="text-xs gap-1 border-amber-200 text-amber-800 hover:bg-amber-50"
+                              title="Manually override lifecycle status"
+                            >
+                              <ShieldAlert className="h-3.5 w-3.5 text-amber-700" />
+                              <span>Status</span>
+                            </Button>
+
+                            {/* Edit */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleOpenEventModal(evt)}
+                              className="text-xs gap-1"
+                            >
+                              <Edit className="h-3.5 w-3.5 text-[#437BC1]" />
+                              <span>Edit</span>
+                            </Button>
+
+                            {/* Duplicate */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDuplicateEvent(evt)}
+                              className="text-xs gap-1"
+                              title="Duplicate as new draft"
+                            >
+                              <Copy className="h-3.5 w-3.5 text-slate-500" />
+                              <span>Copy</span>
+                            </Button>
+
+                            {/* Save as Template */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleSaveEventAsTemplate(evt)}
+                              className="text-xs gap-1 text-slate-700"
+                              title="Save current structure into Template Studio"
+                            >
+                              <BookmarkCheck className="h-3.5 w-3.5 text-indigo-600" />
+                              <span>Template</span>
+                            </Button>
+
+                            {/* Publish / Unpublish Toggle */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleTogglePublication(evt)}
+                              className={`text-xs font-bold ${
+                                evt.publication_status === 'Published'
+                                  ? 'text-slate-600 border-slate-200 hover:bg-slate-50'
+                                  : 'text-emerald-700 border-emerald-300 hover:bg-emerald-50'
+                              }`}
+                            >
+                              {evt.publication_status === 'Published' ? 'Unpublish' : 'Publish'}
+                            </Button>
+
+                            {/* Live Public Link */}
+                            <Link href={`/events/${evt.slug}`} target="_blank">
+                              <Button variant="outline" size="sm" className="text-xs gap-1">
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </Button>
+                            </Link>
+
+                            {/* Roster / Registrations */}
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => {
+                                setSelectedEventId(evt.id);
+                                setActiveTab('participants');
+                              }}
+                              className="text-xs"
+                            >
+                              Roster
+                            </Button>
+
+                            {/* Delete */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDeleteEvent(evt.id, evt.title)}
+                              className="text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                            </Button>
+
+                          </div>
+                        </Card>
+                      );
+                    })
+                  )}
+                </div>
+
+              </div>
+            );
+          })()}
+
+                    {/* =====================================================================
               TAB 7: MAKERSPACE LAB BAYS
           ===================================================================== */}
           {activeTab === 'bays' && (
@@ -4275,127 +4827,958 @@ export default function AdminConsolePage() {
       <Modal
         isOpen={isEventModalOpen}
         onClose={() => setIsEventModalOpen(false)}
-        maxWidth="lg"
+        maxWidth="xl"
       >
         <div className="space-y-4">
-          <div className="border-b border-[#E2E8F0] pb-2">
-            <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
-              Conclave Studio
-            </span>
-            <h3 className="text-lg font-bold text-[#1D3461] font-heading">
-              {editingEvent?.title ? `Edit: ${editingEvent.title}` : 'Create New Event'}
-            </h3>
+          <div className="border-b border-[#E2E8F0] pb-3 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
+                Advanced Event Studio & Content Builder
+              </span>
+              <h3 className="text-lg font-bold text-[#1D3461] font-heading">
+                {editingEvent?.title ? `Edit: ${editingEvent.title}` : 'Create New Event'}
+              </h3>
+            </div>
+            
+            {editingEvent && (
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleOpenPreview(editingEvent)}
+                  className="text-xs font-bold gap-1 text-[#174581] border-blue-200 hover:bg-blue-50"
+                >
+                  <Eye className="h-3.5 w-3.5 text-[#174581]" />
+                  <span>Live Preview</span>
+                </Button>
+              </div>
+            )}
           </div>
 
           {editingEvent && (
-            <form onSubmit={handleSaveEventModal} className="space-y-3 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Title *</label>
-                  <input
-                    type="text"
-                    required
-                    value={editingEvent.title}
-                    onChange={(e) => setEditingEvent({ 
-                      ...editingEvent, 
-                      title: e.target.value,
-                      slug: editingEvent.slug || e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-                    })}
-                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">URL Slug *</label>
-                  <input
-                    type="text"
-                    required
-                    value={editingEvent.slug}
-                    onChange={(e) => setEditingEvent({ ...editingEvent, slug: e.target.value })}
-                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Tagline</label>
-                <input
-                  type="text"
-                  value={editingEvent.tagline || ''}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, tagline: e.target.value })}
-                  placeholder="Brief one-line summary"
-                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Category</label>
-                  <select
-                    value={editingEvent.category}
-                    onChange={(e) => setEditingEvent({ ...editingEvent, category: e.target.value as any })}
-                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+            <form onSubmit={handleSaveEventModal} className="space-y-4 text-xs">
+              
+              {/* Internal Tab Switcher Bar */}
+              <div className="flex items-center gap-1 border-b border-slate-200 pb-2 overflow-x-auto">
+                {[
+                  { id: 'general', label: '1. Basic & Media' },
+                  { id: 'schedule', label: '2. Schedule & Venue' },
+                  { id: 'registration', label: '3. Registration & Fees' },
+                  { id: 'placement', label: '4. Website Placements' },
+                  { id: 'gallery_sections', label: '5. Gallery & Custom Sections' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setEventModalSubTab(tab.id as any)}
+                    className={`px-3 py-1.5 rounded-md font-bold transition-colors whitespace-nowrap text-xs ${
+                      eventModalSubTab === tab.id
+                        ? 'bg-[#174581] text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
                   >
-                    <option value="Flagship_Conclave">Flagship Conclave</option>
-                    <option value="Hackathon">Hackathon</option>
-                    <option value="Pitch_Showdown">Pitch Showdown</option>
-                    <option value="Workshop_Bootcamp">Workshop & Bootcamp</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Max Capacity</label>
-                  <input
-                    type="number"
-                    value={editingEvent.max_registrations}
-                    onChange={(e) => setEditingEvent({ ...editingEvent, max_registrations: Number(e.target.value) })}
-                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Prize Pool (INR)</label>
-                  <input
-                    type="number"
-                    value={editingEvent.prize_pool_inr}
-                    onChange={(e) => setEditingEvent({ ...editingEvent, prize_pool_inr: Number(e.target.value) })}
-                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
-                  />
-                </div>
+                    {tab.label}
+                  </button>
+                ))}
               </div>
 
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Venue</label>
-                <input
-                  type="text"
-                  value={editingEvent.venue}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, venue: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
-                />
-              </div>
+              {/* =================================================================
+                  SUB-TAB 1: BASIC INFORMATION & MEDIA
+              ================================================================= */}
+              {eventModalSubTab === 'general' && (
+                <div className="space-y-3">
+                  
+                  {/* Publication Status & Category */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Publication State *</label>
+                      <select
+                        value={editingEvent.publication_status || 'Draft'}
+                        onChange={(e) => setEditingEvent({ 
+                          ...editingEvent, 
+                          publication_status: e.target.value as any,
+                          status: e.target.value === 'Published' ? 'Published' : 'Draft'
+                        })}
+                        className="w-full p-2 bg-white border border-[#E2E8F0] rounded font-bold text-[#174581]"
+                      >
+                        <option value="Draft">Draft (Hidden from Public)</option>
+                        <option value="Ready_For_Review">Ready for Review</option>
+                        <option value="Published">Published (Public on Website)</option>
+                        <option value="Unpublished">Unpublished (Temporarily Hidden)</option>
+                        <option value="Archived">Archived</option>
+                      </select>
+                    </div>
 
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Description / Rules</label>
-                <textarea
-                  rows={3}
-                  value={editingEvent.description}
-                  onChange={(e) => setEditingEvent({ ...editingEvent, description: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded leading-relaxed"
-                />
-              </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-bold text-slate-700">Category & Event Type *</label>
+                        <button
+                          type="button"
+                          onClick={() => setIsAddingCustomCategory(!isAddingCustomCategory)}
+                          className="text-[10px] text-[#437BC1] font-bold hover:underline"
+                        >
+                          {isAddingCustomCategory ? 'Select from list' : '+ Add Custom Category'}
+                        </button>
+                      </div>
 
-              <div className="pt-3 border-t border-[#E2E8F0] flex justify-end gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setIsEventModalOpen(false)}>
-                  Cancel
+                      {isAddingCustomCategory ? (
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            placeholder="Type custom event category..."
+                            value={newCustomCategoryInput}
+                            onChange={(e) => setNewCustomCategoryInput(e.target.value)}
+                            className="flex-1 p-2 bg-white border border-[#E2E8F0] rounded font-bold text-xs"
+                          />
+                          <Button
+                            type="button"
+                            variant="steel-primary"
+                            size="sm"
+                            onClick={() => {
+                              if (newCustomCategoryInput.trim()) {
+                                const newCat = newCustomCategoryInput.trim();
+                                if (!customCategoriesList.includes(newCat)) {
+                                  setCustomCategoriesList([...customCategoriesList, newCat]);
+                                }
+                                setEditingEvent({ ...editingEvent, category: newCat });
+                                setIsAddingCustomCategory(false);
+                                setNewCustomCategoryInput('');
+                              }
+                            }}
+                          >
+                            Set
+                          </Button>
+                        </div>
+                      ) : (
+                        <select
+                          value={editingEvent.category}
+                          onChange={(e) => setEditingEvent({ ...editingEvent, category: e.target.value as any })}
+                          className="w-full p-2 bg-white border border-[#E2E8F0] rounded font-mono font-bold"
+                        >
+                          {customCategoriesList.map((cat, idx) => (
+                            <option key={idx} value={cat}>{cat.replace('_', ' ')}</option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Title & Slug */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Title *</label>
+                      <input
+                        type="text"
+                        required
+                        value={editingEvent.title}
+                        onChange={(e) => setEditingEvent({ 
+                          ...editingEvent, 
+                          title: e.target.value,
+                          slug: editingEvent.slug || e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+                        })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">URL Slug *</label>
+                      <input
+                        type="text"
+                        required
+                        value={editingEvent.slug}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, slug: e.target.value })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Tagline & Event Format */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2">
+                      <label className="font-bold text-slate-700 block mb-1">Tagline / Mission Summary</label>
+                      <input
+                        type="text"
+                        value={editingEvent.tagline || ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, tagline: e.target.value })}
+                        placeholder="Brief one-line summary"
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Event Format</label>
+                      <select
+                        value={editingEvent.format || 'In-Person'}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, format: e.target.value })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-semibold"
+                      >
+                        <option value="In-Person">In-Person (Campus)</option>
+                        <option value="Virtual">Virtual (Online)</option>
+                        <option value="Hybrid">Hybrid (Campus + Online)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Media: Poster & Cover Banner with Image Selector Modal */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="font-bold text-slate-700">Event Poster Image</label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setImageSelectorTarget('poster');
+                            setImageSelectorTitle('Select Event Poster from Repository');
+                            setIsImageSelectorOpen(true);
+                          }}
+                          className="text-[10px] font-bold gap-1 py-0.5"
+                        >
+                          <ImageIcon className="h-3 w-3 text-[#174581]" />
+                          <span>Browse Repo</span>
+                        </Button>
+                      </div>
+                      <input
+                        type="text"
+                        value={editingEvent.poster_url || ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, poster_url: e.target.value })}
+                        placeholder="/images/events/ConceptFusion-Poster.jpeg"
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded font-mono text-[11px]"
+                      />
+                      {editingEvent.poster_url && (
+                        <div className="h-20 bg-slate-200 rounded overflow-hidden flex items-center justify-center p-1">
+                          <img src={editingEvent.poster_url} alt="Poster preview" className="max-h-full max-w-full object-contain" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="font-bold text-slate-700">Cover Banner (Wide)</label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setImageSelectorTarget('banner');
+                            setImageSelectorTitle('Select Cover Banner from Repository');
+                            setIsImageSelectorOpen(true);
+                          }}
+                          className="text-[10px] font-bold gap-1 py-0.5"
+                        >
+                          <ImageIcon className="h-3 w-3 text-[#174581]" />
+                          <span>Browse Repo</span>
+                        </Button>
+                      </div>
+                      <input
+                        type="text"
+                        value={editingEvent.banner_url || ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, banner_url: e.target.value })}
+                        placeholder="/images/events/ConceptFusion-headerbanner.png"
+                        className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded font-mono text-[11px]"
+                      />
+                      {editingEvent.banner_url && (
+                        <div className="h-20 bg-slate-200 rounded overflow-hidden flex items-center justify-center p-1">
+                          <img src={editingEvent.banner_url} alt="Banner preview" className="max-h-full max-w-full object-cover" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Organizer & Contact Info */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Organizer / Cell</label>
+                      <input
+                        type="text"
+                        value={editingEvent.organizer || 'EDC HITAM'}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, organizer: e.target.value })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Contact Person</label>
+                      <input
+                        type="text"
+                        value={editingEvent.contact_person || ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, contact_person: e.target.value })}
+                        placeholder="e.g. Student Lead"
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Contact Email / Phone</label>
+                      <input
+                        type="text"
+                        value={editingEvent.contact_email || ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, contact_email: e.target.value })}
+                        placeholder="edc@hitam.org"
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Event Narrative & Scope *</label>
+                    <textarea
+                      rows={3}
+                      value={editingEvent.description || editingEvent.about || ''}
+                      onChange={(e) => setEditingEvent({ 
+                        ...editingEvent, 
+                        description: e.target.value,
+                        about: e.target.value
+                      })}
+                      className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded leading-relaxed"
+                    />
+                  </div>
+
+                </div>
+              )}
+
+              {/* =================================================================
+                  SUB-TAB 2: SCHEDULE & VENUE
+              ================================================================= */}
+              {eventModalSubTab === 'schedule' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Start Time *</label>
+                      <input
+                        type="datetime-local"
+                        value={editingEvent.start_time ? editingEvent.start_time.slice(0, 16) : ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, start_time: e.target.value ? new Date(e.target.value).toISOString() : '' })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono text-[11px]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">End Time *</label>
+                      <input
+                        type="datetime-local"
+                        value={editingEvent.end_time ? editingEvent.end_time.slice(0, 16) : ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, end_time: e.target.value ? new Date(e.target.value).toISOString() : '' })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono text-[11px]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Registration Cutoff</label>
+                      <input
+                        type="datetime-local"
+                        value={editingEvent.registration_deadline ? editingEvent.registration_deadline.slice(0, 16) : ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, registration_deadline: e.target.value ? new Date(e.target.value).toISOString() : '' })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono text-[11px]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Physical Venue *</label>
+                      <input
+                        type="text"
+                        required
+                        value={editingEvent.venue}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, venue: e.target.value })}
+                        placeholder="HITAM Central Auditorium / Makerspace Lab"
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Online Meeting URL (Virtual/Hybrid)</label>
+                      <input
+                        type="url"
+                        value={editingEvent.online_meeting_url || ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, online_meeting_url: e.target.value })}
+                        placeholder="https://meet.google.com/... or Zoom link"
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Duration Label</label>
+                      <input
+                        type="text"
+                        value={editingEvent.duration_label || ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, duration_label: e.target.value })}
+                        placeholder="e.g. 3-Day Immersion / 2-Hour Lab"
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Timezone</label>
+                      <input
+                        type="text"
+                        value={editingEvent.timezone || 'Asia/Kolkata (IST)'}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, timezone: e.target.value })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* =================================================================
+                  SUB-TAB 3: REGISTRATION & FEES (PAYMENT-READY)
+              ================================================================= */}
+              {eventModalSubTab === 'registration' && (
+                <div className="space-y-4">
+                  
+                  {/* Free vs Paid Toggle */}
+                  <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between">
+                    <div>
+                      <span className="font-bold text-slate-800 text-xs block">Event Admission Model</span>
+                      <p className="text-[11px] text-slate-500">Free admission for verified campus innovators, or ticketed access with fees.</p>
+                    </div>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editingEvent.is_paid_event || false}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, is_paid_event: e.target.checked })}
+                        className="rounded border-slate-300 text-[#174581]"
+                      />
+                      <span className="font-bold text-xs text-[#174581]">Ticketed / Paid Event</span>
+                    </label>
+                  </div>
+
+                  {/* Fee Inputs */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Individual Fee (INR)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={editingEvent.registration_fee_inr || 0}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, registration_fee_inr: Number(e.target.value) })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Team Fee (INR, if applicable)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={editingEvent.team_fee_inr || 0}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, team_fee_inr: Number(e.target.value) })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Max Capacity (Seats/Teams)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={editingEvent.max_registrations || 100}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, max_registrations: Number(e.target.value) })}
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Team vs Individual */}
+                  <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-800 text-xs">Registration Structure</span>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editingEvent.is_team_event}
+                          onChange={(e) => setEditingEvent({ 
+                            ...editingEvent, 
+                            is_team_event: e.target.checked,
+                            event_type: e.target.checked ? 'team' : 'individual'
+                          })}
+                          className="rounded border-slate-300 text-[#174581]"
+                        />
+                        <span className="font-bold text-xs text-[#174581]">Enable Team / Squad Registration</span>
+                      </label>
+                    </div>
+
+                    {editingEvent.is_team_event && (
+                      <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Min Team Size</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={editingEvent.min_team_size || 1}
+                            onChange={(e) => setEditingEvent({ ...editingEvent, min_team_size: Number(e.target.value) })}
+                            className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded font-mono text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Max Team Size</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={editingEvent.max_team_size || 4}
+                            onChange={(e) => setEditingEvent({ ...editingEvent, max_team_size: Number(e.target.value) })}
+                            className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Eligibility & Switches */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Eligibility Criteria & Prerequisites</label>
+                      <input
+                        type="text"
+                        value={editingEvent.eligibility_criteria || ''}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, eligibility_criteria: e.target.value })}
+                        placeholder="e.g. Open to all B.Tech / M.Tech students with laptop"
+                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-4 pt-4">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editingEvent.waitlist_enabled ?? true}
+                          onChange={(e) => setEditingEvent({ ...editingEvent, waitlist_enabled: e.target.checked })}
+                          className="rounded border-slate-300 text-[#174581]"
+                        />
+                        <span className="text-xs text-slate-700 font-medium">Allow Waitlist</span>
+                      </label>
+
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editingEvent.require_approval ?? false}
+                          onChange={(e) => setEditingEvent({ ...editingEvent, require_approval: e.target.checked })}
+                          className="rounded border-slate-300 text-[#174581]"
+                        />
+                        <span className="text-xs text-slate-700 font-medium">Require Admin Approval</span>
+                      </label>
+                    </div>
+                  </div>
+
+                </div>
+              )}
+
+              {/* =================================================================
+                  SUB-TAB 4: SELECTIVE WEBSITE PLACEMENTS
+              ================================================================= */}
+              {eventModalSubTab === 'placement' && (
+                <div className="space-y-4">
+                  <div className="p-3 bg-blue-50/60 rounded-lg border border-blue-200 text-xs text-slate-700">
+                    <span className="font-bold text-[#174581] block mb-1">Multi-Channel Website Content Placement</span>
+                    Choose exactly where this event appears throughout the EDC HITAM website. Updates take effect immediately.
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="p-3.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors">
+                      <div>
+                        <span className="font-bold text-slate-900 block">Show on Events Directory (/events)</span>
+                        <span className="text-slate-500 text-[11px]">Display in public catalog and search listings</span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={editingEvent.show_on_events_page ?? true}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, show_on_events_page: e.target.checked })}
+                        className="rounded border-slate-300 text-[#174581] h-4 w-4"
+                      />
+                    </label>
+
+                    <label className="p-3.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors">
+                      <div>
+                        <span className="font-bold text-slate-900 block">Show on Homepage Hero Conclave Card</span>
+                        <span className="text-slate-500 text-[11px]">Render as the featured conclave card in the primary hero section</span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={editingEvent.show_on_homepage ?? false}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, show_on_homepage: e.target.checked })}
+                        className="rounded border-slate-300 text-[#174581] h-4 w-4"
+                      />
+                    </label>
+
+                    <label className="p-3.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors">
+                      <div>
+                        <span className="font-bold text-slate-900 block">Highlight as Flagship Conclave</span>
+                        <span className="text-slate-500 text-[11px]">Show Flagship badge on cards and priority ordering</span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={editingEvent.is_featured ?? false}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, is_featured: e.target.checked, show_in_featured: e.target.checked })}
+                        className="rounded border-slate-300 text-[#174581] h-4 w-4"
+                      />
+                    </label>
+
+                    <label className="p-3.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors">
+                      <div>
+                        <span className="font-bold text-slate-900 block">Activate as Website Announcement Popup</span>
+                        <span className="text-slate-500 text-[11px]">Triggers the floating announcement popup across the website</span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={editingEvent.show_in_popup ?? false}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, show_in_popup: e.target.checked })}
+                        className="rounded border-slate-300 text-[#174581] h-4 w-4"
+                      />
+                    </label>
+
+                    <label className="p-3.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors">
+                      <div>
+                        <span className="font-bold text-slate-900 block">Show in Website Footer Section</span>
+                        <span className="text-slate-500 text-[11px]">Display in the global footer Featured Conclaves strip</span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={editingEvent.show_in_footer ?? false}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, show_in_footer: e.target.checked })}
+                        className="rounded border-slate-300 text-[#174581] h-4 w-4"
+                      />
+                    </label>
+
+                    <label className="p-3.5 rounded-lg border border-rose-200 bg-rose-50/40 flex items-center justify-between cursor-pointer">
+                      <div>
+                        <span className="font-bold text-rose-900 block">Hide from Public Listings (Stealth / Review)</span>
+                        <span className="text-rose-600 text-[11px]">Only accessible via direct link or admin preview without deleting record</span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={editingEvent.hide_from_public ?? false}
+                        onChange={(e) => setEditingEvent({ ...editingEvent, hide_from_public: e.target.checked })}
+                        className="rounded border-rose-300 text-rose-600 h-4 w-4"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {/* =================================================================
+                  SUB-TAB 5: GALLERY IMAGES & DYNAMIC CUSTOM SECTIONS
+              ================================================================= */}
+              {eventModalSubTab === 'gallery_sections' && (
+                <div className="space-y-5">
+                  
+                  {/* Event Gallery Images */}
+                  <div className="p-4 rounded-lg border border-slate-200 bg-white space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                      <div>
+                        <h4 className="font-bold text-slate-900 text-xs font-heading">Event Photographs & Gallery</h4>
+                        <p className="text-[11px] text-slate-500">Add multiple photographs from the repository to appear in the event gallery.</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="steel-primary"
+                        size="sm"
+                        onClick={() => {
+                          setImageSelectorTarget('gallery');
+                          setImageSelectorTitle('Add Photograph to Event Gallery');
+                          setIsImageSelectorOpen(true);
+                        }}
+                        className="text-[10px] font-bold gap-1 py-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add Photo</span>
+                      </Button>
+                    </div>
+
+                    {(!editingEvent.gallery_images || editingEvent.gallery_images.length === 0) ? (
+                      <p className="text-xs text-slate-400 italic py-2">No additional photographs added yet. Click Add Photo to select from repository.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                        {editingEvent.gallery_images.map((img, idx) => (
+                          <div key={img.id || idx} className="p-2 rounded border border-slate-200 bg-slate-50 space-y-1.5 relative group">
+                            <div className="h-24 bg-slate-200 rounded overflow-hidden flex items-center justify-center">
+                              <img src={img.url} alt="Gallery item" className="max-h-full max-w-full object-cover" />
+                            </div>
+                            <input
+                              type="text"
+                              placeholder="Image caption..."
+                              value={img.caption || ''}
+                              onChange={(e) => {
+                                const updatedGallery = [...(editingEvent.gallery_images || [])];
+                                updatedGallery[idx] = { ...updatedGallery[idx], caption: e.target.value };
+                                setEditingEvent({ ...editingEvent, gallery_images: updatedGallery });
+                              }}
+                              className="w-full p-1 bg-white border border-slate-200 rounded text-[11px]"
+                            />
+                            <div className="flex items-center justify-between text-[10px]">
+                              <label className="flex items-center gap-1 cursor-pointer text-slate-600">
+                                <input
+                                  type="radio"
+                                  name="primary_gallery_img"
+                                  checked={img.is_primary || false}
+                                  onChange={() => {
+                                    const updatedGallery = (editingEvent.gallery_images || []).map((g, gIdx) => ({
+                                      ...g,
+                                      is_primary: gIdx === idx
+                                    }));
+                                    setEditingEvent({ ...editingEvent, gallery_images: updatedGallery });
+                                  }}
+                                />
+                                <span>Primary</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updatedGallery = (editingEvent.gallery_images || []).filter((_, gIdx) => gIdx !== idx);
+                                  setEditingEvent({ ...editingEvent, gallery_images: updatedGallery });
+                                }}
+                                className="text-rose-600 hover:underline"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dynamic Custom Sections Builder */}
+                  <div className="p-4 rounded-lg border border-slate-200 bg-white space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                      <div>
+                        <h4 className="font-bold text-slate-900 text-xs font-heading">Custom Content Sections</h4>
+                        <p className="text-[11px] text-slate-500">Add dynamic custom sections (e.g. Mentor Criteria, Evaluation Rubrics, Bus Routes).</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline-dark"
+                        size="sm"
+                        onClick={() => {
+                          const existingSections = editingEvent.custom_sections || [];
+                          const newSec = {
+                            id: `sec-${Date.now()}`,
+                            title: 'New Section',
+                            content: '',
+                            order: existingSections.length + 1
+                          };
+                          setEditingEvent({ ...editingEvent, custom_sections: [...existingSections, newSec] });
+                        }}
+                        className="text-[10px] font-bold gap-1 py-1"
+                      >
+                        <Plus className="h-3.5 w-3.5 text-[#174581]" />
+                        <span>Add Custom Section</span>
+                      </Button>
+                    </div>
+
+                    {(!editingEvent.custom_sections || editingEvent.custom_sections.length === 0) ? (
+                      <p className="text-xs text-slate-400 italic py-2">No custom sections created. Add custom sections to appear on the public event page.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {editingEvent.custom_sections.map((sec, idx) => (
+                          <div key={sec.id || idx} className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <input
+                                type="text"
+                                value={sec.title}
+                                onChange={(e) => {
+                                  const updatedSections = [...(editingEvent.custom_sections || [])];
+                                  updatedSections[idx] = { ...updatedSections[idx], title: e.target.value };
+                                  setEditingEvent({ ...editingEvent, custom_sections: updatedSections });
+                                }}
+                                placeholder="Section Title (e.g. Bus Routes & Transport)"
+                                className="font-bold text-xs p-1.5 bg-white border border-slate-200 rounded flex-1"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updatedSections = (editingEvent.custom_sections || []).filter((_, sIdx) => sIdx !== idx);
+                                  setEditingEvent({ ...editingEvent, custom_sections: updatedSections });
+                                }}
+                                className="text-rose-600 hover:text-rose-800 text-xs font-bold px-2 py-1"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                            <textarea
+                              rows={2}
+                              value={sec.content || ''}
+                              onChange={(e) => {
+                                const updatedSections = [...(editingEvent.custom_sections || [])];
+                                updatedSections[idx] = { ...updatedSections[idx], content: e.target.value };
+                                setEditingEvent({ ...editingEvent, custom_sections: updatedSections });
+                              }}
+                              placeholder="Section details, instructions, or markdown narrative..."
+                              className="w-full p-1.5 bg-white border border-slate-200 rounded text-xs leading-relaxed"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                </div>
+              )}
+
+              {/* Modal Footer Actions */}
+              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => handleSaveEventAsTemplate(editingEvent)}
+                  className="text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50 font-semibold gap-1"
+                >
+                  <BookmarkCheck className="h-3.5 w-3.5" />
+                  <span>Save as Template</span>
                 </Button>
-                <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
-                  Save Event
-                </Button>
+
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setIsEventModalOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="steel-primary" size="sm" className="font-bold px-5">
+                    Save Event
+                  </Button>
+                </div>
               </div>
             </form>
           )}
         </div>
       </Modal>
+
+      {/* =========================================================================
+          MODAL: CREATE EVENT CHOICE (SCRATCH VS TEMPLATE)
+      ========================================================================= */}
+      <Modal
+        isOpen={isCreateChoiceModalOpen}
+        onClose={() => setIsCreateChoiceModalOpen(false)}
+        maxWidth="md"
+      >
+        <div className="p-6 space-y-4">
+          <div className="border-b border-slate-200 pb-2">
+            <h3 className="text-base font-bold text-[#1D3461] font-heading">
+              Create New Event or Conclave
+            </h3>
+            <p className="text-xs text-slate-500">
+              Choose whether to start from a blank configuration or speed up setup using a pre-configured template.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div 
+              onClick={() => {
+                setIsCreateChoiceModalOpen(false);
+                handleOpenEventModal();
+              }}
+              className="p-5 rounded-xl border border-slate-200 hover:border-[#174581] hover:bg-slate-50 cursor-pointer transition-all space-y-2 group"
+            >
+              <div className="h-10 w-10 rounded-lg bg-slate-100 group-hover:bg-[#174581]/10 text-slate-700 group-hover:text-[#174581] flex items-center justify-center">
+                <Plus className="h-5 w-5" />
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 font-heading">Start from Scratch</h4>
+              <p className="text-xs text-slate-500">Configure custom title, parameters, registration settings, and dates from a blank form.</p>
+            </div>
+
+            <div 
+              onClick={() => {
+                setIsCreateChoiceModalOpen(false);
+                setIsTemplateStudioOpen(true);
+              }}
+              className="p-5 rounded-xl border-2 border-[#174581]/40 hover:border-[#174581] bg-blue-50/30 hover:bg-blue-50/60 cursor-pointer transition-all space-y-2 group"
+            >
+              <div className="h-10 w-10 rounded-lg bg-[#174581] text-white flex items-center justify-center">
+                <Layers className="h-5 w-5" />
+              </div>
+              <h4 className="text-sm font-bold text-[#1D3461] font-heading">Create Using Template</h4>
+              <p className="text-xs text-slate-600">Select from Workshop, Hackathon, Seminar, Bootcamp, Competition, or custom saved templates.</p>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* =========================================================================
+          MODAL: EVENT PREVIEW STUDIO
+      ========================================================================= */}
+      <EventPreviewModal
+        isOpen={isPreviewModalOpen}
+        onClose={() => setIsPreviewModalOpen(false)}
+        event={previewEvent || {}}
+        onPublish={() => {
+          if (previewEvent && previewEvent.id) {
+            const fullEvt = eventsList.find(e => e.id === previewEvent.id);
+            if (fullEvt) {
+              saveEvent({ ...fullEvt, publication_status: 'Published', status: 'Published' });
+              reloadAllData();
+              setEventSaveSuccessMsg(`Published "${fullEvt.title}" to public website`);
+              setIsPreviewModalOpen(false);
+            }
+          }
+        }}
+        onSaveDraft={() => {
+          if (previewEvent && previewEvent.id) {
+            const fullEvt = eventsList.find(e => e.id === previewEvent.id);
+            if (fullEvt) {
+              saveEvent({ ...fullEvt, publication_status: 'Draft', status: 'Draft' });
+              reloadAllData();
+              setEventSaveSuccessMsg(`Saved "${fullEvt.title}" as draft`);
+              setIsPreviewModalOpen(false);
+            }
+          }
+        }}
+      />
+
+      {/* =========================================================================
+          MODAL: EVENT TEMPLATES STUDIO
+      ========================================================================= */}
+      <EventTemplateStudioModal
+        isOpen={isTemplateStudioOpen}
+        onClose={() => setIsTemplateStudioOpen(false)}
+        onSelectTemplate={(tmpl) => handleSelectTemplateForNewEvent(tmpl)}
+        onPreviewTemplate={(tmpl) => {
+          const dummyEvent = createEventFromTemplate(tmpl, { title: tmpl.name });
+          handleOpenPreview(dummyEvent);
+        }}
+      />
+
+      {/* =========================================================================
+          MODAL: EVENT STATUS OVERRIDE & AUDIT
+      ========================================================================= */}
+      <EventStatusOverrideModal
+        isOpen={isStatusOverrideModalOpen}
+        onClose={() => setIsStatusOverrideModalOpen(false)}
+        event={statusOverrideEvent}
+        onUpdated={() => {
+          reloadAllData();
+          setEventSaveSuccessMsg('Event lifecycle status override updated');
+          setTimeout(() => setEventSaveSuccessMsg(null), 3000);
+        }}
+      />
+
+      {/* =========================================================================
+          MODAL: REPOSITORY IMAGE SELECTOR
+      ========================================================================= */}
+      <ImageSelectorModal
+        isOpen={isImageSelectorOpen}
+        onClose={() => setIsImageSelectorOpen(false)}
+        title={imageSelectorTitle}
+        onSelectImage={(selectedPath) => {
+          if (!editingEvent) return;
+          if (imageSelectorTarget === 'poster') {
+            setEditingEvent({ ...editingEvent, poster_url: selectedPath });
+          } else if (imageSelectorTarget === 'banner') {
+            setEditingEvent({ ...editingEvent, banner_url: selectedPath });
+          } else if (imageSelectorTarget === 'gallery') {
+            const currentGallery = editingEvent.gallery_images || [];
+            const newPhoto = {
+              id: Date.now().toString(),
+              url: selectedPath,
+              caption: '',
+              is_primary: currentGallery.length === 0,
+              order: currentGallery.length + 1
+            };
+            setEditingEvent({ ...editingEvent, gallery_images: [...currentGallery, newPhoto] });
+          }
+        }}
+      />
 
       {/* =========================================================================
           MODAL: CREATE / EDIT GRANT
