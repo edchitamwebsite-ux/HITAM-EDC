@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { verifyAdminSessionToken, verifyStudentSessionToken } from '@/lib/auth-security';
+import { verifyAdminSessionToken, verifyStudentSessionToken, createAdminSessionToken } from '@/lib/auth-security';
 
 const DEFAULT_SUPABASE_URL = 'https://zuqysklqojrsnfumxhrc.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1b';
@@ -99,23 +99,51 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(redirectUrl);
     }
 
-    // Role check via users table
-    let profile = null;
-    try {
-      const { data } = await supabase
-        .from('users')
-        .select('role')
-        .eq('auth_id', user.id)
-        .single();
-      profile = data;
-    } catch (err) {
-      // Offline fallback
+    const userEmail = (user.email || '').toLowerCase().trim();
+    const envAdmin = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
+    const envBackup = (process.env.BACKUP_ADMIN_EMAIL || '').toLowerCase().trim();
+    const authorizedAdmins = new Set([
+      'edc.hitam.website@hitam.org',
+      'admin@hitam.org',
+      'edc@hitam.org',
+      'edc.hitam.website@gmail.com',
+      ...(envAdmin ? [envAdmin] : []),
+      ...(envBackup ? [envBackup] : []),
+    ]);
+
+    const isEmailAdmin = authorizedAdmins.has(userEmail);
+
+    let isRoleAdmin = false;
+    if (!isEmailAdmin) {
+      try {
+        const { data } = await supabase
+          .from('users')
+          .select('role')
+          .eq('auth_id', user.id)
+          .maybeSingle();
+        if (data?.role === 'admin') {
+          isRoleAdmin = true;
+        }
+      } catch (err) {}
     }
 
-    if (!profile || profile.role !== 'admin') {
-      // Unauthorized user attempting admin access - redirect to forbidden or student dashboard
-      return NextResponse.redirect(new URL('/dashboard?error=unauthorized_admin', request.url));
+    if (isEmailAdmin || isRoleAdmin) {
+      // User is verified admin: automatically set signed admin session token so all subsequent API calls succeed
+      try {
+        const token = await createAdminSessionToken(userEmail || 'admin@hitam.org');
+        response.cookies.set('edc_admin_auth', token, {
+          path: '/',
+          maxAge: 86400,
+          sameSite: 'lax',
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+        });
+      } catch {}
+      return response;
     }
+
+    // Unauthorized non-admin user attempting admin access - redirect to student dashboard
+    return NextResponse.redirect(new URL('/dashboard?error=unauthorized_admin', request.url));
   }
 
   return response;
