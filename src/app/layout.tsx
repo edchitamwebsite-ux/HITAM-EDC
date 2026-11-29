@@ -67,7 +67,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-white text-slate-700 font-sans selection:bg-[#437BC1]/20 selection:text-[#1D3461]">
+      <body suppressHydrationWarning className="min-h-screen flex flex-col bg-white text-slate-700 font-sans selection:bg-[#437BC1]/20 selection:text-[#1D3461]">
         <InnovationTicker />
         <Navbar />
         <main className="flex-1">

@@ -92,7 +92,7 @@ export function InnovationTicker() {
             onClick={handleOpenRegistration}
             className="truncate font-medium hover:text-[#5A83B5] transition-colors text-left flex items-center gap-1.5 group cursor-pointer"
           >
-            <span className="text-slate-100">
+            <span suppressHydrationWarning className="text-slate-100">
               {tickerText}
             </span>
             <ArrowRight className="h-3 w-3 text-[#5A83B5] shrink-0 group-hover:translate-x-0.5 transition-transform hidden sm:inline" />

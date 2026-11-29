@@ -183,7 +183,7 @@ export interface BuilderProfile {
 // 2. ZERO-MOCK BASELINES (NO FAKE COMPANIES, EVENTS OR MENTORS)
 // ==============================================================================
 
-const DEFAULT_HERO_CONFIG: HeroConfig = {
+export const DEFAULT_HERO_CONFIG: HeroConfig = {
   headline: 'Student Foundry & Venture Incubation',
   subheadline: 'Catalyzing engineering student IP into venture-backed technology companies through multidisciplinary makerspaces, non-dilutive seed grants, and tier-one VC syndicates.',
   eyebrow: 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS',

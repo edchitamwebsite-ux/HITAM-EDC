@@ -20,12 +20,13 @@ import { FlagshipConclaveCard } from '@/components/events/FlagshipConclaveCard';
 import { VentureLifecycleStepper } from '@/components/ui/VentureLifecycleStepper';
 import { VentureShowcaseGrid } from '@/components/startups/VentureShowcaseGrid';
 import { TalentLedger } from '@/components/opportunities/TalentLedger';
-import { getHeroConfig, HeroConfig } from '@/lib/data-store';
-import { getSiteContent, SiteContent } from '@/lib/site-content';
+import { getHeroConfig, DEFAULT_HERO_CONFIG, HeroConfig } from '@/lib/data-store';
+import { getSiteContent, DEFAULT_SITE_CONTENT, SiteContent } from '@/lib/site-content';
 
 export default function HomePage() {
-  const [heroConfig, setHeroConfig] = React.useState<HeroConfig>(() => getHeroConfig());
-  const [siteContent, setSiteContent] = React.useState<SiteContent>(() => getSiteContent());
+  const [heroConfig, setHeroConfig] = React.useState<HeroConfig>(DEFAULT_HERO_CONFIG);
+  const [siteContent, setSiteContent] = React.useState<SiteContent>(DEFAULT_SITE_CONTENT);
+  const [isMounted, setIsMounted] = React.useState(false);
 
   const loadData = React.useCallback(() => {
     setHeroConfig(getHeroConfig());
@@ -33,6 +34,7 @@ export default function HomePage() {
   }, []);
 
   React.useEffect(() => {
+    setIsMounted(true);
     loadData();
 
     // Immediately fetch public system_config to ensure instant synchronization with cloud
@@ -131,16 +133,16 @@ export default function HomePage() {
               
               {/* Monospace Institutional Eyebrow */}
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#1D3461] border border-[#376996] text-[11px] font-mono tracking-wider text-[#5A83B5] uppercase">
-                <span>{heroConfig?.eyebrow || 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS'}</span>
+                <span suppressHydrationWarning>{heroConfig?.eyebrow || 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS'}</span>
               </div>
 
               {/* Display Headline */}
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12] font-heading">
+              <h1 suppressHydrationWarning className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12] font-heading">
                 {heroConfig?.headline || 'Student Foundry & Venture Incubation'}
               </h1>
 
               {/* Factual, Grounded Description */}
-              <p className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
+              <p suppressHydrationWarning className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
                 {heroConfig?.subheadline || 'Catalyzing engineering student IP into venture-backed technology companies through multidisciplinary makerspaces, non-dilutive seed grants, and tier-one VC syndicates.'}
               </p>
 
@@ -153,7 +155,7 @@ export default function HomePage() {
                   className="text-xs font-bold gap-2"
                 >
                   <Sparkles className="h-4 w-4 text-[#174581]" />
-                  {heroConfig?.primaryCtaText || 'Pitch Your Idea'}
+                  <span suppressHydrationWarning>{heroConfig?.primaryCtaText || 'Pitch Your Idea'}</span>
                 </Button>
 
                 <Button
@@ -162,7 +164,7 @@ export default function HomePage() {
                   onClick={handleOpenRegisterModal}
                   className="text-xs font-semibold gap-1.5"
                 >
-                  <span>{heroConfig?.secondaryCtaText || 'Explore Flagship Conclave'}</span>
+                  <span suppressHydrationWarning>{heroConfig?.secondaryCtaText || 'Explore Flagship Conclave'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -193,10 +195,16 @@ export default function HomePage() {
             <div className="grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-[#376996]/50 gap-4 md:gap-0">
               {stats.slice(0, 5).map((stat, idx) => (
                 <div key={idx} className={`md:px-4 text-left ${idx > 0 ? 'pt-3 md:pt-0' : ''}`}>
-                  <span className={`text-2xl sm:text-3xl font-extrabold font-mono block ${idx === 4 ? 'text-[#5A83B5]' : 'text-white'}`}>
+                  <span
+                    suppressHydrationWarning
+                    className={`text-2xl sm:text-3xl font-extrabold font-mono block ${idx === 4 ? 'text-[#5A83B5]' : 'text-white'}`}
+                  >
                     {stat.value}
                   </span>
-                  <span className="text-[11px] font-mono text-slate-300 uppercase tracking-tight mt-0.5 block">
+                  <span
+                    suppressHydrationWarning
+                    className="text-[11px] font-mono text-slate-300 uppercase tracking-tight mt-0.5 block"
+                  >
                     {stat.label}
                   </span>
                 </div>
