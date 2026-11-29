@@ -118,14 +118,11 @@ export function VentureLifecycleStepper() {
                 {current.ctaText} →
               </Button>
             ) : (
-              <Link href={current.ctaAction === 'startups' ? '/startups' : '/about'}>
-                <Button
-                  variant="steel-primary"
-                  size="sm"
-                  className="w-full text-xs font-bold gap-1.5"
-                >
-                  {current.ctaText} →
-                </Button>
+              <Link
+                href={current.ctaAction === 'startups' ? '/startups' : '/about'}
+                className="w-full inline-flex items-center justify-center font-bold rounded-md bg-[#437BC1] hover:bg-[#174581] text-white border border-[#174581] shadow-sm text-xs py-2 px-3 gap-1.5 transition-colors"
+              >
+                {current.ctaText} →
               </Link>
             )}
           </div>

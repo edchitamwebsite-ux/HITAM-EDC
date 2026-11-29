@@ -257,12 +257,10 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
               <Link 
                 href={announcement.cta_url}
                 onClick={() => handleDismiss(false)}
-                className="flex-1 sm:flex-initial"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center font-semibold rounded-md bg-[#437BC1] hover:bg-[#174581] text-white border border-[#174581] shadow-sm text-xs py-2 px-3 gap-1.5 transition-colors"
               >
-                <Button variant="primary" size="sm" className="w-full text-xs gap-1.5">
-                  {announcement.cta_label || 'View Details'}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+                {announcement.cta_label || 'View Details'}
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
           </div>

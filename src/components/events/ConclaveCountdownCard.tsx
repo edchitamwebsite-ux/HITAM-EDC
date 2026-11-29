@@ -157,11 +157,12 @@ export function ConclaveCountdownCard() {
 
         {/* Actions Strip */}
         <div className="mt-6 pt-5 border-t border-[#376996]/50 flex flex-col sm:flex-row items-center gap-2.5 relative z-10">
-          <Link href="/events/concept-fusion-2026" className="w-full sm:flex-1">
-            <Button variant="steel" size="lg" className="w-full justify-center text-xs font-bold gap-2 shadow-lg hover:shadow-[#437BC1]/20">
-              Register Team Now
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
+          <Link
+            href="/events/concept-fusion-2026"
+            className="w-full sm:flex-1 inline-flex items-center justify-center font-bold rounded-md bg-[#437BC1] hover:bg-[#174581] text-white border border-[#174581] shadow-lg hover:shadow-[#437BC1]/20 text-xs py-3 px-4 gap-2 transition-all"
+          >
+            Register Team Now
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
 
           <Button 
@@ -238,11 +239,12 @@ export function ConclaveCountdownCard() {
             <Button variant="outline" size="sm" onClick={() => setIsPassPreviewOpen(false)} className="text-xs">
               Close Preview
             </Button>
-            <Link href="/events/concept-fusion-2026">
-              <Button variant="teal" size="sm" className="text-xs gap-1.5">
-                Register For This Conclave
-                <ArrowRight className="h-3 w-3" />
-              </Button>
+            <Link
+              href="/events/concept-fusion-2026"
+              className="inline-flex items-center justify-center font-medium rounded-md bg-[#437BC1] hover:bg-[#174581] text-white border border-[#174581] shadow-sm text-xs py-1.5 px-3 gap-1.5 transition-colors"
+            >
+              Register For This Conclave
+              <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
         </div>

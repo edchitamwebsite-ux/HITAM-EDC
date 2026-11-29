@@ -139,26 +139,20 @@ export function FlagshipConclaveCard() {
       </div>
 
       {/* Action Buttons - Respecting Real Lifecycle Status */}
-      <div className="mt-6 pt-4 border-t border-[#376996]/60 flex items-center gap-3">
+      <div suppressHydrationWarning className="mt-6 pt-4 border-t border-[#376996]/60 flex items-center gap-3">
         {lifecycle.lifecycle_status === 'Completed' ? (
-          <Link href={`/events/${eventSlug}`} className="flex-1">
-            <Button
-              variant="white-primary"
-              size="md"
-              className="w-full text-xs gap-1.5"
-            >
-              Conclave Concluded · View Highlights →
-            </Button>
+          <Link
+            href={`/events/${eventSlug}`}
+            className="flex-1 inline-flex items-center justify-center font-bold rounded-md bg-white hover:bg-slate-100 text-[#1D3461] border border-transparent shadow-sm text-xs gap-1.5 py-2.5 px-4"
+          >
+            Conclave Concluded · View Highlights →
           </Link>
         ) : lifecycle.lifecycle_status === 'Ongoing' ? (
-          <Link href={`/events/${eventSlug}`} className="flex-1">
-            <Button
-              variant="white-primary"
-              size="md"
-              className="w-full text-xs gap-1.5 bg-emerald-100 text-emerald-950 hover:bg-emerald-200"
-            >
-              Live Now · Event In Progress →
-            </Button>
+          <Link
+            href={`/events/${eventSlug}`}
+            className="flex-1 inline-flex items-center justify-center font-bold rounded-md text-xs gap-1.5 bg-emerald-100 text-emerald-950 hover:bg-emerald-200 border border-transparent shadow-sm py-2.5 px-4"
+          >
+            Live Now · Event In Progress →
           </Link>
         ) : lifecycle.can_register && spotsLeft > 0 ? (
           <Button
@@ -189,14 +183,11 @@ export function FlagshipConclaveCard() {
           </Button>
         )}
 
-        <Link href={`/events/${eventSlug}`}>
-          <Button
-            variant="outline-dark"
-            size="md"
-            className="text-xs"
-          >
-            Details
-          </Button>
+        <Link
+          href={`/events/${eventSlug}`}
+          className="inline-flex items-center justify-center font-medium rounded-md bg-transparent hover:bg-white/10 text-white border border-[#376996] text-xs py-2 px-3 transition-colors"
+        >
+          Details
         </Link>
       </div>
 

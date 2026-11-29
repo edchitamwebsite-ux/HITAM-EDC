@@ -92,6 +92,7 @@ export default function StudentDashboardPage() {
     initials: 'SI'
   });
   const [isLoggedIn, setIsLoggedIn] = React.useState(false);
+  const [isMounted, setIsMounted] = React.useState(false);
 
   const loadData = React.useCallback(() => {
     // 1. Synchronize Profile
@@ -161,6 +162,7 @@ export default function StudentDashboardPage() {
   }, []);
 
   React.useEffect(() => {
+    setIsMounted(true);
     loadData();
   }, [loadData]);
 
@@ -249,13 +251,13 @@ export default function StudentDashboardPage() {
   });
 
   return (
-    <div className="bg-[#F8FAFC] text-slate-800 min-h-screen pb-24 font-sans">
+    <div suppressHydrationWarning className="bg-[#F8FAFC] text-slate-800 min-h-screen pb-24 font-sans">
       
       {/* Dashboard Top Banner (Editorial Canvas) */}
       <section className="py-8 border-b border-[#E2E8F0] bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {!isLoggedIn && (
-            <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-md mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          {(!isMounted || !isLoggedIn) && (
+            <div suppressHydrationWarning className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-md mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <span>You are currently viewing the guest portal. Sign in with your college account to view personalized conclave tickets and lab bay schedules.</span>
               <Link href="/auth/login" className="font-bold underline text-[#1D3461] hover:text-[#174581] shrink-0">
                 Sign In to College Account →
@@ -265,22 +267,22 @@ export default function StudentDashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             
             <div className="flex items-center gap-4">
-              <div className="h-16 w-16 rounded-md bg-[#1D3461] border border-[#174581] flex items-center justify-center text-white font-bold text-2xl shadow-xs">
+              <div suppressHydrationWarning className="h-16 w-16 rounded-md bg-[#1D3461] border border-[#174581] flex items-center justify-center text-white font-bold text-2xl shadow-xs">
                 {userProfile.initials}
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-bold text-[#1D3461] font-heading tracking-tight">
+                  <h1 suppressHydrationWarning className="text-xl sm:text-2xl font-bold text-[#1D3461] font-heading tracking-tight">
                     {userProfile.fullName}
                   </h1>
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#174581]/10 text-[#174581] border border-[#174581]/20">
+                  <span suppressHydrationWarning className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#174581]/10 text-[#174581] border border-[#174581]/20">
                     {userProfile.role}
                   </span>
-                  <span className="text-[10px] font-mono text-slate-500 font-semibold">
+                  <span suppressHydrationWarning className="text-[10px] font-mono text-slate-500 font-semibold">
                     [{userProfile.rollNo}]
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1 font-mono">
+                <p suppressHydrationWarning className="text-xs text-slate-500 mt-1 font-mono">
                   {userProfile.college} · {userProfile.department} · {userProfile.email}
                 </p>
               </div>
@@ -305,14 +307,12 @@ export default function StudentDashboardPage() {
                 <span>Book Lab Bay</span>
               </button>
 
-              <Link href="/startups/submit">
-                <button
-                  type="button"
-                  className="px-3.5 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
-                  <span>Submit Pitch</span>
-                </button>
+              <Link
+                href="/startups/submit"
+                className="px-3.5 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
+                <span>Submit Pitch</span>
               </Link>
             </div>
 
@@ -333,7 +333,7 @@ export default function StudentDashboardPage() {
               }`}
             >
               <TicketIcon className="h-4 w-4" />
-              1. Conclave Passes ({myTeams.length || registrations.length})
+              <span>1. Conclave Passes (<span suppressHydrationWarning>{myTeams.length || registrations.length}</span>)</span>
             </button>
 
             <button
@@ -345,7 +345,7 @@ export default function StudentDashboardPage() {
               }`}
             >
               <Rocket className="h-4 w-4" />
-              2. Venture Traction & Milestones ({startups.length})
+              <span>2. Venture Traction & Milestones (<span suppressHydrationWarning>{startups.length}</span>)</span>
             </button>
 
             <button
@@ -357,7 +357,7 @@ export default function StudentDashboardPage() {
               }`}
             >
               <Cpu className="h-4 w-4" />
-              3. Makerspace & Patent Clinic ({bookings.length})
+              <span>3. Makerspace & Patent Clinic (<span suppressHydrationWarning>{bookings.length}</span>)</span>
             </button>
 
             <button
@@ -369,7 +369,7 @@ export default function StudentDashboardPage() {
               }`}
             >
               <Users className="h-4 w-4" />
-              4. Co-Founder Matchmaking ({builders.length})
+              <span>4. Co-Founder Matchmaking (<span suppressHydrationWarning>{builders.length}</span>)</span>
             </button>
 
             <button
@@ -405,10 +405,11 @@ export default function StudentDashboardPage() {
                     High-contrast credentials required for gate admittance at HITAM Green Campus Concourse.
                   </p>
                 </div>
-                <Link href="/events/concept-fusion-2026">
-                  <button className="px-3 py-1.5 text-xs font-semibold text-[#1D3461] bg-white border border-[#E2E8F0] rounded hover:bg-slate-50 cursor-pointer">
-                    Browse Flagship Events
-                  </button>
+                <Link
+                  href="/events/concept-fusion-2026"
+                  className="px-3 py-1.5 text-xs font-semibold text-[#1D3461] bg-white border border-[#E2E8F0] rounded hover:bg-slate-50 cursor-pointer inline-block"
+                >
+                  Browse Flagship Events
                 </Link>
               </div>
 
@@ -466,10 +467,11 @@ export default function StudentDashboardPage() {
                   <p className="text-xs text-slate-500 leading-relaxed">
                     You haven&apos;t registered for Concept Fusion 2026 or idea validation camps yet.
                   </p>
-                  <Link href="/events/concept-fusion-2026" className="inline-block pt-2">
-                    <button className="px-4 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded">
-                      Register Your Team Now
-                    </button>
+                  <Link
+                    href="/events/concept-fusion-2026"
+                    className="inline-block mt-2 px-4 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded text-center"
+                  >
+                    Register Your Team Now
                   </Link>
                 </div>
               )}
@@ -490,11 +492,12 @@ export default function StudentDashboardPage() {
                     Institutional IP progress, Technology Readiness Levels (TRL), and seed disbursement logging.
                   </p>
                 </div>
-                <Link href="/startups/submit">
-                  <button className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded cursor-pointer inline-flex items-center gap-1">
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>New Venture Pitch</span>
-                  </button>
+                <Link
+                  href="/startups/submit"
+                  className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>New Venture Pitch</span>
                 </Link>
               </div>
 
@@ -613,10 +616,11 @@ export default function StudentDashboardPage() {
                 <p className="text-xs text-slate-500 leading-relaxed">
                   You haven&apos;t submitted a venture pitch or your pitch is currently under review by the EDC screening committee.
                 </p>
-                <Link href="/startups/submit" className="inline-block pt-2">
-                  <button className="px-4 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded cursor-pointer">
-                    Submit Venture Pitch
-                  </button>
+                <Link
+                  href="/startups/submit"
+                  className="inline-block mt-2 px-4 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded cursor-pointer text-center"
+                >
+                  Submit Venture Pitch
                 </Link>
               </div>
             )}

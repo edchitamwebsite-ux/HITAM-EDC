@@ -142,8 +142,11 @@ export async function middleware(request: NextRequest) {
       return response;
     }
 
-    // Unauthorized non-admin user attempting admin access - redirect to student dashboard
-    return NextResponse.redirect(new URL('/dashboard?error=unauthorized_admin', request.url));
+    // Non-admin user attempting admin access - guide to login to authenticate as administrator
+    const redirectUrl = new URL('/auth/login', request.url);
+    redirectUrl.searchParams.set('next', pathname);
+    redirectUrl.searchParams.set('error', 'admin_required');
+    return NextResponse.redirect(redirectUrl);
   }
 
   return response;

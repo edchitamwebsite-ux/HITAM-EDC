@@ -20,6 +20,15 @@ function LoginFormContent() {
   const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  React.useEffect(() => {
+    const urlError = searchParams.get('error');
+    if (urlError === 'admin_required') {
+      setError('Administrative privileges required. Please sign in with your official administrator credentials.');
+    } else if (urlError === 'unauthorized_admin') {
+      setError('The account signed in is not authorized for administrator access. Please sign in with an executive administrator account.');
+    }
+  }, [searchParams]);
+
   const supabase = createClient();
 
   const handleGoogleLogin = async () => {
