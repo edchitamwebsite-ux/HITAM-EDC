@@ -175,7 +175,13 @@ export async function POST(request: Request) {
       if (!rpcError && rpcResult) {
         if (!rpcResult.success) {
           if (rpcResult.status === 404) {
-            await checkAndRecordFailure(ip, supabase);
+            const recorded = await checkAndRecordFailure(ip, supabase);
+            if (!recorded.allowed) {
+              return NextResponse.json(
+                { error: 'Too many invalid invite code attempts. Please wait 1 minute before trying again.' },
+                { status: 429 }
+              );
+            }
           }
           return NextResponse.json(
             { error: rpcResult.error || 'Failed to join team.' },
