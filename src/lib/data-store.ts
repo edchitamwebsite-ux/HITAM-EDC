@@ -391,10 +391,16 @@ export async function syncFromSupabase() {
       localStorage.setItem('edc_events_registry', JSON.stringify(eventsData));
     }
 
-    // 4. Student Pitches
-    const { data: pitchesData } = await supabase.from('student_pitches').select('*').order('created_at', { ascending: false });
-    if (pitchesData) {
-      localStorage.setItem('edc_pitches_registry', JSON.stringify(pitchesData));
+    // Check if active auth session exists before requesting protected RLS tables
+    const { data: sessionData } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    const hasActiveSession = Boolean(sessionData?.session);
+
+    // 4. Student Pitches (Protected by RLS - query only if session exists)
+    if (hasActiveSession) {
+      const { data: pitchesData } = await supabase.from('student_pitches').select('*').order('created_at', { ascending: false });
+      if (pitchesData) {
+        localStorage.setItem('edc_pitches_registry', JSON.stringify(pitchesData));
+      }
     }
 
     // 5. Mentors
@@ -489,24 +495,28 @@ export async function syncFromSupabase() {
       localStorage.setItem('edc_builder_profiles', JSON.stringify(formattedBuilders));
     }
 
-    // 11. Audit Logs
-    const { data: logsData } = await supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(50);
-    if (logsData) {
-      const formattedLogs: AuditLogEntry[] = logsData.map((l: any) => ({
-        id: l.id,
-        timestamp: l.created_at,
-        adminEmail: l.admin_email,
-        action: l.action,
-        target: l.target,
-        details: l.details,
-      }));
-      localStorage.setItem('edc_audit_logs', JSON.stringify(formattedLogs));
+    // 11. Audit Logs (Protected by RLS - query only if session exists)
+    if (hasActiveSession) {
+      const { data: logsData } = await supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(50);
+      if (logsData) {
+        const formattedLogs: AuditLogEntry[] = logsData.map((l: any) => ({
+          id: l.id,
+          timestamp: l.created_at,
+          adminEmail: l.admin_email,
+          action: l.action,
+          target: l.target,
+          details: l.details,
+        }));
+        localStorage.setItem('edc_audit_logs', JSON.stringify(formattedLogs));
+      }
     }
 
-    // 12. Inquiries
-    const { data: inqData } = await supabase.from('inquiries').select('*').order('created_at', { ascending: false });
-    if (inqData) {
-      localStorage.setItem('edc_inquiries', JSON.stringify(inqData));
+    // 12. Inquiries (Protected by RLS - query only if session exists)
+    if (hasActiveSession) {
+      const { data: inqData } = await supabase.from('inquiries').select('*').order('created_at', { ascending: false });
+      if (inqData) {
+        localStorage.setItem('edc_inquiries', JSON.stringify(inqData));
+      }
     }
 
     notifyStoreUpdate('supabase_sync_complete');
