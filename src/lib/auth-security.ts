@@ -94,6 +94,21 @@ async function hmacSha256(message: string, secretKey: string): Promise<string> {
 }
 
 /**
+ * Constant-time equality check to prevent timing side-channel attacks on cryptographic signatures.
+ * Performs character-by-character XOR across the full string length without early exit.
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  if (a.length !== b.length) return false;
+
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
+
+/**
  * Creates a cryptographically signed admin session token using HMAC-SHA256
  * Format: `<base64(payload)>.<hmac_signature>`
  */
@@ -117,10 +132,10 @@ export async function verifyAdminSessionToken(token: string | undefined | null, 
     const [base64Payload, signature] = token.split('.');
     if (!base64Payload || !signature) return false;
 
-    // Verify HMAC signature first before trusting payload contents
+    // Verify HMAC signature in constant time before trusting payload contents
     const secret = overrideSecret || getAdminSecret();
     const expectedSignature = await hmacSha256(base64Payload, secret);
-    if (signature !== expectedSignature) {
+    if (!constantTimeEqual(signature, expectedSignature)) {
       return false;
     }
 
@@ -173,7 +188,7 @@ export async function verifyStudentSessionToken(token: string | undefined | null
 
     const secret = overrideSecret || getStudentSecret();
     const expectedSignature = await hmacSha256(base64Payload, secret);
-    if (signature !== expectedSignature) {
+    if (!constantTimeEqual(signature, expectedSignature)) {
       return { valid: false };
     }
 

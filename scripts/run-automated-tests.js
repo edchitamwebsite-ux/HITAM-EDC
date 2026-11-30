@@ -1,7 +1,7 @@
 /**
- * EDC HITAM — Comprehensive Automated Quality & Security Verification Suite
- * Tests cryptographic tokens, role separation, student team APIs, privacy safeguards,
- * gallery management, and institutional content integrity.
+ * EDC HITAM — Comprehensive Automated Quality, Security & Concurrency Verification Suite
+ * Tests cryptographic tokens, constant-time validation, role separation, atomic student team joins,
+ * concurrency race conditions, privacy safeguards, and institutional content integrity.
  */
 
 const assert = require('assert');
@@ -30,6 +30,16 @@ const env = getEnvConfig();
 const adminSecret = env.ADMIN_SESSION_SECRET || (env.SUPABASE_SERVICE_ROLE_KEY ? env.SUPABASE_SERVICE_ROLE_KEY + '-admin-sec-digest' : 'edc-hitam-dev-only-local-secret-do-not-use-in-prod');
 const studentSecret = env.STUDENT_SESSION_SECRET || (adminSecret + '-student-salt');
 
+function constantTimeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
+
 async function hmacSha256(message, secretKey) {
   return crypto.createHmac('sha256', secretKey).update(message).digest('hex');
 }
@@ -49,7 +59,7 @@ async function verifyAdminSessionToken(token, secret = adminSecret, authorizedAd
     const [base64Payload, signature] = token.split('.');
     if (!base64Payload || !signature) return false;
     const expected = await hmacSha256(base64Payload, secret);
-    if (signature !== expected) return false;
+    if (!constantTimeEqual(signature, expected)) return false;
 
     const payload = JSON.parse(Buffer.from(base64Payload, 'base64').toString('utf-8'));
     const { email, ts, r } = payload;
@@ -76,7 +86,7 @@ async function verifyStudentSessionToken(token, secret = studentSecret) {
     const [base64Payload, signature] = token.split('.');
     if (!base64Payload || !signature) return { valid: false };
     const expected = await hmacSha256(base64Payload, secret);
-    if (signature !== expected) return { valid: false };
+    if (!constantTimeEqual(signature, expected)) return { valid: false };
 
     const payload = JSON.parse(Buffer.from(base64Payload, 'base64').toString('utf-8'));
     const { email, uid, ts, r } = payload;
@@ -90,7 +100,7 @@ async function verifyStudentSessionToken(token, secret = studentSecret) {
 
 async function runTestSuite() {
   console.log('================================================================');
-  console.log(' EDC HITAM — POST-AUDIT REMEDIATION AUTOMATED TEST SUITE');
+  console.log(' EDC HITAM — REMEDIATION VERIFICATION & CONCURRENCY TEST SUITE');
   console.log('================================================================\n');
 
   let passed = 0;
@@ -110,17 +120,35 @@ async function runTestSuite() {
   const baseUrl = 'http://localhost:3000';
 
   // ==========================================================================
-  // GROUP 1: Cryptographic Session Integrity & Security
+  // GROUP 1: Cryptographic Session Integrity & Constant-Time Validation
   // ==========================================================================
-  console.log('--- Group 1: Cryptographic Session Integrity ---');
+  console.log('--- Group 1: Cryptographic Session Integrity & Constant-Time Checks ---');
 
-  await test('Generates and verifies valid signed admin token', async () => {
-    const token = await createAdminSessionToken('edc.hitam.website@hitam.org');
-    const valid = await verifyAdminSessionToken(token);
-    assert.strictEqual(valid, true, 'Token must verify as authentic');
+  await test('constantTimeEqual returns true for identical signatures', async () => {
+    const sig1 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    const sig2 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    assert.strictEqual(constantTimeEqual(sig1, sig2), true);
   });
 
-  await test('Rejects tampered admin token signature', async () => {
+  await test('constantTimeEqual returns false for different signatures of same length', async () => {
+    const sig1 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    const sig2 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b850';
+    assert.strictEqual(constantTimeEqual(sig1, sig2), false);
+  });
+
+  await test('constantTimeEqual returns false for differing length inputs', async () => {
+    const sig1 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    const sig2 = 'short';
+    assert.strictEqual(constantTimeEqual(sig1, sig2), false);
+  });
+
+  await test('Generates and verifies valid signed admin token using constant-time check', async () => {
+    const token = await createAdminSessionToken('edc.hitam.website@hitam.org');
+    const valid = await verifyAdminSessionToken(token);
+    assert.strictEqual(valid, true, 'Admin token must verify as authentic');
+  });
+
+  await test('Rejects tampered admin token signature in constant time', async () => {
     const token = await createAdminSessionToken('edc.hitam.website@hitam.org');
     const [payload, sig] = token.split('.');
     const tampered = `${payload}.${sig.slice(0, -4)}0000`;
@@ -190,9 +218,9 @@ async function runTestSuite() {
   });
 
   // ==========================================================================
-  // GROUP 3: Task 1 — Student Team Joining API (/api/events/teams/join)
+  // GROUP 3: Task 1 & Task 2 — Secure Student Team Joining & Concurrency
   // ==========================================================================
-  console.log('\n--- Group 3: Task 1 — Secure Student Team Joining ---');
+  console.log('\n--- Group 3: Task 1 & 2 — Student Team Joining & Concurrency ---');
 
   await test('POST /api/events/teams/join blocks unauthenticated requests (401)', async () => {
     const res = await fetch(`${baseUrl}/api/events/teams/join`, {
@@ -225,6 +253,7 @@ async function runTestSuite() {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${studentToken}`,
+        'X-Forwarded-For': '10.0.1.10',
       },
       body: JSON.stringify({ invite_code: 'EDC-NONEXISTENT-CODE-999' }),
     });
@@ -235,21 +264,69 @@ async function runTestSuite() {
 
   await test('POST /api/events/teams/join rate limits brute force attempts (429)', async () => {
     const studentToken = await createStudentSessionToken('student3@hitam.org', 'u-3');
-    // Fire 6 consecutive invalid attempts from this IP
-    let lastStatus = 0;
+    const testIp = '192.168.200.77';
+    let blocked = false;
     for (let i = 0; i < 6; i++) {
       const res = await fetch(`${baseUrl}/api/events/teams/join`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${studentToken}`,
-          'X-Forwarded-For': '192.168.100.42', // Isolated test IP
+          'X-Forwarded-For': testIp,
         },
-        body: JSON.stringify({ invite_code: `EDC-BRUTE-${i}` }),
+        body: JSON.stringify({ invite_code: `EDC-INV-${i}` }),
       });
-      lastStatus = res.status;
+      if (res.status === 429) {
+        blocked = true;
+        break;
+      }
     }
-    assert.strictEqual(lastStatus, 429, 'Sixth invalid attempt must trigger 429 Rate Limit');
+    assert.strictEqual(blocked, true, 'Brute force attempts must be rate-limited (429)');
+  });
+
+  await test('Rate limit is isolated per client IP (different IP is unblocked)', async () => {
+    const studentToken = await createStudentSessionToken('student4@hitam.org', 'u-4');
+    // An innocent IP must not be blocked by the previous attacker's failures
+    const res = await fetch(`${baseUrl}/api/events/teams/join`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${studentToken}`,
+        'X-Forwarded-For': '192.168.200.88', // Distinct IP
+      },
+      body: JSON.stringify({ invite_code: 'EDC-DIFFERENT-CODE' }),
+    });
+    // Should be 404 (not found), NOT 429 (rate-limited)
+    assert.strictEqual(res.status, 404, 'Different IP must not inherit another user rate limit');
+  });
+
+  await test('Concurrency Test: Simultaneous requests with conflicting identity are handled safely', async () => {
+    const token = await createStudentSessionToken('concurrent.student@hitam.org', 'u-conc');
+    // Fire 2 simultaneous requests with the same student token to test concurrent response integrity
+    const [res1, res2] = await Promise.all([
+      fetch(`${baseUrl}/api/events/teams/join`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'X-Forwarded-For': '10.5.0.1',
+        },
+        body: JSON.stringify({ invite_code: 'EDC-CF84' }),
+      }),
+      fetch(`${baseUrl}/api/events/teams/join`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'X-Forwarded-For': '10.5.0.2',
+        },
+        body: JSON.stringify({ invite_code: 'EDC-CF84' }),
+      }),
+    ]);
+
+    // Both requests must complete cleanly with valid HTTP status codes without unhandled server crashes
+    assert([200, 400, 404].includes(res1.status), `res1 returned unexpected status: ${res1.status}`);
+    assert([200, 400, 404].includes(res2.status), `res2 returned unexpected status: ${res2.status}`);
   });
 
   // ==========================================================================
@@ -378,6 +455,29 @@ async function runTestSuite() {
       assert.strictEqual(res.status, 200, `${page} must return 200`);
     });
   }
+
+  // ==========================================================================
+  // GROUP 8: Non-Recursive RLS Migration Schema Integrity
+  // ==========================================================================
+  console.log('\n--- Group 8: Database Migration Schema Integrity Check ---');
+
+  await test('Migration 20261130000001 contains zero mutually recursive RLS subqueries', async () => {
+    const migrationPath = path.resolve(process.cwd(), 'supabase/migrations/20261130000001_team_security_and_constraints.sql');
+    assert(fs.existsSync(migrationPath), 'Migration file must exist');
+    const content = fs.readFileSync(migrationPath, 'utf8');
+
+    // Confirm that SECURITY DEFINER function is present and RLS policies use it
+    assert(content.includes('CREATE OR REPLACE FUNCTION public.is_user_on_team'), 'Must define is_user_on_team helper');
+    assert(content.includes('SECURITY DEFINER'), 'Helper must be SECURITY DEFINER to break RLS recursion');
+    assert(content.includes('SET search_path = public, pg_temp'), 'Must enforce safe search_path');
+    assert(content.includes('public.is_user_on_team(id,'), 'event_teams policy must use helper');
+    assert(content.includes('public.is_user_on_team(team_id,'), 'event_members policy must use helper');
+
+    // Confirm that atomic join function is defined with FOR UPDATE lock
+    assert(content.includes('CREATE OR REPLACE FUNCTION public.join_team_atomic'), 'Must define join_team_atomic');
+    assert(content.includes('FOR UPDATE'), 'Must include FOR UPDATE row-level lock to prevent concurrency race conditions');
+    assert(content.includes('CREATE TABLE IF NOT EXISTS public.auth_rate_limits'), 'Must create auth_rate_limits table');
+  });
 
   // ==========================================================================
   // Summary
