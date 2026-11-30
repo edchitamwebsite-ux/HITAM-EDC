@@ -5,14 +5,18 @@ const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1
 
 export function getSafeSupabaseUrl(rawUrl?: string): string {
   let url = (rawUrl || '').trim().replace(/^['"]|['"]$/g, '');
-  if (!url || url.includes('your-project') || url === 'undefined' || url === 'null') {
+  // Guard against accidental key-in-URL swaps (e.g. pasting sb_publishable_... into URL)
+  if (!url || url.startsWith('sb_') || url.includes('your-project') || url === 'undefined' || url === 'null') {
     return DEFAULT_SUPABASE_URL;
   }
   if (!url.startsWith('http://') && !url.startsWith('https://')) {
     url = `https://${url}`;
   }
   try {
-    new URL(url);
+    const parsed = new URL(url);
+    if (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost') {
+      return DEFAULT_SUPABASE_URL;
+    }
     return url;
   } catch {
     return DEFAULT_SUPABASE_URL;
@@ -21,7 +25,8 @@ export function getSafeSupabaseUrl(rawUrl?: string): string {
 
 export function getSafeSupabaseKey(rawKey?: string): string {
   const key = (rawKey || '').trim().replace(/^['"]|['"]$/g, '');
-  if (!key || key.includes('your-anon-key') || key === 'undefined' || key === 'null') {
+  // Guard against accidental URL-in-key swaps (e.g. pasting https://... into Key)
+  if (!key || key.startsWith('http://') || key.startsWith('https://') || key.includes('supabase.co') || key.includes('your-anon-key') || key === 'undefined' || key === 'null') {
     return DEFAULT_SUPABASE_ANON_KEY;
   }
   return key;
