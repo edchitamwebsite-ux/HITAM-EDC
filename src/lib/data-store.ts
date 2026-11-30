@@ -247,7 +247,7 @@ const DEFAULT_MAKERSPACE_BAYS: MakerspaceBay[] = [
   },
 ];
 
-const DEFAULT_SYSTEM_CONTROLS: SystemControls = {
+export const DEFAULT_SYSTEM_CONTROLS: SystemControls = {
   maintenanceMode: false,
   registrationFreeze: false,
   pitchIntakeActive: true,
@@ -556,57 +556,11 @@ export async function saveHeroConfigAsync(config: Partial<HeroConfig>): Promise<
       if (res.ok) {
         return { success: true, data: updated };
       }
-    } catch (apiErr) {
-      console.warn('API /api/admin/system-config failed, trying direct Supabase client fallback:', apiErr);
-    }
-
-    const supabase = getSupabase();
-    if (supabase) {
-      try {
-        const { data: currentRecord } = await supabase.from('system_config').select('stats').eq('id', 'primary').maybeSingle();
-        const existingStats = (currentRecord && currentRecord.stats && typeof currentRecord.stats === 'object' && !Array.isArray(currentRecord.stats))
-          ? currentRecord.stats
-          : {};
-
-        const packedStats = {
-          ...existingStats,
-          metrics: updated.stats,
-          eyebrow: updated.eyebrow,
-          primaryCtaText: updated.primaryCtaText,
-          secondaryCtaText: updated.secondaryCtaText,
-          endorsements: updated.endorsements,
-          conclaveTitle: updated.conclaveTitle,
-          conclaveTagline: updated.conclaveTagline,
-        };
-
-        const { error } = await supabase.from('system_config').upsert({
-          id: 'primary',
-          headline: updated.headline,
-          subheadline: updated.subheadline,
-          ticker_text: updated.tickerText,
-          ticker_active: updated.tickerActive,
-          ticker_urgent: updated.tickerUrgent,
-          conclave_spots_total: updated.conclaveSpotsTotal,
-          conclave_spots_registered: updated.conclaveSpotsRegistered,
-          conclave_prize: updated.conclavePrize,
-          conclave_dates: updated.conclaveDates,
-          eyebrow: updated.eyebrow,
-          primary_cta_text: updated.primaryCtaText,
-          secondary_cta_text: updated.secondaryCtaText,
-          endorsements: updated.endorsements,
-          conclave_title: updated.conclaveTitle,
-          conclave_tagline: updated.conclaveTagline,
-          stats: packedStats,
-          updated_at: new Date().toISOString(),
-        });
-        if (error) {
-          console.error('Supabase system_config error:', error);
-          return { success: false, data: updated, error };
-        }
-      } catch (err) {
-        console.error('Supabase system_config exception:', err);
-        return { success: false, data: updated, error: err };
-      }
+      const errJson = await res.json().catch(() => null);
+      return { success: false, data: updated, error: errJson?.error || 'Server rejected configuration update' };
+    } catch (apiErr: any) {
+      console.warn('API /api/admin/system-config connection failed:', apiErr?.message);
+      return { success: false, data: updated, error: 'Could not connect to EDC server. Please ensure dev server is running.' };
     }
   }
   return { success: true, data: updated };
@@ -1969,18 +1923,7 @@ export function logAdminAction(action: string, target: string, details: string):
     localStorage.setItem('edc_audit_logs', JSON.stringify(updated));
     notifyStoreUpdate('audit_logs');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('audit_logs').insert({
-        admin_email: newEntry.adminEmail,
-        action: newEntry.action,
-        target: newEntry.target,
-        details: newEntry.details,
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase logAdminAction error:', error);
-      });
-    }
+    // Audit log recorded locally; server routes maintain authoritative persistent audit trail
   }
   return newEntry;
 }

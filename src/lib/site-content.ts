@@ -384,43 +384,11 @@ export async function saveSiteContentAsync(content: Partial<SiteContent>): Promi
       if (res.ok) {
         return { success: true, data: updated };
       }
-    } catch (apiErr) {
-      console.warn('API /api/admin/system-config failed for site content, trying direct fallback:', apiErr);
-    }
-
-    try {
-      const supabase = createClient();
-      if (supabase) {
-        // Fetch current system_config to merge into stats JSONB
-        const { data: currentConfig } = await supabase.from('system_config').select('stats').eq('id', 'primary').maybeSingle();
-        let currentStats: any = {};
-        if (currentConfig && currentConfig.stats) {
-          if (Array.isArray(currentConfig.stats)) {
-            currentStats = { metrics: currentConfig.stats };
-          } else if (typeof currentConfig.stats === 'object') {
-            currentStats = currentConfig.stats;
-          }
-        }
-
-        const packedStats = {
-          ...currentStats,
-          siteContent: updated,
-        };
-
-        const { error } = await supabase.from('system_config').upsert({
-          id: 'primary',
-          stats: packedStats,
-          updated_at: new Date().toISOString(),
-        });
-
-        if (error) {
-          console.error('Supabase siteContent sync error:', error);
-          return { success: false, data: updated, error };
-        }
-      }
-    } catch (err) {
-      console.error('Supabase siteContent exception:', err);
-      return { success: false, data: updated, error: err };
+      const errJson = await res.json().catch(() => null);
+      return { success: false, data: updated, error: errJson?.error || 'Server rejected CMS content update' };
+    } catch (apiErr: any) {
+      console.warn('API /api/admin/system-config failed for site content:', apiErr?.message);
+      return { success: false, data: updated, error: 'Could not connect to EDC server. Please ensure dev server is running.' };
     }
   }
   return { success: true, data: updated };

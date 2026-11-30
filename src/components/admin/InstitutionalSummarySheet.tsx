@@ -81,7 +81,7 @@ export function InstitutionalSummarySheet({ isOpen, onClose, metrics }: Institut
           {/* Official Letterhead Header */}
           <div className="border-b-2 border-[#1D3461] pb-6 text-center space-y-1 relative">
             <div className="inline-block px-3 py-0.5 mb-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-[10px] font-mono text-[#5A83B5] font-bold tracking-widest uppercase">
-              UGC Autonomous Institution · Approved by AICTE · NAAC Accredited 'A+' Grade
+              UGC Autonomous Institution · Approved by AICTE · NAAC Accredited &apos;A+&apos; Grade
             </div>
             <h1 className="text-xl sm:text-2xl font-black font-heading tracking-tight text-[#1D3461] uppercase">
               Hyderabad Institute of Technology and Management
@@ -90,7 +90,7 @@ export function InstitutionalSummarySheet({ isOpen, onClose, metrics }: Institut
               Gowdavelly (Village), Medchal (Mandal), Medchal-Malkajgiri Dist., Hyderabad — 501401, Telangana
             </p>
             <div className="pt-2 text-xs font-bold text-[#174581] font-mono uppercase tracking-wide">
-              Center for Entrepreneurship Development (EDCHITAM) · Institution's Innovation Council (IIC)
+              Center for Entrepreneurship Development (EDCHITAM) · Institution&apos;s Innovation Council (IIC)
             </div>
           </div>
 

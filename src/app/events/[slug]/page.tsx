@@ -432,9 +432,9 @@ export default function EventDetailPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     {event.speakers.map((spk: any, idx: number) => (
                       <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 text-center space-y-2 shadow-subtle">
-                        <div className="w-16 h-16 rounded-full bg-slate-100 mx-auto overflow-hidden border border-slate-200 flex items-center justify-center">
+                        <div className="w-16 h-16 rounded-full bg-slate-100 mx-auto overflow-hidden border border-slate-200 flex items-center justify-center relative">
                           {spk.photo_url || spk.avatar ? (
-                            <img src={spk.photo_url || spk.avatar} alt={spk.name} className="w-full h-full object-cover" />
+                            <Image src={spk.photo_url || spk.avatar} alt={spk.name} width={64} height={64} className="w-full h-full object-cover" />
                           ) : (
                             <Users className="h-7 w-7 text-slate-400" />
                           )}
@@ -488,9 +488,9 @@ export default function EventDetailPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {event.gallery_images.map((img: any, idx: number) => (
                       <div key={img.id || idx} className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video relative group">
-                        <img src={img.url} alt={img.caption || 'Event photograph'} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        <Image src={img.url} alt={img.caption || 'Event photograph'} fill className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="(max-width: 768px) 50vw, 33vw" />
                         {img.caption && (
-                          <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-1.5 text-white text-[10px] text-center truncate">
+                          <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-1.5 text-white text-[10px] text-center truncate z-10">
                             {img.caption}
                           </div>
                         )}
@@ -507,7 +507,7 @@ export default function EventDetailPage() {
                   <div className="flex flex-wrap items-center gap-4 p-5 rounded-2xl bg-white border border-slate-200">
                     {event.sponsors.map((sp: any, idx: number) => (
                       <div key={idx} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
-                        {sp.logo_url && <img src={sp.logo_url} alt={sp.name} className="h-5 w-auto object-contain" />}
+                        {sp.logo_url && <Image src={sp.logo_url} alt={sp.name || 'Sponsor'} width={24} height={20} className="h-5 w-auto object-contain" />}
                         <span>{sp.name || sp.organization}</span>
                       </div>
                     ))}

@@ -157,7 +157,11 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error('Events API upsert error:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      const isPermDenied = error.message?.toLowerCase().includes('permission denied') || error.code === '42501';
+      const userFriendlyMessage = isPermDenied
+        ? 'Database write permission denied: SUPABASE_SERVICE_ROLE_KEY must be configured in server environment to persist changes to Supabase Cloud.'
+        : error.message;
+      return NextResponse.json({ error: userFriendlyMessage }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, data });

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { createAdminSessionToken, createStudentSessionToken } from '@/lib/auth-security';
+import { createAdminSessionToken, createStudentSessionToken, getAuthorizedAdminEmails } from '@/lib/auth-security';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,17 +17,7 @@ export async function GET(request: Request) {
       const userEmail = (user.email || '').toLowerCase().trim();
 
       // Check if user is an authorized admin
-      const masterAdminEmail = (process.env.ADMIN_EMAIL || 'edc.hitam.website@hitam.org').toLowerCase().trim();
-      const backupAdminEmail = (process.env.BACKUP_ADMIN_EMAIL || 'admin@hitam.org').toLowerCase().trim();
-      const authorizedAdminEmails = new Set([
-        masterAdminEmail,
-        backupAdminEmail,
-        'edc.hitam.website@hitam.org',
-        'admin@hitam.org',
-        'edc@hitam.org',
-        'edc.hitam.website@gmail.com',
-      ]);
-
+      const authorizedAdminEmails = getAuthorizedAdminEmails();
       let isAdmin = authorizedAdminEmails.has(userEmail);
 
       if (!isAdmin) {

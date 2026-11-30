@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { verifyAdminSessionToken, verifyStudentSessionToken, createAdminSessionToken } from '@/lib/auth-security';
+import { verifyAdminSessionToken, verifyStudentSessionToken, createAdminSessionToken, getAuthorizedAdminEmails } from '@/lib/auth-security';
 
 const DEFAULT_SUPABASE_URL = 'https://zuqysklqojrsnfumxhrc.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1b';
@@ -96,21 +96,12 @@ export async function middleware(request: NextRequest) {
     if (!user) {
       const redirectUrl = new URL('/auth/login', request.url);
       redirectUrl.searchParams.set('next', pathname);
+      redirectUrl.searchParams.set('error', 'admin_required');
       return NextResponse.redirect(redirectUrl);
     }
 
     const userEmail = (user.email || '').toLowerCase().trim();
-    const envAdmin = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
-    const envBackup = (process.env.BACKUP_ADMIN_EMAIL || '').toLowerCase().trim();
-    const authorizedAdmins = new Set([
-      'edc.hitam.website@hitam.org',
-      'admin@hitam.org',
-      'edc@hitam.org',
-      'edc.hitam.website@gmail.com',
-      ...(envAdmin ? [envAdmin] : []),
-      ...(envBackup ? [envBackup] : []),
-    ]);
-
+    const authorizedAdmins = getAuthorizedAdminEmails();
     const isEmailAdmin = authorizedAdmins.has(userEmail);
 
     let isRoleAdmin = false;

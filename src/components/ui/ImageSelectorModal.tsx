@@ -152,10 +152,12 @@ export function ImageSelectorModal({
                 >
                   {/* Thumbnail */}
                   <div className="relative w-full h-32 bg-slate-100 flex items-center justify-center p-2 overflow-hidden">
-                    <img
+                    <Image
                       src={asset.path}
                       alt={asset.name}
-                      className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-200"
+                      fill
+                      className="object-contain p-2 group-hover:scale-105 transition-transform duration-200"
+                      sizes="(max-width: 768px) 50vw, 25vw"
                     />
                     {isSelected && (
                       <div className="absolute top-2 right-2 h-5 w-5 rounded-full bg-[#174581] text-white flex items-center justify-center shadow">

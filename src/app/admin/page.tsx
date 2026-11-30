@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import NextImage from 'next/image';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -317,11 +318,11 @@ export default function AdminConsolePage() {
         setIsSavedHero(true);
         setTimeout(() => setIsSavedHero(false), 4000);
       } else {
-        setHeroSaveError('Saved locally, but Supabase Cloud sync encountered an error. Check console.');
+        setHeroSaveError(res.error || 'Saved locally, but Supabase Cloud sync encountered an error.');
       }
     } catch (err: any) {
       isHeroFormDirty.current = false;
-      setHeroSaveError('Saved locally.');
+      setHeroSaveError(err?.message || 'Saved locally.');
     } finally {
       setIsSavingHero(false);
     }
@@ -348,11 +349,11 @@ export default function AdminConsolePage() {
         setIsSavedContent(true);
         setTimeout(() => setIsSavedContent(false), 4000);
       } else {
-        setContentSaveError('Saved locally, but Supabase Cloud sync encountered an error. Check console.');
+        setContentSaveError(res.error || 'Saved locally, but Supabase Cloud sync encountered an error.');
       }
     } catch (err: any) {
       isContentFormDirty.current = false;
-      setContentSaveError('Saved locally.');
+      setContentSaveError(err?.message || 'Saved locally.');
     } finally {
       setIsSavingContent(false);
     }
@@ -1781,10 +1782,12 @@ export default function AdminConsolePage() {
                   .map((asset) => (
                     <Card key={asset.id} className="p-3 border-slate-200 flex flex-col justify-between hover:shadow-md transition-shadow group">
                       <div className="relative w-full h-28 bg-slate-100 rounded overflow-hidden flex items-center justify-center p-1.5 mb-2">
-                        <img
+                        <NextImage
                           src={asset.path}
                           alt={asset.name}
-                          className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform"
+                          fill
+                          className="object-contain p-1.5 group-hover:scale-105 transition-transform"
+                          sizes="(max-width: 768px) 50vw, 25vw"
                         />
                       </div>
                       <div className="space-y-1">
@@ -5061,8 +5064,8 @@ export default function AdminConsolePage() {
                         className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded font-mono text-[11px]"
                       />
                       {editingEvent.poster_url && (
-                        <div className="h-20 bg-slate-200 rounded overflow-hidden flex items-center justify-center p-1">
-                          <img src={editingEvent.poster_url} alt="Poster preview" className="max-h-full max-w-full object-contain" />
+                        <div className="h-20 bg-slate-200 rounded overflow-hidden flex items-center justify-center p-1 relative">
+                          <NextImage src={editingEvent.poster_url} alt="Poster preview" fill className="object-contain p-1" sizes="80px" unoptimized />
                         </div>
                       )}
                     </div>
@@ -5093,8 +5096,8 @@ export default function AdminConsolePage() {
                         className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded font-mono text-[11px]"
                       />
                       {editingEvent.banner_url && (
-                        <div className="h-20 bg-slate-200 rounded overflow-hidden flex items-center justify-center p-1">
-                          <img src={editingEvent.banner_url} alt="Banner preview" className="max-h-full max-w-full object-cover" />
+                        <div className="h-20 bg-slate-200 rounded overflow-hidden flex items-center justify-center p-1 relative">
+                          <NextImage src={editingEvent.banner_url} alt="Banner preview" fill className="object-cover" sizes="80px" unoptimized />
                         </div>
                       )}
                     </div>
@@ -5507,8 +5510,8 @@ export default function AdminConsolePage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                         {editingEvent.gallery_images.map((img, idx) => (
                           <div key={img.id || idx} className="p-2 rounded border border-slate-200 bg-slate-50 space-y-1.5 relative group">
-                            <div className="h-24 bg-slate-200 rounded overflow-hidden flex items-center justify-center">
-                              <img src={img.url} alt="Gallery item" className="max-h-full max-w-full object-cover" />
+                            <div className="h-24 bg-slate-200 rounded overflow-hidden flex items-center justify-center relative">
+                              <NextImage src={img.url} alt="Gallery item" fill className="object-cover" sizes="100px" unoptimized />
                             </div>
                             <input
                               type="text"

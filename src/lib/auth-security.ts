@@ -3,15 +3,35 @@
  * Protects administrative routes and sensitive payloads against tampering using HMAC-SHA256.
  */
 
+export function getAuthorizedAdminEmails(): Set<string> {
+  const envEmails = (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map(e => e.trim().toLowerCase())
+    .filter(Boolean);
+  const envAdmin = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
+  const envBackup = (process.env.BACKUP_ADMIN_EMAIL || '').toLowerCase().trim();
+
+  return new Set([
+    'edc.hitam.website@hitam.org',
+    'admin@hitam.org',
+    'edc@hitam.org',
+    'edc.hitam.website@gmail.com',
+    ...(envAdmin ? [envAdmin] : []),
+    ...(envBackup ? [envBackup] : []),
+    ...envEmails,
+  ]);
+}
+
 function getAdminSecret(): string {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (secret && secret.length >= 16) {
     return secret;
   }
-  if (process.env.NODE_ENV === 'production') {
-    console.warn('[SECURITY WARNING] ADMIN_SESSION_SECRET is not configured in production. Falling back to derived system key.');
+  const fallback = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (fallback) {
+    return fallback + '-admin-sec-digest';
   }
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'edc-hitam-dev-only-local-secret-key-2026';
+  throw new Error('ADMIN_SESSION_SECRET must be configured in environment');
 }
 
 function getStudentSecret(): string {
@@ -85,17 +105,7 @@ export async function verifyAdminSessionToken(token: string | undefined | null):
     }
 
     // Check authorized admin emails
-    const envAdmin = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
-    const envBackup = (process.env.BACKUP_ADMIN_EMAIL || '').toLowerCase().trim();
-    const authorizedAdmins = new Set([
-      'edc.hitam.website@hitam.org',
-      'admin@hitam.org',
-      'edc@hitam.org',
-      'edc.hitam.website@gmail.com',
-      ...(envAdmin ? [envAdmin] : []),
-      ...(envBackup ? [envBackup] : []),
-    ]);
-
+    const authorizedAdmins = getAuthorizedAdminEmails();
     return authorizedAdmins.has(email.toLowerCase());
   } catch {
     return false;
@@ -178,17 +188,7 @@ export async function isRequestAuthorizedAdmin(request: Request): Promise<boolea
       const { data: authData } = await supabase.auth.getUser();
       const user = authData?.user;
       if (user) {
-        const envAdmin = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
-        const envBackup = (process.env.BACKUP_ADMIN_EMAIL || '').toLowerCase().trim();
-        const authorizedAdmins = new Set([
-          'edc.hitam.website@hitam.org',
-          'admin@hitam.org',
-          'edc@hitam.org',
-          'edc.hitam.website@gmail.com',
-          ...(envAdmin ? [envAdmin] : []),
-          ...(envBackup ? [envBackup] : []),
-        ]);
-
+        const authorizedAdmins = getAuthorizedAdminEmails();
         if (authorizedAdmins.has((user.email || '').toLowerCase())) {
           return true;
         }

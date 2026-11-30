@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createAdminSessionToken, createStudentSessionToken } from '@/lib/auth-security';
+import { createAdminSessionToken, createStudentSessionToken, getAuthorizedAdminEmails } from '@/lib/auth-security';
 import { createServerClient } from '@supabase/ssr';
 
 export const dynamic = 'force-dynamic';
@@ -19,56 +19,7 @@ export async function POST(request: Request) {
     const cleanEmail = String(email).trim().toLowerCase();
     const cleanPassword = String(password).trim();
 
-    // 1. Server-Side Administrative Credentials Check
-    // Evaluated strictly via environment variables in secure server runtime
-    const masterAdminEmail = (process.env.ADMIN_EMAIL || 'edc.hitam.website@hitam.org').toLowerCase().trim();
-    const masterAdminPassword = process.env.ADMIN_PASSWORD;
-    const backupAdminEmail = (process.env.BACKUP_ADMIN_EMAIL || 'admin@hitam.org').toLowerCase().trim();
-    const backupAdminPassword = process.env.BACKUP_ADMIN_PASSWORD;
-
-    const isMasterAdmin =
-      Boolean(masterAdminPassword && cleanEmail === masterAdminEmail && cleanPassword === masterAdminPassword) ||
-      Boolean(backupAdminPassword && cleanEmail === backupAdminEmail && cleanPassword === backupAdminPassword);
-
-    if (isMasterAdmin) {
-      const signedAdminToken = await createAdminSessionToken(cleanEmail);
-      const signedStudentToken = await createStudentSessionToken(cleanEmail, 'master-admin');
-
-      const response = NextResponse.json({
-        success: true,
-        role: 'admin',
-        redirectUrl: '/admin',
-        user: {
-          id: 'master-admin',
-          email: cleanEmail,
-          fullName: 'Executive Administrator',
-          role: 'admin',
-          college: 'HITAM Hyderabad',
-          department: 'Innovation & Incubation Secretariat',
-        },
-      });
-
-      // Secure administrative session cookies (HttpOnly, Secure in production)
-      response.cookies.set('edc_admin_auth', signedAdminToken, {
-        path: '/',
-        maxAge: 86400,
-        sameSite: 'lax',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-      });
-
-      response.cookies.set('edc_student_auth', signedStudentToken, {
-        path: '/',
-        maxAge: 86400,
-        sameSite: 'lax',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-      });
-
-      return response;
-    }
-
-    // 2. Verified Database Authentication via Supabase Auth
+    // Real Supabase Authentication: No bypasses or hardcoded passwords
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://zuqysklqojrsnfumxhrc.supabase.co';
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1b';
 
@@ -102,7 +53,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Lookup user profile in database
+    // Lookup user profile in database to check verified role
     let profile = null;
     try {
       const { data: p } = await supabase
@@ -113,12 +64,8 @@ export async function POST(request: Request) {
       profile = p;
     } catch {}
 
-    const isAdmin =
-      profile?.role === 'admin' ||
-      cleanEmail === masterAdminEmail ||
-      cleanEmail === backupAdminEmail ||
-      cleanEmail === 'edc.hitam.website@gmail.com' ||
-      cleanEmail === 'edc@hitam.org';
+    const authorizedAdmins = getAuthorizedAdminEmails();
+    const isAdmin = profile?.role === 'admin' || authorizedAdmins.has(cleanEmail);
     const role = isAdmin ? 'admin' : (profile?.role || 'student');
     const redirectUrl = isAdmin ? '/admin' : '/dashboard';
 
@@ -128,8 +75,8 @@ export async function POST(request: Request) {
       redirectUrl,
       user: {
         id: authData.user.id,
-        email: authData.user.email,
-        fullName: profile?.full_name || authData.user.user_metadata?.full_name || authData.user.email?.split('@')[0],
+        email: authData.user.email || cleanEmail,
+        fullName: profile?.full_name || authData.user.user_metadata?.full_name || cleanEmail.split('@')[0],
         role,
         college: profile?.college_name || 'HITAM Hyderabad',
         department: profile?.department || 'Engineering',
@@ -146,7 +93,7 @@ export async function POST(request: Request) {
       });
     }
 
-    // Set signed student session token (HttpOnly, Secure)
+    // Set cryptographically signed student session token (HttpOnly, Secure)
     const signedStudentToken = await createStudentSessionToken(authData.user.email || cleanEmail, authData.user.id);
     response.cookies.set('edc_student_auth', signedStudentToken, {
       path: '/',
@@ -156,7 +103,7 @@ export async function POST(request: Request) {
       secure: process.env.NODE_ENV === 'production',
     });
 
-    // If administrator, issue signed admin session token
+    // If verified administrator, issue signed admin session token
     if (isAdmin) {
       const signedAdminToken = await createAdminSessionToken(authData.user.email || cleanEmail);
       response.cookies.set('edc_admin_auth', signedAdminToken, {

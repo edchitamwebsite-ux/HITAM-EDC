@@ -250,7 +250,7 @@ export function EventStatusOverrideModal({
                         {new Date(log.timestamp).toLocaleString('en-IN')}
                       </span>
                     </div>
-                    <p className="text-slate-700 italic">"{log.reason}"</p>
+                    <p className="text-slate-700 italic">&ldquo;{log.reason}&rdquo;</p>
                     <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono">
                       <User className="h-3 w-3" />
                       <span>{log.admin_email}</span>
