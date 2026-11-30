@@ -27,17 +27,25 @@ function getAdminSecret(): string {
   if (secret && secret.length >= 16) {
     return secret;
   }
+  // In production, strictly fail rather than silently falling back to insecure defaults
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('FATAL SECURITY ERROR: ADMIN_SESSION_SECRET must be configured with at least 16 characters in production.');
+  }
+  // Development / test fallback only
   const fallback = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (fallback) {
     return fallback + '-admin-sec-digest';
   }
-  return 'edc-hitam-admin-sec-fallback-6deb3353250185ebde95fa9fa560d67b6c64896be6830448e4edd0bf599078a1';
+  return 'edc-hitam-dev-only-local-secret-do-not-use-in-prod';
 }
 
 function getStudentSecret(): string {
   const secret = process.env.STUDENT_SESSION_SECRET || process.env.ADMIN_SESSION_SECRET;
   if (secret && secret.length >= 16) {
     return secret;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('FATAL SECURITY ERROR: STUDENT_SESSION_SECRET or ADMIN_SESSION_SECRET must be configured in production.');
   }
   return getAdminSecret() + '-student-salt';
 }
@@ -89,19 +97,20 @@ async function hmacSha256(message: string, secretKey: string): Promise<string> {
  * Creates a cryptographically signed admin session token using HMAC-SHA256
  * Format: `<base64(payload)>.<hmac_signature>`
  */
-export async function createAdminSessionToken(email: string): Promise<string> {
+export async function createAdminSessionToken(email: string, overrideSecret?: string): Promise<string> {
   const timestamp = Date.now();
   const cleanEmail = email.toLowerCase().trim();
   const payload = JSON.stringify({ email: cleanEmail, ts: timestamp, r: 'admin' });
   const base64Payload = toBase64(payload);
-  const signature = await hmacSha256(base64Payload, getAdminSecret());
+  const secret = overrideSecret || getAdminSecret();
+  const signature = await hmacSha256(base64Payload, secret);
   return `${base64Payload}.${signature}`;
 }
 
 /**
  * Verifies if an admin session token is valid and unexpired (24-hour TTL)
  */
-export async function verifyAdminSessionToken(token: string | undefined | null): Promise<boolean> {
+export async function verifyAdminSessionToken(token: string | undefined | null, overrideSecret?: string, overrideAdmins?: Set<string>): Promise<boolean> {
   if (!token || !token.includes('.')) return false;
 
   try {
@@ -109,7 +118,8 @@ export async function verifyAdminSessionToken(token: string | undefined | null):
     if (!base64Payload || !signature) return false;
 
     // Verify HMAC signature first before trusting payload contents
-    const expectedSignature = await hmacSha256(base64Payload, getAdminSecret());
+    const secret = overrideSecret || getAdminSecret();
+    const expectedSignature = await hmacSha256(base64Payload, secret);
     if (signature !== expectedSignature) {
       return false;
     }
@@ -127,7 +137,7 @@ export async function verifyAdminSessionToken(token: string | undefined | null):
     }
 
     // Check authorized admin emails
-    const authorizedAdmins = getAuthorizedAdminEmails();
+    const authorizedAdmins = overrideAdmins || getAuthorizedAdminEmails();
     return authorizedAdmins.has(email.toLowerCase());
   } catch {
     return false;
@@ -137,19 +147,20 @@ export async function verifyAdminSessionToken(token: string | undefined | null):
 /**
  * Creates a cryptographically signed student session token using HMAC-SHA256
  */
-export async function createStudentSessionToken(email: string, userId: string): Promise<string> {
+export async function createStudentSessionToken(email: string, userId: string, overrideSecret?: string): Promise<string> {
   const timestamp = Date.now();
   const cleanEmail = email.toLowerCase().trim();
   const payload = JSON.stringify({ email: cleanEmail, uid: userId, ts: timestamp, r: 'student' });
   const base64Payload = toBase64(payload);
-  const signature = await hmacSha256(base64Payload, getStudentSecret());
+  const secret = overrideSecret || getStudentSecret();
+  const signature = await hmacSha256(base64Payload, secret);
   return `${base64Payload}.${signature}`;
 }
 
 /**
  * Verifies if a student session token is authentic and unexpired (7-day TTL)
  */
-export async function verifyStudentSessionToken(token: string | undefined | null): Promise<{ valid: boolean; email?: string; userId?: string }> {
+export async function verifyStudentSessionToken(token: string | undefined | null, overrideSecret?: string): Promise<{ valid: boolean; email?: string; userId?: string }> {
   if (!token || !token.includes('.')) {
     return { valid: false };
   }
@@ -160,7 +171,8 @@ export async function verifyStudentSessionToken(token: string | undefined | null
       return { valid: false };
     }
 
-    const expectedSignature = await hmacSha256(base64Payload, getStudentSecret());
+    const secret = overrideSecret || getStudentSecret();
+    const expectedSignature = await hmacSha256(base64Payload, secret);
     if (signature !== expectedSignature) {
       return { valid: false };
     }
@@ -181,6 +193,103 @@ export async function verifyStudentSessionToken(token: string | undefined | null
   } catch {
     return { valid: false };
   }
+}
+
+/**
+ * Server-side check extracting and verifying an authenticated student session from an incoming Request.
+ * Evaluates edc_student_auth, edc_admin_auth, and Supabase server cookies.
+ */
+export async function getAuthenticatedStudentFromRequest(request: Request): Promise<{
+  authenticated: boolean;
+  email: string | null;
+  userId: string | null;
+  role: 'student' | 'admin';
+}> {
+  try {
+    // 0. Check Authorization header
+    const authHeader = request.headers.get('authorization');
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.slice(7).trim();
+      const studentVerified = await verifyStudentSessionToken(token);
+      if (studentVerified.valid && studentVerified.email) {
+        return {
+          authenticated: true,
+          email: studentVerified.email,
+          userId: studentVerified.userId || null,
+          role: 'student',
+        };
+      }
+      if (await verifyAdminSessionToken(token)) {
+        try {
+          const payload = JSON.parse(fromBase64(token.split('.')[0]));
+          return {
+            authenticated: true,
+            email: payload.email || 'admin@hitam.org',
+            userId: 'admin',
+            role: 'admin',
+          };
+        } catch {}
+      }
+    }
+
+    const rawCookie = request.headers.get('cookie') || '';
+
+    // 1. Check edc_student_auth cookie
+    const studentMatch = rawCookie.match(/edc_student_auth=([^;]+)/);
+    if (studentMatch && studentMatch[1]) {
+      const token = decodeURIComponent(studentMatch[1]).trim();
+      const verified = await verifyStudentSessionToken(token);
+      if (verified.valid && verified.email) {
+        return {
+          authenticated: true,
+          email: verified.email,
+          userId: verified.userId || null,
+          role: 'student',
+        };
+      }
+    }
+
+    // 2. Check edc_admin_auth cookie (admins can act as authenticated users)
+    const adminMatch = rawCookie.match(/edc_admin_auth=([^;]+)/);
+    if (adminMatch && adminMatch[1]) {
+      const token = decodeURIComponent(adminMatch[1]).trim();
+      if (await verifyAdminSessionToken(token)) {
+        try {
+          const payload = JSON.parse(fromBase64(token.split('.')[0]));
+          return {
+            authenticated: true,
+            email: payload.email || 'admin@hitam.org',
+            userId: 'admin',
+            role: 'admin',
+          };
+        } catch {}
+      }
+    }
+
+    // 3. Check Supabase server session
+    try {
+      const { createClient } = await import('@/lib/supabase/server');
+      const supabase = createClient();
+      const { data: authData } = await supabase.auth.getUser();
+      if (authData?.user?.email) {
+        return {
+          authenticated: true,
+          email: authData.user.email.toLowerCase(),
+          userId: authData.user.id,
+          role: 'student',
+        };
+      }
+    } catch {}
+  } catch (err) {
+    console.error('getAuthenticatedStudentFromRequest error:', err);
+  }
+
+  return {
+    authenticated: false,
+    email: null,
+    userId: null,
+    role: 'student',
+  };
 }
 
 /**

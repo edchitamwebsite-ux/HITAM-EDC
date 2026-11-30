@@ -11,6 +11,7 @@ export interface GalleryItem {
   caption?: string;
   eventTitle?: string;
   date?: string;
+  mediaType?: 'promotional_asset' | 'event_photograph';
 }
 
 interface EventGalleryLightboxProps {
@@ -74,10 +75,21 @@ export function EventGalleryLightbox({
     >
       {/* Top Bar */}
       <div className="flex items-center justify-between text-white/80 z-10" onClick={(e) => e.stopPropagation()}>
-        <div className="space-y-0.5">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-[#5A83B5] font-bold block">
-            {currentItem.eventTitle || 'EDC HITAM Media Archive'}
-          </span>
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#5A83B5] font-bold block">
+              {currentItem.eventTitle || 'EDC HITAM Media Archive'}
+            </span>
+            {currentItem.mediaType === 'promotional_asset' || currentItem.url.toLowerCase().includes('poster') || currentItem.url.toLowerCase().includes('banner') ? (
+              <span className="text-[9px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-700/60 font-semibold">
+                Promotional Asset / Poster
+              </span>
+            ) : (
+              <span className="text-[9px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 font-semibold">
+                Authentic Retrospective Photo
+              </span>
+            )}
+          </div>
           <p className="text-xs text-white font-medium">
             {currentItem.title || currentItem.caption || 'Event Photograph'}
           </p>

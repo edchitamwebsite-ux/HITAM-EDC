@@ -313,7 +313,7 @@ export default function HomePage() {
             <span className="font-bold text-[#1D3461]">Institutional Ecosystem Partners:</span>
             {(siteContent?.brand.ecosystemPartners && siteContent.brand.ecosystemPartners.length > 0
               ? siteContent.brand.ecosystemPartners
-              : ['WE Hub Telangana', 'MSME Incubation Centre', 'NITI Aayog AIC Pipeline', 'MHRD IIC 5-Star Rated', 'State Innovation Network']
+              : ['Telangana State Innovation Cell (TSIC)', 'State Innovation Ecosystem', 'HITAM Prototyping Labs', 'Ministry of Education Innovation Cell (MIC) Recognized']
             ).map((partner, idx, arr) => (
               <React.Fragment key={idx}>
                 <span className={idx === arr.length - 1 ? 'text-[#174581] font-bold' : ''}>{partner}</span>

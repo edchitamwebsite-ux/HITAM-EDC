@@ -196,6 +196,7 @@ export interface EventGalleryImage {
   caption?: string;
   is_primary?: boolean;
   order?: number;
+  media_type?: 'promotional_asset' | 'event_photograph';
 }
 
 export interface EventCustomSection {

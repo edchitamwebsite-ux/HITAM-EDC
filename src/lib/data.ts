@@ -46,8 +46,8 @@ export const THREE_PILLARS = [
     initiatives: [
       'The Pitch Showdown (Live Angel Investor Arena)',
       'HITAM E-Summit (Telangana Premier Student Conclave)',
-      'HITAM Venture Pre-Seed Grant (Up to ₹15,00,000)',
-      'Direct Pipeline to CIE IIIT Hyderabad & Regional Incubators',
+      'HITAM Student Innovation Grants',
+      'Direct Pipeline to State Innovation Ecosystem & Regional Incubators',
     ],
     accent: 'border-blue-500/30 bg-blue-950/20 text-blue-400',
   },

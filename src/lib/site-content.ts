@@ -128,10 +128,10 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     ],
     ecosystemPartners: [
       'Telangana State Innovation Cell (TSIC)',
-      'WE Hub Telangana',
-      'MSME Incubation Centre',
-      'NITI Aayog AIC Pipeline',
-      'MHRD IIC 5-Star Rated',
+      'State Innovation Ecosystem',
+      'HITAM Prototyping Labs',
+      'Institution Innovation Council (IIC)',
+      'Ministry of Education Innovation Cell (MIC) Recognized',
     ],
   },
   homepage: {
@@ -202,7 +202,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
           milestones: [
             'Direct Fast-Track to Regional Innovation & Incubation Cohorts',
             'Bi-Annual Investor Demo Day & Angel Syndicate Pitching',
-            'Government Grant Pipeline: Startup India Seed Fund & MSME Grants',
+            'Government Grant Pipeline: Startup India Seed Fund & Student Innovation Grants',
             'Alumni Founder Mentorship & Commercial Scale-up Roadmaps',
           ],
           infrastructure: 'Venture Boardroom, Industry Partner Desk, Investor Pitch Arena',
@@ -241,7 +241,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       badge: 'Campus Innovation Facility',
       title: 'HITAM Autonomous Green Campus · Hyderabad',
       badges: [
-        '20,000+ sq.ft. Dedicated Prototyping Area',
+        'Comprehensive Campus Prototyping Facilities',
         'NAAC A+ Accredited Center',
         'Student Innovation Hub Node',
       ],

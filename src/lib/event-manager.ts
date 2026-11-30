@@ -153,8 +153,8 @@ export const INITIAL_EVENT_TEMPLATES: EventTemplate[] = [
       { time: 'Day 2 · 05:00 PM', title: 'Grand Finale Pitches & VC Syndication', speaker: 'Venture Capital Panel', description: 'Top 10 teams present on the main auditorium stage.' },
     ],
     speakers: [
-      { id: 'spk-hack-1', name: 'Partner, Venture Syndicate', role: 'Grand Jury Lead', bio: 'Early-stage deeptech and climate investor.' },
-      { id: 'spk-hack-2', name: 'CTO, DeepTech Venture Partner', role: 'Technical Evaluator', bio: 'Hardware and systems engineering mentor.' },
+      { id: 'spk-hack-1', name: 'Distinguished Industry Jury (To Be Announced)', role: 'Grand Jury Lead', bio: 'Industry jury panel details will be published ahead of the event.' },
+      { id: 'spk-hack-2', name: 'Distinguished Technical Mentor (To Be Announced)', role: 'Technical Evaluator', bio: 'Technical evaluation mentors will be published ahead of the event.' },
     ],
     prizes: [
       { rank: '1st Place · Champion', amount: '₹1,50,000', description: 'Cash prize + Non-dilutive HITAM Catalyst incubation grant + Prototype acceleration credits.' },

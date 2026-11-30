@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SensitiveWatermark } from '@/components/security/SensitiveWatermark';
-import { EventItem, Startup, EventTemplate, EventLifecycleStatus, EventPublicationStatus } from '@/types';
+import { EventItem, Startup, EventTemplate, EventLifecycleStatus, EventPublicationStatus, EventGalleryImage } from '@/types';
 import { EventTemplateStudioModal } from '@/components/events/EventTemplateStudioModal';
 import { EventPreviewModal } from '@/components/events/EventPreviewModal';
 import { EventStatusOverrideModal } from '@/components/events/EventStatusOverrideModal';
@@ -28,7 +28,8 @@ import {
   Filter, 
   ChevronDown,
   Image as ImageIcon,
-  Folder
+  Folder,
+  Upload
 } from 'lucide-react';
 import { 
   deleteInquiry,
@@ -197,6 +198,52 @@ export default function AdminConsolePage() {
   const [mediaAssetCategoryFilter, setMediaAssetCategoryFilter] = React.useState('all');
   const [mediaAssetSearchQuery, setMediaAssetSearchQuery] = React.useState('');
   const [copiedAssetPath, setCopiedAssetPath] = React.useState<string | null>(null);
+  const [isUploadingGalleryImage, setIsUploadingGalleryImage] = React.useState(false);
+  const [galleryUploadError, setGalleryUploadError] = React.useState<string | null>(null);
+
+  const handleGalleryFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingEvent) return;
+    setIsUploadingGalleryImage(true);
+    setGalleryUploadError(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('media_type', 'event_photograph');
+      formData.append('caption', file.name.replace(/\.[^/.]+$/, ''));
+      if (editingEvent.id) {
+        formData.append('event_id', editingEvent.id);
+      }
+
+      const res = await fetch('/api/admin/gallery/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Upload failed');
+      }
+
+      const newPhoto = {
+        id: data.asset.id,
+        url: data.asset.url,
+        caption: data.asset.caption,
+        is_primary: (editingEvent.gallery_images || []).length === 0,
+        order: (editingEvent.gallery_images || []).length + 1,
+        media_type: data.asset.mediaType,
+      };
+
+      setEditingEvent({
+        ...editingEvent,
+        gallery_images: [...(editingEvent.gallery_images || []), newPhoto as any],
+      });
+    } catch (err: any) {
+      setGalleryUploadError(err.message || 'Failed to upload image');
+    } finally {
+      setIsUploadingGalleryImage(false);
+      e.target.value = '';
+    }
+  };
 
   // Event Modal Internal Tab & Custom Sections
   const [eventModalSubTab, setEventModalSubTab] = React.useState<'general' | 'schedule' | 'registration' | 'placement' | 'gallery_sections'>('general');
@@ -5483,35 +5530,66 @@ export default function AdminConsolePage() {
                   
                   {/* Event Gallery Images */}
                   <div className="p-4 rounded-lg border border-slate-200 bg-white space-y-3">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-2 gap-2">
                       <div>
-                        <h4 className="font-bold text-slate-900 text-xs font-heading">Event Photographs & Gallery</h4>
-                        <p className="text-[11px] text-slate-500">Add multiple photographs from the repository to appear in the event gallery.</p>
+                        <h4 className="font-bold text-slate-900 text-xs font-heading">Event Photographs & Media Gallery</h4>
+                        <p className="text-[11px] text-slate-500">Distinguish authentic retrospective photography from promotional posters and artwork.</p>
                       </div>
-                      <Button
-                        type="button"
-                        variant="steel-primary"
-                        size="sm"
-                        onClick={() => {
-                          setImageSelectorTarget('gallery');
-                          setImageSelectorTitle('Add Photograph to Event Gallery');
-                          setIsImageSelectorOpen(true);
-                        }}
-                        className="text-[10px] font-bold gap-1 py-1"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        <span>Add Photo</span>
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <label className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded cursor-pointer transition-colors ${isUploadingGalleryImage ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100'}`}>
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>{isUploadingGalleryImage ? 'Uploading...' : 'Upload Media'}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="hidden"
+                            disabled={isUploadingGalleryImage}
+                            onChange={handleGalleryFileUpload}
+                          />
+                        </label>
+                        <Button
+                          type="button"
+                          variant="steel-primary"
+                          size="sm"
+                          onClick={() => {
+                            setImageSelectorTarget('gallery');
+                            setImageSelectorTitle('Add Photograph to Event Gallery');
+                            setIsImageSelectorOpen(true);
+                          }}
+                          className="text-[10px] font-bold gap-1 py-1"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Repository</span>
+                        </Button>
+                      </div>
                     </div>
 
+                    {galleryUploadError && (
+                      <div className="p-2 bg-rose-50 border border-rose-200 rounded text-rose-700 text-xs flex items-center justify-between">
+                        <span>{galleryUploadError}</span>
+                        <button type="button" onClick={() => setGalleryUploadError(null)} className="text-rose-500 hover:text-rose-700 font-bold ml-2">✕</button>
+                      </div>
+                    )}
+
                     {(!editingEvent.gallery_images || editingEvent.gallery_images.length === 0) ? (
-                      <p className="text-xs text-slate-400 italic py-2">No additional photographs added yet. Click Add Photo to select from repository.</p>
+                      <p className="text-xs text-slate-400 italic py-2">No additional photographs added yet. Click Upload Media or Repository to add photos.</p>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                         {editingEvent.gallery_images.map((img, idx) => (
                           <div key={img.id || idx} className="p-2 rounded border border-slate-200 bg-slate-50 space-y-1.5 relative group">
                             <div className="h-24 bg-slate-200 rounded overflow-hidden flex items-center justify-center relative">
                               <NextImage src={img.url} alt="Gallery item" fill className="object-cover" sizes="100px" unoptimized />
+                              <div className="absolute top-1 left-1">
+                                {(img as any).media_type === 'promotional_asset' ? (
+                                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-sky-900/80 text-sky-200 font-bold backdrop-blur-xs">
+                                    Poster / Asset
+                                  </span>
+                                ) : (
+                                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-200 font-bold backdrop-blur-xs">
+                                    Photo
+                                  </span>
+                                )}
+                              </div>
                             </div>
                             <input
                               type="text"
@@ -5524,6 +5602,18 @@ export default function AdminConsolePage() {
                               }}
                               className="w-full p-1 bg-white border border-slate-200 rounded text-[11px]"
                             />
+                            <select
+                              value={(img as any).media_type || (img.url.includes('poster') || img.url.includes('banner') ? 'promotional_asset' : 'event_photograph')}
+                              onChange={(e) => {
+                                const updatedGallery = [...(editingEvent.gallery_images || [])];
+                                updatedGallery[idx] = { ...updatedGallery[idx], media_type: e.target.value as any };
+                                setEditingEvent({ ...editingEvent, gallery_images: updatedGallery });
+                              }}
+                              className="w-full p-1 bg-white border border-slate-200 rounded text-[10px] font-mono text-slate-700"
+                            >
+                              <option value="event_photograph">📷 Retrospective Photo</option>
+                              <option value="promotional_asset">🎨 Promotional Poster / Asset</option>
+                            </select>
                             <div className="flex items-center justify-between text-[10px]">
                               <label className="flex items-center gap-1 cursor-pointer text-slate-600">
                                 <input
@@ -5784,12 +5874,15 @@ export default function AdminConsolePage() {
             setEditingEvent({ ...editingEvent, banner_url: selectedPath });
           } else if (imageSelectorTarget === 'gallery') {
             const currentGallery = editingEvent.gallery_images || [];
-            const newPhoto = {
+            const isPromo = selectedPath.toLowerCase().includes('poster') || selectedPath.toLowerCase().includes('banner');
+            const media_type: 'promotional_asset' | 'event_photograph' = isPromo ? 'promotional_asset' : 'event_photograph';
+            const newPhoto: EventGalleryImage = {
               id: Date.now().toString(),
               url: selectedPath,
               caption: '',
               is_primary: currentGallery.length === 0,
-              order: currentGallery.length + 1
+              order: currentGallery.length + 1,
+              media_type,
             };
             setEditingEvent({ ...editingEvent, gallery_images: [...currentGallery, newPhoto] });
           }

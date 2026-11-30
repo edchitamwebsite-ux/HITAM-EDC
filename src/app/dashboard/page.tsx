@@ -183,14 +183,14 @@ export default function StudentDashboardPage() {
   }, [loadData]);
 
   // Handle Joining an Event Team by Code
-  const handleJoinTeamSubmit = (e: React.FormEvent) => {
+  const handleJoinTeamSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = joinTeamCodeInput.trim().toUpperCase();
     if (!code) return;
     setIsJoiningTeam(true);
     setJoinTeamFeedback(null);
     try {
-      const res = joinEventTeam(code, {
+      const res = await joinEventTeam(code, {
         name: userProfile.fullName || 'Student Innovator',
         email: userProfile.email || 'student@hitam.org',
         rollNo: userProfile.rollNo || '',

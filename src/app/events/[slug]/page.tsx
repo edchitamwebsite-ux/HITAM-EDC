@@ -127,6 +127,7 @@ export default function EventDetailPage() {
         caption: g.caption || `Official moment from ${event.title}`,
         eventTitle: event.title,
         date: event.start_time ? new Date(event.start_time).toLocaleDateString() : undefined,
+        mediaType: g.media_type || (g.url?.toLowerCase().includes('poster') || g.url?.toLowerCase().includes('banner') ? 'promotional_asset' : 'event_photograph'),
       }));
     }
     return [
@@ -136,6 +137,7 @@ export default function EventDetailPage() {
         title: `${event.title} Stage Header`,
         caption: event.tagline || 'HITAM Autonomous Campus Stage',
         eventTitle: event.title,
+        mediaType: 'promotional_asset',
       },
       {
         id: 'cf-poster',
@@ -143,6 +145,7 @@ export default function EventDetailPage() {
         title: 'Official Immersion Poster',
         caption: 'Full 3-day immersion guidelines and prize distribution.',
         eventTitle: event.title,
+        mediaType: 'promotional_asset',
       },
       {
         id: 'cf-sprint',
@@ -150,6 +153,7 @@ export default function EventDetailPage() {
         title: 'Campus Prototyping Bay',
         caption: '24/7 Green Makerspace hardware development lab.',
         eventTitle: event.title,
+        mediaType: 'event_photograph',
       },
     ];
   }, [event]);
@@ -196,7 +200,7 @@ export default function EventDetailPage() {
     setMembers(updated);
   };
 
-  const handleJoinTeam = (e: React.FormEvent) => {
+  const handleJoinTeam = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     if (!joinCode.trim() || !joinName.trim() || !joinRollNo.trim() || !joinEmail.trim()) {
@@ -204,7 +208,7 @@ export default function EventDetailPage() {
       return;
     }
 
-    const res = joinEventTeam(joinCode, {
+    const res = await joinEventTeam(joinCode, {
       name: joinName.trim(),
       email: joinEmail.trim(),
       rollNo: joinRollNo.trim().toUpperCase(),
@@ -551,6 +555,17 @@ export default function EventDetailPage() {
                           sizes="(max-width: 768px) 100vw, 33vw"
                           unoptimized
                         />
+                        <div className="absolute top-2 left-2 z-10">
+                          {img.mediaType === 'promotional_asset' ? (
+                            <span className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-200 border border-sky-600/50 backdrop-blur-xs font-semibold shadow-xs">
+                              Poster / Asset
+                            </span>
+                          ) : (
+                            <span className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-200 border border-emerald-600/50 backdrop-blur-xs font-semibold shadow-xs">
+                              Retrospective Photo
+                            </span>
+                          )}
+                        </div>
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2.5 z-10">
                           <span className="inline-flex items-center gap-1 text-[10px] font-mono text-white bg-black/60 px-2 py-0.5 rounded backdrop-blur-xs">
                             <Maximize2 className="h-3 w-3" /> Expand

@@ -415,28 +415,22 @@ export async function syncFromSupabase() {
       localStorage.setItem('edc_talent_roles_registry', JSON.stringify(rolesData));
     }
 
-    // 7. Event Teams
-    const { data: teamsData } = await supabase.from('event_teams').select('*').order('created_at', { ascending: false });
-    if (teamsData) {
-      const formattedTeams: EventTeam[] = teamsData.map((t: any) => ({
-        id: t.id,
-        eventId: t.event_id,
-        eventName: t.event_name || '',
-        teamName: t.team_name,
-        inviteCode: t.invite_code,
-        track: t.track,
-        leadName: t.lead_name,
-        leadEmail: t.lead_email,
-        leadRollNo: t.lead_roll_no,
-        leadPhone: t.lead_phone,
-        members: [],
-        qrToken: t.qr_token,
-        checkedIn: t.checked_in,
-        checkedInAt: t.checked_in_at,
-        checkedInBy: t.checked_in_by,
-        createdAt: t.created_at,
-      }));
-      localStorage.setItem('edc_event_teams', JSON.stringify(formattedTeams));
+    // 7. Event Teams — Protected: Role-scoped fetch via server API to protect student PII
+    if (typeof window !== 'undefined' && (hasActiveSession || document.cookie.includes('edc_student_auth=') || document.cookie.includes('edc_admin_auth='))) {
+      try {
+        const teamRes = await fetch('/api/events/teams/my');
+        if (teamRes.ok) {
+          const teamData = await teamRes.json();
+          if (Array.isArray(teamData.teams)) {
+            localStorage.setItem('edc_event_teams', JSON.stringify(teamData.teams));
+          }
+        }
+      } catch (teamFetchErr) {
+        console.warn('Could not sync authenticated event teams:', teamFetchErr);
+      }
+    } else if (typeof window !== 'undefined') {
+      // Unauthenticated visitors must not retain or load private student contact info
+      localStorage.removeItem('edc_event_teams');
     }
 
     // 8. Makerspace Bays
@@ -1397,62 +1391,56 @@ export function createEventTeam(params: {
   return newTeam;
 }
 
-export function joinEventTeam(inviteCode: string, member: {
+export async function joinEventTeam(inviteCode: string, member: {
   name: string;
   email: string;
   rollNo: string;
   department: string;
   yearOfStudy?: number;
-}): { success: boolean; message: string; error?: string; team?: EventTeam } {
-  const teams = getEventTeams();
-  const team = teams.find(t => t.inviteCode.trim().toUpperCase() === inviteCode.trim().toUpperCase());
-  if (!team) {
-    const msg = `No active registration found matching code "${inviteCode}". Check spelling or verify with your team lead.`;
-    return { success: false, message: msg, error: msg };
-  }
+}): Promise<{ success: boolean; message: string; error?: string; team?: EventTeam }> {
+  const cleanCode = inviteCode.trim().toUpperCase();
 
-  if (team.members.length >= 4) {
-    const msg = `Team "${team.teamName}" has reached maximum conclave capacity (4/4 members).`;
-    return { success: false, message: msg, error: msg };
-  }
+  // Authoritative: Call dedicated server-side join API with authentication & rate-limiting
+  try {
+    const res = await fetch('/api/events/teams/join', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        invite_code: cleanCode,
+        name: member.name,
+        roll_no: member.rollNo,
+        department: member.department,
+        year_of_study: member.yearOfStudy,
+      }),
+    });
 
-  if (team.members.some(m => m.email.toLowerCase() === member.email.toLowerCase() || m.rollNo.toUpperCase() === member.rollNo.toUpperCase())) {
-    const msg = `A member with this email or roll number is already joined to team "${team.teamName}".`;
-    return { success: false, message: msg, error: msg };
-  }
-
-  const newMember: EventTeamMember = {
-    id: `mem-${Date.now()}`,
-    name: member.name,
-    email: member.email,
-    rollNo: member.rollNo,
-    department: member.department,
-    yearOfStudy: member.yearOfStudy || 2026,
-  };
-
-  team.members.push(newMember);
-
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_event_teams', JSON.stringify(teams));
-    notifyStoreUpdate('event_teams');
-
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('event_members').insert({
-        team_id: team.id,
-        full_name: newMember.name,
-        email: newMember.email,
-        roll_no: newMember.rollNo,
-        department: newMember.department,
-        year_of_study: newMember.yearOfStudy || 2026,
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase joinEventTeam error:', error);
-      });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.success && data.team) {
+      if (typeof window !== 'undefined') {
+        const teams = getEventTeams();
+        const existingIdx = teams.findIndex(t => t.id === data.team.id);
+        const updated = existingIdx >= 0
+          ? teams.map((t, idx) => idx === existingIdx ? data.team : t)
+          : [data.team, ...teams];
+        localStorage.setItem('edc_event_teams', JSON.stringify(updated));
+        notifyStoreUpdate('event_teams');
+      }
+      return { success: true, message: data.message, team: data.team };
     }
-  }
 
-  return { success: true, message: `Successfully joined ${team.teamName}! Your digital pass has been authorized.`, team };
+    return {
+      success: false,
+      message: data.error || 'Failed to join team.',
+      error: data.error || 'Failed to join team.',
+    };
+  } catch (netErr: any) {
+    console.warn('Network error during /api/events/teams/join:', netErr);
+    return {
+      success: false,
+      message: 'Network error connecting to verification server. Please check your connection.',
+      error: 'Network error connecting to verification server.',
+    };
+  }
 }
 
 export function checkinTeam(qrTokenOrInviteCode: string, coordinatorName = 'Coordinator'): { success: boolean; alreadyCheckedIn?: boolean; message: string; team?: EventTeam } {
