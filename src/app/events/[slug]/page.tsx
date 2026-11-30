@@ -123,15 +123,17 @@ export default function EventDetailPage() {
             This event may not be published yet or was rescheduled. You can review scheduled events in the events directory or create a new conclave in the Admin Console.
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
-            <Link href="/events">
-              <Button variant="outline-light" size="sm" className="text-xs">
-                ← Events Directory
-              </Button>
+            <Link 
+              href="/events"
+              className="inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-[#CBD5E1] text-[#1D3461] hover:bg-[#F8FAFC] text-xs transition-colors"
+            >
+              ← Events Directory
             </Link>
-            <Link href="/admin">
-              <Button variant="steel-primary" size="sm" className="text-xs">
-                Admin Console →
-              </Button>
+            <Link 
+              href="/admin"
+              className="inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-[#1D3461] text-white hover:bg-[#174581] text-xs transition-colors"
+            >
+              Admin Console →
             </Link>
           </div>
         </div>
@@ -544,10 +546,11 @@ export default function EventDetailPage() {
                       {event.coordinators}
                     </span>
                   </div>
-                  <Link href="/contact">
-                    <Button variant="outline" size="sm" className="text-xs">
-                      Contact Desk
-                    </Button>
+                  <Link 
+                    href="/contact"
+                    className="inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs transition-colors"
+                  >
+                    Contact Desk
                   </Link>
                 </div>
               )}
@@ -779,10 +782,11 @@ export default function EventDetailPage() {
 
             )}
             <div className="flex gap-2.5 pt-2">
-              <Link href="/dashboard" className="flex-1">
-                <Button variant="primary" className="w-full text-xs">
-                  Go to Student Dashboard
-                </Button>
+              <Link 
+                href="/dashboard" 
+                className="flex-1 inline-flex items-center justify-center px-4 py-2 rounded-md bg-[#1D3461] text-white hover:bg-[#174581] text-xs font-semibold transition-colors"
+              >
+                Go to Student Dashboard
               </Link>
               <Button 
                 variant="outline" 

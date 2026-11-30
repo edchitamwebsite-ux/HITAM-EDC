@@ -69,10 +69,8 @@ export default function PasswordRecoveryPage() {
                 If an account exists for <strong>{email}</strong>, a password reset link has been dispatched. Please check your inbox and spam folder.
               </p>
               <div className="pt-2">
-                <Link href="/auth/login">
-                  <Button variant="navy" size="md" className="text-xs">
-                    Back to Sign In
-                  </Button>
+                <Link href="/auth/login" className="inline-flex items-center justify-center px-4 py-2 rounded-md bg-[#1D3461] text-white hover:bg-[#174581] text-xs font-semibold transition-colors">
+                  Back to Sign In
                 </Link>
               </div>
             </div>

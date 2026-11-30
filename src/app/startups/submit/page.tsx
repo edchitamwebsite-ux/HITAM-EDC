@@ -137,15 +137,17 @@ export default function SubmitStartupIdeaPage() {
                 </div>
 
                 <div className="pt-4 flex justify-center gap-3">
-                  <Link href="/dashboard">
-                    <Button variant="navy" size="md" className="text-xs">
-                      View in My Dashboard
-                    </Button>
+                  <Link 
+                    href="/dashboard"
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-md bg-[#1D3461] text-white hover:bg-[#174581] text-xs font-semibold transition-colors"
+                  >
+                    View in My Dashboard
                   </Link>
-                  <Link href="/startups">
-                    <Button variant="outline" size="md" className="text-xs">
-                      Browse Other Ventures
-                    </Button>
+                  <Link 
+                    href="/startups"
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors"
+                  >
+                    Browse Other Ventures
                   </Link>
                 </div>
               </div>
@@ -337,10 +339,11 @@ export default function SubmitStartupIdeaPage() {
                   </span>
 
                   <div className="flex gap-3 w-full sm:w-auto justify-end">
-                    <Link href="/startups">
-                      <Button type="button" variant="outline" size="sm" className="text-xs">
-                        Cancel
-                      </Button>
+                    <Link 
+                      href="/startups"
+                      className="inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition-colors"
+                    >
+                      Cancel
                     </Link>
                     <Button 
                       type="submit" 

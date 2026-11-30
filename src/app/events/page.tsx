@@ -144,10 +144,11 @@ export default function EventsDirectoryPage() {
                     Official conclaves, bootcamps, and hackathons will appear here once published from the Admin Console.
                   </p>
                   <div className="pt-2">
-                    <Link href="/admin">
-                      <Button variant="outline-light" size="sm" className="text-xs font-mono">
-                        Open Admin Console →
-                      </Button>
+                    <Link 
+                      href="/admin"
+                      className="inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-[#CBD5E1] text-[#1D3461] hover:bg-[#F8FAFC] text-xs font-mono transition-colors"
+                    >
+                      Open Admin Console →
                     </Link>
                   </div>
                 </div>
@@ -225,14 +226,11 @@ export default function EventsDirectoryPage() {
                         Register →
                       </Button>
                     ) : (
-                      <Link href={`/events/${event.slug}`}>
-                        <Button
-                          variant="outline-light"
-                          size="sm"
-                          className="text-xs font-mono"
-                        >
-                          View →
-                        </Button>
+                      <Link 
+                        href={`/events/${event.slug}`}
+                        className="inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-[#CBD5E1] text-[#1D3461] hover:bg-[#F8FAFC] text-xs font-mono transition-colors"
+                      >
+                        View →
                       </Link>
                     )}
                   </div>

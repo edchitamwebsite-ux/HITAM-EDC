@@ -3,12 +3,7 @@ import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { InnovationTicker } from '@/components/layout/InnovationTicker';
-import { CommandPalette } from '@/components/ui/CommandPalette';
-import { PitchIdeaModal } from '@/components/modals/PitchIdeaModal';
-import { EventRegisterModal } from '@/components/modals/EventRegisterModal';
-import { RoleApplyModal } from '@/components/modals/RoleApplyModal';
-import { StartupDetailDrawer } from '@/components/startups/StartupDetailDrawer';
-import { AnnouncementPopup } from '@/components/events/AnnouncementPopup';
+import { ClientModals } from '@/components/layout/ClientModals';
 
 export const metadata: Metadata = {
   title: {
@@ -74,12 +69,7 @@ export default function RootLayout({
           {children}
         </main>
         <Footer />
-        <CommandPalette />
-        <PitchIdeaModal />
-        <EventRegisterModal />
-        <RoleApplyModal />
-        <StartupDetailDrawer />
-        <AnnouncementPopup />
+        <ClientModals />
       </body>
     </html>
   );

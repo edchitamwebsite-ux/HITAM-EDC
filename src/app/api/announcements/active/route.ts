@@ -5,7 +5,11 @@ import { Announcement } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const flagship = FEATURED_EVENTS[0]; // Concept Fusion 2026
+  const flagship = FEATURED_EVENTS?.[0];
+
+  if (!flagship) {
+    return NextResponse.json(null);
+  }
 
   const activeAnnouncement: Announcement = {
     id: 'ann-concept-fusion-2026',

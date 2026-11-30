@@ -109,7 +109,10 @@ export default function HomePage() {
     }
   };
 
-  const stats = heroConfig?.stats || [
+  const currentHero = isMounted ? heroConfig : DEFAULT_HERO_CONFIG;
+  const currentSite = isMounted ? siteContent : DEFAULT_SITE_CONTENT;
+
+  const stats = currentHero?.stats || DEFAULT_HERO_CONFIG.stats || [
     { label: 'Startups Incubated', value: '0', subtext: 'From campus ideation to incorporation' },
     { label: 'Capital Facilitated', value: '₹0', subtext: 'Grants, angel syndicates & state funds' },
     { label: 'Active Mentors & VCs', value: '0', subtext: 'Founders, VCs, and IIT-H / T-Hub leaders' },
@@ -133,17 +136,17 @@ export default function HomePage() {
               
               {/* Monospace Institutional Eyebrow */}
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#1D3461] border border-[#376996] text-[11px] font-mono tracking-wider text-[#5A83B5] uppercase">
-                <span suppressHydrationWarning>{heroConfig?.eyebrow || 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS'}</span>
+                <span suppressHydrationWarning>{currentHero?.eyebrow || 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS'}</span>
               </div>
 
               {/* Display Headline */}
               <h1 suppressHydrationWarning className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12] font-heading">
-                {heroConfig?.headline || 'Student Foundry & Venture Incubation'}
+                {currentHero?.headline || 'Student Foundry & Venture Incubation'}
               </h1>
 
               {/* Factual, Grounded Description */}
               <p suppressHydrationWarning className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
-                {heroConfig?.subheadline || 'Catalyzing engineering student IP into venture-backed technology companies through multidisciplinary makerspaces, non-dilutive seed grants, and tier-one VC syndicates.'}
+                {currentHero?.subheadline || 'Catalyzing engineering student IP into venture-backed technology companies through multidisciplinary makerspaces, non-dilutive seed grants, and tier-one VC syndicates.'}
               </p>
 
               {/* Dual Action Buttons (High Contrast Rules) */}
@@ -155,7 +158,7 @@ export default function HomePage() {
                   className="text-xs font-bold gap-2"
                 >
                   <Sparkles className="h-4 w-4 text-[#174581]" />
-                  <span suppressHydrationWarning>{heroConfig?.primaryCtaText || 'Pitch Your Idea'}</span>
+                  <span suppressHydrationWarning>{currentHero?.primaryCtaText || 'Pitch Your Idea'}</span>
                 </Button>
 
                 <Button
@@ -164,15 +167,15 @@ export default function HomePage() {
                   onClick={handleOpenRegisterModal}
                   className="text-xs font-semibold gap-1.5"
                 >
-                  <span suppressHydrationWarning>{heroConfig?.secondaryCtaText || 'Explore Flagship Conclave'}</span>
+                  <span suppressHydrationWarning>{currentHero?.secondaryCtaText || 'Explore Flagship Conclave'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
 
               {/* Accreditation Hairline Strip */}
               <div className="pt-4 border-t border-[#376996]/60 flex flex-wrap items-center gap-5 text-xs text-slate-300 font-mono">
-                {(heroConfig?.endorsements && heroConfig.endorsements.length > 0 
-                  ? heroConfig.endorsements 
+                {(currentHero?.endorsements && currentHero.endorsements.length > 0 
+                  ? currentHero.endorsements 
                   : ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']
                 ).map((badge, idx) => (
                   <span key={idx} className="flex items-center gap-1.5">
@@ -224,14 +227,14 @@ export default function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 pb-6 border-b border-[#E2E8F0]">
             <div>
               <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
-                {siteContent?.homepage.methodology.eyebrow || 'Foundry Methodology'}
+                {currentSite?.homepage.methodology.eyebrow || 'Foundry Methodology'}
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
-                {siteContent?.homepage.methodology.title || 'From Classroom Prototypes to Campus Startups'}
+                {currentSite?.homepage.methodology.title || 'From Classroom Prototypes to Campus Startups'}
               </h2>
             </div>
             <p className="text-xs text-slate-500 max-w-md leading-relaxed">
-              {siteContent?.homepage.methodology.description || 'Systematic 4-stage engineering foundry: students move from validated industrial discovery to rapid makerspace iteration, patent drafting, and seed investor pitching.'}
+              {currentSite?.homepage.methodology.description || 'Systematic 4-stage engineering foundry: students move from validated industrial discovery to rapid makerspace iteration, patent drafting, and seed investor pitching.'}
             </p>
           </div>
 

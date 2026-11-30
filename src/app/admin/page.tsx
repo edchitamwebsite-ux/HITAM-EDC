@@ -75,9 +75,11 @@ import {
   issueAccreditedPass,
   getVenueHeadcount,
   getEventTeams,
-  resetAllRegistriesToInstitutionalBaseline
+  resetAllRegistriesToInstitutionalBaseline,
+  DEFAULT_HERO_CONFIG,
+  DEFAULT_SYSTEM_CONTROLS
 } from '@/lib/data-store';
-import { getSiteContent, saveSiteContentAsync, SiteContent } from '@/lib/site-content';
+import { getSiteContent, saveSiteContentAsync, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { 
   ShieldCheck, 
   Calendar, 
@@ -131,16 +133,16 @@ export default function AdminConsolePage() {
   // =========================================================================
 
   // 0. Site Content & Global CMS State
-  const [siteContent, setSiteContentState] = React.useState<SiteContent>(getSiteContent());
+  const [siteContent, setSiteContentState] = React.useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [isSavedContent, setIsSavedContent] = React.useState(false);
   const [isSavingContent, setIsSavingContent] = React.useState(false);
   const [contentSaveError, setContentSaveError] = React.useState<string | null>(null);
   const isContentFormDirty = React.useRef(false);
 
   // 1. Hero & Broadcast State
-  const [heroConfig, setHeroConfigState] = React.useState<HeroConfig>(getHeroConfig());
+  const [heroConfig, setHeroConfigState] = React.useState<HeroConfig>(DEFAULT_HERO_CONFIG);
   const [endorsementsText, setEndorsementsText] = React.useState<string>(
-    (getHeroConfig().endorsements || ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']).join(', ')
+    (DEFAULT_HERO_CONFIG.endorsements || ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']).join(', ')
   );
   const [isSavedHero, setIsSavedHero] = React.useState(false);
   const [isSavingHero, setIsSavingHero] = React.useState(false);
@@ -235,9 +237,10 @@ export default function AdminConsolePage() {
   const [vipTeam, setVipTeam] = React.useState('');
 
   // 11. System Controls & Audit Logs State
-  const [systemControls, setSystemControlsState] = React.useState<SystemControls>(getSystemControls());
+  const [systemControls, setSystemControlsState] = React.useState<SystemControls>(DEFAULT_SYSTEM_CONTROLS);
   const [auditLogs, setAuditLogs] = React.useState<AuditLogEntry[]>([]);
   const [isSavedSystem, setIsSavedSystem] = React.useState(false);
+  const [isMounted, setIsMounted] = React.useState(false);
 
   // 12. Inquiries State
   const [inquiries, setInquiries] = React.useState<any[]>([]);
@@ -288,6 +291,7 @@ export default function AdminConsolePage() {
   }, [selectedEventId]);
 
   React.useEffect(() => {
+    setIsMounted(true);
     reloadAllData();
     const handleUpdate = () => reloadAllData();
     window.addEventListener('edc_store_updated', handleUpdate);
@@ -899,6 +903,17 @@ export default function AdminConsolePage() {
     return matchesEvent && matchesStatus && matchesSearch;
   });
 
+  if (!isMounted) {
+    return (
+      <div className="bg-[#1D3461] text-white min-h-screen flex items-center justify-center p-6">
+        <div className="flex items-center gap-3 font-mono text-sm">
+          <div className="h-4 w-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+          <span>Authenticating Administrator Command Session...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white text-slate-800 min-h-screen pb-24">
       
@@ -945,15 +960,13 @@ export default function AdminConsolePage() {
             </div>
 
             <div className="flex items-center gap-2.5">
-              <Link href="/" target="_blank">
-                <Button 
-                  variant="outline-dark" 
-                  size="sm" 
-                  className="text-xs gap-1.5"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  View Public Website
-                </Button>
+              <Link 
+                href="/" 
+                target="_blank"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-[#376996] text-white hover:bg-[#174581] transition-colors"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                View Public Website
               </Link>
 
               <Button 
@@ -1245,15 +1258,12 @@ export default function AdminConsolePage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Link href="/admin/checkin">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="text-xs gap-1.5 bg-[#1D3461] hover:bg-[#174581]"
-                  >
-                    <QrCode className="h-3.5 w-3.5 text-[#F59E0B]" />
-                    <span>Launch Gate Scanner (/admin/checkin)</span>
-                  </Button>
+                <Link 
+                  href="/admin/checkin"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#1D3461] hover:bg-[#174581] text-white transition-colors"
+                >
+                  <QrCode className="h-3.5 w-3.5 text-[#F59E0B]" />
+                  <span>Launch Gate Scanner (/admin/checkin)</span>
                 </Link>
 
                 <Button
@@ -2554,10 +2564,12 @@ export default function AdminConsolePage() {
                             </Button>
 
                             {/* Live Public Link */}
-                            <Link href={`/events/${evt.slug}`} target="_blank">
-                              <Button variant="outline" size="sm" className="text-xs gap-1">
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </Button>
+                            <Link 
+                              href={`/events/${evt.slug}`} 
+                              target="_blank"
+                              className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-[#CBD5E1] text-slate-700 hover:bg-slate-100 transition-colors"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
                             </Link>
 
                             {/* Roster / Registrations */}
@@ -3298,11 +3310,12 @@ export default function AdminConsolePage() {
                           <Trash2 className="h-3 w-3" />
                           Delete
                         </button>
-                        <a href={`mailto:${inq.email}?subject=EDC HITAM Response`}>
-                          <Button variant="steel-primary" size="sm" className="text-xs gap-1">
-                            <Mail className="h-3 w-3" />
-                            Reply via Email
-                          </Button>
+                        <a 
+                          href={`mailto:${inq.email}?subject=EDC HITAM Response`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-[#1D3461] text-white hover:bg-[#174581] transition-colors"
+                        >
+                          <Mail className="h-3 w-3" />
+                          Reply via Email
                         </a>
                       </div>
                     </Card>
