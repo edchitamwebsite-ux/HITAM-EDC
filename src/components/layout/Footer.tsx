@@ -68,7 +68,7 @@ export function Footer() {
             <div className="pt-2 flex flex-wrap gap-2 text-[10px] font-mono">
               {(brand?.accreditations && brand.accreditations.length > 0
                 ? brand.accreditations
-                : ['NAAC A+ Accredited', 'Autonomous Institution', 'T-Hub Ecosystem Partner']
+                : ['NAAC A+ Accredited', 'Autonomous Institution', 'Student Venture Cell']
               ).map((acc, idx) => (
                 <span key={idx} className="px-2 py-0.5 rounded bg-[#174581] border border-[#376996] text-white">
                   {acc}
@@ -186,12 +186,8 @@ export function Footer() {
         <div className="mt-12 pt-6 border-t border-[#376996]/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
           <p>© {new Date().getFullYear()} {brand?.copyrightText || 'Entrepreneurship Development Cell, HITAM. All rights reserved.'}</p>
           <div className="flex items-center gap-4">
-            <Link href="/admin" className="hover:text-white transition-colors font-mono">
-              Admin Portal
-            </Link>
-            <span>·</span>
             <Link href="/auth/login" className="hover:text-white transition-colors font-mono">
-              Student Sign In
+              Sign In
             </Link>
           </div>
         </div>

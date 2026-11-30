@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     'Concept Fusion',
     'E-Summit HITAM',
     'Incubation Hyderabad',
-    'T-Hub Partner',
+    'Student Venture Incubator',
   ],
   authors: [{ name: 'EDC HITAM Team' }],
   creator: 'Entrepreneurship Development Cell, HITAM',

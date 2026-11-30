@@ -66,7 +66,7 @@ export default function TeamPage() {
           <div className="border border-[#E2E8F0] rounded-md overflow-hidden bg-white shadow-xs divide-y divide-[#E2E8F0]">
             {facultyList.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-500 font-mono">
-                Faculty advisory board and incubation council members are managed via the Executive Admin Console.
+                Faculty advisory board and incubation council appointments for the current session will be announced shortly.
               </div>
             ) : (
               facultyList.map((item) => (
@@ -121,7 +121,7 @@ export default function TeamPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {studentList.length === 0 ? (
               <div className="col-span-full border border-dashed border-[#E2E8F0] rounded-md p-8 text-center text-xs text-slate-500 font-mono bg-[#F8FAFC]">
-                Student steering committee appointments are published from the Admin Console.
+                Student steering committee appointments for the current session will be announced shortly.
               </div>
             ) : (
               studentList.map((member) => (

@@ -54,22 +54,33 @@ export function CommandPalette() {
 
   // Build searchable index
   const allItems: SearchItem[] = React.useMemo(() => {
+    const isAdmin = typeof window !== 'undefined' && (
+      document.cookie.includes('edc_admin_auth') || 
+      localStorage.getItem('edc_admin_auth') === 'true'
+    );
+
     const pages: SearchItem[] = [
       { id: 'p-home', title: 'Home', subtitle: 'Official EDC HITAM homepage & overview', category: 'Pages', url: '/' },
       { id: 'p-about', title: 'About Us', subtitle: 'Mission, vision, leadership & makerspaces', category: 'Pages', url: '/about' },
       { id: 'p-events', title: 'All Events & Conclaves', subtitle: 'Browse hackathons, summits & workshops', category: 'Pages', url: '/events' },
       { id: 'p-startups', title: 'Startup Hub', subtitle: 'Incubated student ventures & co-founder search', category: 'Pages', url: '/startups' },
       { id: 'p-submit', title: 'Submit Startup Idea', subtitle: 'Apply for catalyst cohort & makerspace bays', category: 'Pages', url: '/startups/submit' },
-      { id: 'p-opps', title: 'Funding & Opportunities', subtitle: 'Grants, T-Hub cohorts & patent filing', category: 'Pages', url: '/opportunities' },
+      { id: 'p-opps', title: 'Funding & Opportunities', subtitle: 'Grants, founder cohorts & patent filing', category: 'Pages', url: '/opportunities' },
       { id: 'p-community', title: 'Community & Mentors', subtitle: 'Founder networks, discussion hubs & clubs', category: 'Pages', url: '/community' },
       { id: 'p-team', title: 'Secretariat & Team', subtitle: 'Faculty coordinators & student leaders', category: 'Pages', url: '/team' },
       { id: 'p-contact', title: 'Contact Desk', subtitle: 'Inquiries, partnerships & campus location', category: 'Pages', url: '/contact' },
       { id: 'p-dash', title: 'Student Dashboard & Milestones', subtitle: 'Traction tracker, co-founder matchmaking & passes', category: 'Pages', url: '/dashboard' },
-      { id: 'p-checkin', title: 'Gate Verification Scanner', subtitle: 'Mobile camera QR check-in & live venue headcount', category: 'Pages', url: '/admin/checkin' },
       { id: 'p-makerspace', title: 'Book 24/7 Makerspace Bay', subtitle: 'Reserve PCB milling, 3D printing & patent clinic slots', category: 'Pages', url: '/dashboard' },
-      { id: 'p-naac', title: 'NAAC A+ & MHRD IIC Exporter', subtitle: 'Accreditation compliance audit sheets & CSV report', category: 'Pages', url: '/admin' },
-      { id: 'p-admin', title: 'Super Admin Command Center', subtitle: 'Participant rosters, switches & moderation', category: 'Pages', url: '/admin' },
+      { id: 'p-auth', title: 'Sign In / Portal', subtitle: 'Sign in to access student dashboard or leadership tools', category: 'Pages', url: '/auth/login' },
     ];
+
+    if (isAdmin) {
+      pages.push(
+        { id: 'p-checkin', title: 'Gate Verification Scanner', subtitle: 'Mobile camera QR check-in & live venue headcount', category: 'Pages', url: '/admin/checkin' },
+        { id: 'p-naac', title: 'NAAC A+ & MHRD IIC Exporter', subtitle: 'Accreditation compliance audit sheets & CSV report', category: 'Pages', url: '/admin' },
+        { id: 'p-admin', title: 'Super Admin Command Center', subtitle: 'Participant rosters, switches & moderation', category: 'Pages', url: '/admin' }
+      );
+    }
 
     const events: SearchItem[] = FEATURED_EVENTS.map((e) => ({
       id: `ev-${e.id}`,

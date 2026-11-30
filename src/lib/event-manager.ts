@@ -154,10 +154,10 @@ export const INITIAL_EVENT_TEMPLATES: EventTemplate[] = [
     ],
     speakers: [
       { id: 'spk-hack-1', name: 'Partner, Venture Syndicate', role: 'Grand Jury Lead', bio: 'Early-stage deeptech and climate investor.' },
-      { id: 'spk-hack-2', name: 'CTO, T-Hub Enterprise Partner', role: 'Technical Evaluator', bio: 'Hardware and systems engineering mentor.' },
+      { id: 'spk-hack-2', name: 'CTO, DeepTech Venture Partner', role: 'Technical Evaluator', bio: 'Hardware and systems engineering mentor.' },
     ],
     prizes: [
-      { rank: '1st Place · Champion', amount: '₹1,50,000', description: 'Cash prize + Non-dilutive HITAM Catalyst incubation grant + T-Hub ecosystem credits.' },
+      { rank: '1st Place · Champion', amount: '₹1,50,000', description: 'Cash prize + Non-dilutive HITAM Catalyst incubation grant + Prototype acceleration credits.' },
       { rank: '2nd Place · Runner-Up', amount: '₹75,000', description: 'Cash prize + Makerspace 6-month priority lab pass + Cloud credits.' },
       { rank: '3rd Place · Innovation Award', amount: '₹25,000', description: 'Cash prize + Prototype fabrication budget.' },
     ],
@@ -172,7 +172,7 @@ export const INITIAL_EVENT_TEMPLATES: EventTemplate[] = [
       { question: 'Can cross-college teams participate?', answer: 'Yes, teams can include members from different educational institutions.' },
     ],
     sponsors: [
-      { name: 'T-Hub Ecosystem', tier: 'Ecosystem Partner' },
+      { name: 'HITAM Catalyst Incubation Cell', tier: 'Ecosystem Partner' },
       { name: 'Telangana State Innovation Cell', tier: 'Government Patron' },
     ],
     popup_config: {
@@ -417,7 +417,7 @@ export const INITIAL_EVENT_TEMPLATES: EventTemplate[] = [
       { id: 'spk-comp-1', name: 'Angel Syndicate Partner', role: 'Jury President', bio: 'Early investor in 20+ frontier tech startups.' },
     ],
     prizes: [
-      { rank: 'Grand Winner', amount: '₹1,00,000', description: 'Direct induction into HITAM Catalyst Incubation + T-Hub ecosystem credits.' },
+      { rank: 'Grand Winner', amount: '₹1,00,000', description: 'Direct induction into HITAM Catalyst Incubation + Prototype acceleration grant.' },
       { rank: '1st Runner-Up', amount: '₹50,000', description: 'Seed grant + Legal incorporation voucher.' },
     ],
     rules: [

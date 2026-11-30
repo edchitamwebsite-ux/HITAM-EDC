@@ -21,6 +21,7 @@ import {
   onStoreUpdate 
 } from '@/lib/data-store';
 import { computeEventLifecycle } from '@/lib/event-manager';
+import { EventGalleryLightbox, GalleryItem } from '@/components/events/EventGalleryLightbox';
 import { 
   Calendar, 
   Clock, 
@@ -35,7 +36,8 @@ import {
   Copy,
   Users,
   KeyRound,
-  Sparkles
+  Sparkles,
+  Maximize2
 } from 'lucide-react';
 
 export default function EventDetailPage() {
@@ -44,6 +46,8 @@ export default function EventDetailPage() {
   const slug = params?.slug as string;
 
   const [event, setEvent] = React.useState<any>(null);
+  const [galleryLightboxOpen, setGalleryLightboxOpen] = React.useState(false);
+  const [galleryLightboxIndex, setGalleryLightboxIndex] = React.useState(0);
 
   React.useEffect(() => {
     const loadEvent = () => {
@@ -113,6 +117,43 @@ export default function EventDetailPage() {
   const [formError, setFormError] = React.useState<string | null>(null);
   const [customAnswers, setCustomAnswers] = React.useState<Record<string, any>>({});
 
+  const eventGalleryPhotos: GalleryItem[] = React.useMemo(() => {
+    if (!event) return [];
+    if (event.gallery_images && Array.isArray(event.gallery_images) && event.gallery_images.length > 0) {
+      return event.gallery_images.map((g: any, idx: number) => ({
+        id: g.id || `eg-${idx}`,
+        url: g.url,
+        title: g.caption || event.title,
+        caption: g.caption || `Official moment from ${event.title}`,
+        eventTitle: event.title,
+        date: event.start_time ? new Date(event.start_time).toLocaleDateString() : undefined,
+      }));
+    }
+    return [
+      {
+        id: 'cf-banner',
+        url: event.banner_url || '/images/events/ConceptFusion-headerbanner.png',
+        title: `${event.title} Stage Header`,
+        caption: event.tagline || 'HITAM Autonomous Campus Stage',
+        eventTitle: event.title,
+      },
+      {
+        id: 'cf-poster',
+        url: event.poster_url || '/images/events/ConceptFusion-Poster.jpeg',
+        title: 'Official Immersion Poster',
+        caption: 'Full 3-day immersion guidelines and prize distribution.',
+        eventTitle: event.title,
+      },
+      {
+        id: 'cf-sprint',
+        url: '/images/events/11july.png',
+        title: 'Campus Prototyping Bay',
+        caption: '24/7 Green Makerspace hardware development lab.',
+        eventTitle: event.title,
+      },
+    ];
+  }, [event]);
+
   if (!event) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center">
@@ -120,20 +161,14 @@ export default function EventDetailPage() {
           <AlertCircle className="h-10 w-10 text-[#437BC1] mx-auto" />
           <h2 className="text-xl font-bold text-[#1D3461] font-heading">Event Not Found in Registry</h2>
           <p className="text-xs text-slate-500 leading-relaxed">
-            This event may not be published yet or was rescheduled. You can review scheduled events in the events directory or create a new conclave in the Admin Console.
+            This event may not be published yet or was rescheduled. You can review scheduled events in the events directory.
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
             <Link 
               href="/events"
-              className="inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-[#CBD5E1] text-[#1D3461] hover:bg-[#F8FAFC] text-xs transition-colors"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-md bg-[#1D3461] text-white hover:bg-[#174581] text-xs font-semibold transition-colors"
             >
-              ← Events Directory
-            </Link>
-            <Link 
-              href="/admin"
-              className="inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-[#1D3461] text-white hover:bg-[#174581] text-xs transition-colors"
-            >
-              Admin Console →
+              ← Back to Events Directory
             </Link>
           </div>
         </div>
@@ -365,7 +400,7 @@ export default function EventDetailPage() {
                 <div className="p-6 rounded-2xl bg-white border border-slate-200 text-sm text-slate-600 leading-relaxed space-y-3 shadow-card">
                   <p>{event.about || event.description}</p>
                   <p>
-                    Participants will have direct access to HITAM IoT and AI prototyping bays, dedicated mentors from T-Hub, IIIT-Hyderabad CIE, and state innovation councils, along with non-dilutive seed prizes.
+                    Participants will have direct access to HITAM IoT and AI prototyping bays, dedicated mentors from regional incubators, IIIT-Hyderabad CIE, and state innovation councils, along with non-dilutive seed prizes.
                   </p>
                 </div>
               </div>
@@ -481,16 +516,48 @@ export default function EventDetailPage() {
                 </div>
               )}
 
-              {/* Event Gallery */}
-              {event.gallery_images && event.gallery_images.length > 0 && (
+              {/* Event Gallery & Media Highlights */}
+              {eventGalleryPhotos.length > 0 && (
                 <div className="space-y-3">
-                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Event Gallery</h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {event.gallery_images.map((img: any, idx: number) => (
-                      <div key={img.id || idx} className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video relative group">
-                        <Image src={img.url} alt={img.caption || 'Event photograph'} fill className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="(max-width: 768px) 50vw, 33vw" />
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">
+                        Event Photographs & Media Gallery
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Official moments, stage banners, and prototype highlights. Click any photo to expand.
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono text-slate-400">
+                      {eventGalleryPhotos.length} Photos
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {eventGalleryPhotos.map((img, idx) => (
+                      <div
+                        key={img.id}
+                        onClick={() => {
+                          setGalleryLightboxIndex(idx);
+                          setGalleryLightboxOpen(true);
+                        }}
+                        className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-[4/3] relative group cursor-pointer shadow-subtle hover:shadow-md transition-all"
+                      >
+                        <Image
+                          src={img.url}
+                          alt={img.caption || img.title || 'Event photograph'}
+                          fill
+                          className="object-cover group-hover:scale-105 transition-transform duration-300"
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                          unoptimized
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2.5 z-10">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-mono text-white bg-black/60 px-2 py-0.5 rounded backdrop-blur-xs">
+                            <Maximize2 className="h-3 w-3" /> Expand
+                          </span>
+                        </div>
                         {img.caption && (
-                          <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-1.5 text-white text-[10px] text-center truncate z-10">
+                          <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-1.5 text-white text-[10px] text-center truncate group-hover:opacity-0 transition-opacity">
                             {img.caption}
                           </div>
                         )}
@@ -1021,6 +1088,14 @@ export default function EventDetailPage() {
           </div>
         )}
       </Modal>
+
+      {/* Lightbox Modal */}
+      <EventGalleryLightbox
+        isOpen={galleryLightboxOpen}
+        items={eventGalleryPhotos}
+        initialIndex={galleryLightboxIndex}
+        onClose={() => setGalleryLightboxOpen(false)}
+      />
 
     </div>
   );

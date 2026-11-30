@@ -124,10 +124,10 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     accreditations: [
       'NAAC A+ Accredited',
       'Autonomous Institution',
-      'T-Hub Ecosystem Partner',
+      'Innovation & Incubation Hub',
     ],
     ecosystemPartners: [
-      'T-Hub Hyderabad',
+      'Telangana State Innovation Cell (TSIC)',
       'WE Hub Telangana',
       'MSME Incubation Centre',
       'NITI Aayog AIC Pipeline',
@@ -198,14 +198,14 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
           timeline: 'Weeks 21+',
           headline: 'Venture Acceleration & Capital Infusion',
           narrative:
-            'Direct pathways to external accelerators, T-Hub partnerships, and seed angel networks across Hyderabad, Bengaluru, and the national circuit.',
+            'Direct pathways to external accelerators, industry partnerships, and seed angel networks across Hyderabad, Bengaluru, and the national circuit.',
           milestones: [
-            'Direct Fast-Track to T-Hub Innovation & Incubation Cohorts',
+            'Direct Fast-Track to Regional Innovation & Incubation Cohorts',
             'Bi-Annual Investor Demo Day & Angel Syndicate Pitching',
             'Government Grant Pipeline: Startup India Seed Fund & MSME Grants',
             'Alumni Founder Mentorship & Commercial Scale-up Roadmaps',
           ],
-          infrastructure: 'Venture Boardroom, T-Hub Partner Desk, Investor Pitch Arena',
+          infrastructure: 'Venture Boardroom, Industry Partner Desk, Investor Pitch Arena',
           ctaText: 'View Incubated Startups',
           ctaAction: 'startups',
         },
@@ -243,7 +243,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       badges: [
         '20,000+ sq.ft. Dedicated Prototyping Area',
         'NAAC A+ Accredited Center',
-        'T-Hub Innovation Hub Node',
+        'Student Innovation Hub Node',
       ],
     },
     pillarsSection: {
@@ -271,9 +271,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         },
         {
           num: '04',
-          title: 'T-Hub & Angel Syndicates',
+          title: 'Incubation & Angel Syndicates',
           detail:
-            'Direct fast-track pipelines to T-Hub Hyderabad incubation cohorts, state innovation councils (TSIC), and semi-annual Demo Days with active angel investors.',
+            'Direct fast-track pipelines to state innovation councils (TSIC), regional incubation cohorts, and semi-annual Demo Days with active angel investors.',
         },
       ],
     },

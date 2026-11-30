@@ -17,6 +17,7 @@ import {
   BuilderProfile,
   getMakerspaceBays,
   getEventTeams,
+  joinEventTeam,
   getPitches,
   StudentPitch,
   EventTeam
@@ -52,13 +53,18 @@ import {
 } from 'lucide-react';
 
 export default function StudentDashboardPage() {
-  const [activeTab, setActiveTab] = React.useState<'events' | 'startups' | 'makerspace' | 'matchmaking' | 'notifications'>('events');
+  const [activeTab, setActiveTab] = React.useState<'events' | 'teams' | 'startups' | 'makerspace' | 'matchmaking' | 'notifications'>('events');
   
   // Loaded user state
   const [registrations, setRegistrations] = React.useState<any[]>([]);
   const [myTeams, setMyTeams] = React.useState<EventTeam[]>([]);
   const [startups, setStartups] = React.useState<any[]>([]);
   const [copiedCode, setCopiedCode] = React.useState<string | null>(null);
+
+  // Join Team state
+  const [joinTeamCodeInput, setJoinTeamCodeInput] = React.useState('');
+  const [isJoiningTeam, setIsJoiningTeam] = React.useState(false);
+  const [joinTeamFeedback, setJoinTeamFeedback] = React.useState<{ type: 'success' | 'error'; message: string } | null>(null);
   
   // Makerspace bookings state
   const [bookings, setBookings] = React.useState<MakerspaceBooking[]>([]);
@@ -175,6 +181,34 @@ export default function StudentDashboardPage() {
     setIsMounted(true);
     loadData();
   }, [loadData]);
+
+  // Handle Joining an Event Team by Code
+  const handleJoinTeamSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = joinTeamCodeInput.trim().toUpperCase();
+    if (!code) return;
+    setIsJoiningTeam(true);
+    setJoinTeamFeedback(null);
+    try {
+      const res = joinEventTeam(code, {
+        name: userProfile.fullName || 'Student Innovator',
+        email: userProfile.email || 'student@hitam.org',
+        rollNo: userProfile.rollNo || '',
+        department: userProfile.department?.split(' ')[0] || 'CSE',
+      });
+      if (res.success) {
+        setJoinTeamFeedback({ type: 'success', message: `Successfully joined ${res.team?.teamName || 'the team'}!` });
+        setJoinTeamCodeInput('');
+        loadData();
+      } else {
+        setJoinTeamFeedback({ type: 'error', message: res.error || res.message || 'Failed to join team.' });
+      }
+    } catch (err: any) {
+      setJoinTeamFeedback({ type: 'error', message: err.message || 'Error joining team.' });
+    } finally {
+      setIsJoiningTeam(false);
+    }
+  };
 
   // Handle New Bay Booking
   const handleCreateBooking = (e: React.FormEvent) => {
@@ -363,6 +397,18 @@ export default function StudentDashboardPage() {
             </button>
 
             <button
+              onClick={() => setActiveTab('teams')}
+              className={`py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+                activeTab === 'teams'
+                  ? 'border-[#174581] text-[#174581]'
+                  : 'border-transparent text-slate-500 hover:text-[#174581]'
+              }`}
+            >
+              <Users className="h-4 w-4" />
+              <span>2. My Teams (<span suppressHydrationWarning>{myTeams.length}</span>)</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('startups')}
               className={`py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'startups'
@@ -371,7 +417,7 @@ export default function StudentDashboardPage() {
               }`}
             >
               <Rocket className="h-4 w-4" />
-              <span>2. Venture Traction & Milestones (<span suppressHydrationWarning>{startups.length}</span>)</span>
+              <span>3. Venture Traction & Milestones (<span suppressHydrationWarning>{startups.length}</span>)</span>
             </button>
 
             <button
@@ -383,7 +429,7 @@ export default function StudentDashboardPage() {
               }`}
             >
               <Cpu className="h-4 w-4" />
-              <span>3. Makerspace & Patent Clinic (<span suppressHydrationWarning>{bookings.length}</span>)</span>
+              <span>4. Makerspace & Patent Clinic (<span suppressHydrationWarning>{bookings.length}</span>)</span>
             </button>
 
             <button
@@ -395,7 +441,7 @@ export default function StudentDashboardPage() {
               }`}
             >
               <Users className="h-4 w-4" />
-              <span>4. Co-Founder Matchmaking (<span suppressHydrationWarning>{builders.length}</span>)</span>
+              <span>5. Co-Founder Matchmaking (<span suppressHydrationWarning>{builders.length}</span>)</span>
             </button>
 
             <button
@@ -407,7 +453,7 @@ export default function StudentDashboardPage() {
               }`}
             >
               <BellRing className="h-4 w-4" />
-              5. Advisories
+              6. Advisories
             </button>
           </div>
         </div>
@@ -505,7 +551,248 @@ export default function StudentDashboardPage() {
           )}
 
           {/* =====================================================================
-              TAB 2: VENTURE TRACTION & MILESTONES TRACKER
+              TAB 2: MY TEAMS & COLLABORATIONS
+          ===================================================================== */}
+          {activeTab === 'teams' && (
+            <div className="space-y-6">
+              
+              {/* Header with Title & Summary */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]">
+                <div>
+                  <h2 className="text-lg font-bold text-[#1D3461] font-heading flex items-center gap-2">
+                    <Users className="h-5 w-5 text-[#437BC1]" />
+                    My Teams & Registered Rosters
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Manage your event teams, share invite codes with collaborators, and track official registration verification.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/events"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1D3461] hover:bg-[#174581] text-white text-xs font-semibold shadow-xs transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Register New Team
+                  </Link>
+                </div>
+              </div>
+
+              {/* Join Existing Team Card */}
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-5">
+                <form onSubmit={handleJoinTeamSubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <div className="flex-1">
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      Have a Team Code? Join Your Teammates
+                    </label>
+                    <input
+                      type="text"
+                      value={joinTeamCodeInput}
+                      onChange={(e) => setJoinTeamCodeInput(e.target.value.toUpperCase())}
+                      placeholder="e.g. EDC-CF84"
+                      className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded text-xs font-mono uppercase tracking-wider text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#437BC1]"
+                    />
+                  </div>
+                  <div className="sm:self-end">
+                    <Button
+                      type="submit"
+                      variant="steel-primary"
+                      size="sm"
+                      disabled={isJoiningTeam || !joinTeamCodeInput.trim()}
+                      className="w-full sm:w-auto text-xs font-mono h-[38px] px-5"
+                    >
+                      {isJoiningTeam ? 'Joining...' : 'Join Roster →'}
+                    </Button>
+                  </div>
+                </form>
+
+                {joinTeamFeedback && (
+                  <div className={`mt-3 p-3 rounded text-xs flex items-center gap-2 font-mono ${
+                    joinTeamFeedback.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'
+                  }`}>
+                    {joinTeamFeedback.type === 'success' ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+                    )}
+                    <span>{joinTeamFeedback.message}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Teams List */}
+              {myTeams.length === 0 ? (
+                <div className="p-10 border border-dashed border-[#CBD5E1] rounded-lg bg-white text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
+                    <Users className="h-6 w-6" />
+                  </div>
+                  <h3 className="text-base font-bold text-[#1D3461] font-heading">No Teams Joined Yet</h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                    You haven&apos;t formed or joined a project team yet. Register for an upcoming conclave to create a team or enter a team code above to join your friends.
+                  </p>
+                  <div className="pt-2 flex items-center justify-center gap-3">
+                    <Link
+                      href="/events"
+                      className="px-4 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded text-center transition-colors shadow-xs"
+                    >
+                      Explore Upcoming Events
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {myTeams.map((team) => {
+                    const isUserLead = userProfile.email && team.leadEmail && userProfile.email.toLowerCase() === team.leadEmail.toLowerCase();
+                    return (
+                      <Card key={team.id} className="border-[#E2E8F0] shadow-xs overflow-hidden">
+                        {/* Team Card Header */}
+                        <div className="p-5 bg-gradient-to-r from-[#F8FAFC] to-white border-b border-[#E2E8F0] flex flex-col md:flex-row md:items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                              <h3 className="text-base font-bold text-[#1D3461] font-heading">
+                                {team.teamName}
+                              </h3>
+                              <Badge variant="outline" className="text-[10px] bg-white font-mono border-[#CBD5E1]">
+                                {team.track || 'General Track'}
+                              </Badge>
+                              {team.checkedIn ? (
+                                <Badge className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                  ✓ Admitted at Gate
+                                </Badge>
+                              ) : (
+                                <Badge className="text-[10px] bg-blue-50 text-[#174581] border border-blue-200">
+                                  Confirmed Registration
+                                </Badge>
+                              )}
+                              {isUserLead && (
+                                <Badge className="text-[10px] bg-amber-50 text-amber-900 border border-amber-300">
+                                  ★ Team Lead
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 mt-1">
+                              Registered for: <strong className="text-slate-700">{team.eventName}</strong> · Created {new Date(team.createdAt).toLocaleDateString()}
+                            </p>
+                          </div>
+
+                          {/* Invite Code Box */}
+                          <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded border border-[#E2E8F0] shadow-xs">
+                            <span className="text-[10px] uppercase font-mono text-slate-400 font-bold">Invite Code:</span>
+                            <code className="text-xs font-mono font-bold text-[#1D3461] tracking-wider">
+                              {team.inviteCode}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (typeof navigator !== 'undefined') {
+                                  navigator.clipboard.writeText(team.inviteCode);
+                                  setCopiedCode(team.inviteCode);
+                                  setTimeout(() => setCopiedCode(null), 2000);
+                                }
+                              }}
+                              className="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-slate-800 transition-colors"
+                              title="Copy Invite Code"
+                            >
+                              {copiedCode === team.inviteCode ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Team Roster Table */}
+                        <div className="p-5">
+                          <h4 className="text-xs font-bold font-mono uppercase text-slate-500 tracking-wider mb-3">
+                            Team Roster ({1 + (team.members?.length || 0)} Members)
+                          </h4>
+
+                          <div className="border border-[#E2E8F0] rounded overflow-hidden">
+                            <table className="w-full text-left text-xs">
+                              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-mono uppercase text-slate-500">
+                                <tr>
+                                  <th className="py-2.5 px-4 font-bold">Role</th>
+                                  <th className="py-2.5 px-4 font-bold">Member Name</th>
+                                  <th className="py-2.5 px-4 font-bold">Email</th>
+                                  <th className="py-2.5 px-4 font-bold">Roll / Dept</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-[#E2E8F0] text-slate-700">
+                                {/* Team Lead Row */}
+                                <tr className="bg-amber-50/20 font-medium">
+                                  <td className="py-2.5 px-4">
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded font-mono">
+                                      Team Lead
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-4 font-bold text-[#1D3461]">
+                                    {team.leadName}
+                                  </td>
+                                  <td className="py-2.5 px-4 font-mono text-slate-500">
+                                    {team.leadEmail}
+                                  </td>
+                                  <td className="py-2.5 px-4 font-mono text-slate-500">
+                                    {team.leadRollNo || '—'}
+                                  </td>
+                                </tr>
+
+                                {/* Additional Members */}
+                                {(team.members || []).map((m, idx) => (
+                                  <tr key={m.id || idx} className="hover:bg-slate-50/50">
+                                    <td className="py-2.5 px-4">
+                                      <span className="text-[10px] text-slate-500 font-mono">
+                                        Member #{idx + 2}
+                                      </span>
+                                    </td>
+                                    <td className="py-2.5 px-4 font-semibold text-slate-800">
+                                      {m.name}
+                                    </td>
+                                    <td className="py-2.5 px-4 font-mono text-slate-500">
+                                      {m.email || '—'}
+                                    </td>
+                                    <td className="py-2.5 px-4 font-mono text-slate-500">
+                                      {m.rollNo || m.department || '—'}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* Footer Actions */}
+                          <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <span className="text-slate-400 text-[11px] font-mono">
+                              Share code <strong className="text-slate-700">{team.inviteCode}</strong> with teammates to join. Max 4 builders.
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setActiveTab('events')}
+                                className="px-3 py-1.5 border border-[#CBD5E1] rounded text-[#1D3461] hover:bg-[#F8FAFC] font-mono font-medium transition-colors"
+                              >
+                                View Conclave Pass →
+                              </button>
+                              <Link
+                                href={`/events/${team.eventId || 'concept-fusion-2026'}`}
+                                className="px-3 py-1.5 bg-[#1D3461] hover:bg-[#174581] text-white rounded font-mono font-semibold transition-colors shadow-xs"
+                              >
+                                Event Guide →
+                              </Link>
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 3: VENTURE TRACTION & MILESTONES TRACKER
           ===================================================================== */}
           {activeTab === 'startups' && (
             <div className="space-y-6">

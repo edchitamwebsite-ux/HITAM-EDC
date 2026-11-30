@@ -184,12 +184,12 @@ export interface BuilderProfile {
 // ==============================================================================
 
 export const DEFAULT_HERO_CONFIG: HeroConfig = {
-  headline: 'Student Foundry & Venture Incubation',
-  subheadline: 'Catalyzing engineering student IP into venture-backed technology companies through multidisciplinary makerspaces, non-dilutive seed grants, and tier-one VC syndicates.',
+  headline: 'Ideas Start Here. Ventures Grow Here.',
+  subheadline: 'EDC HITAM is a student-driven entrepreneurship community that encourages innovation, supports emerging ideas and connects students with opportunities to explore entrepreneurship.',
   eyebrow: 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS',
   primaryCtaText: 'Pitch Your Idea',
   secondaryCtaText: 'Explore Flagship Conclave',
-  endorsements: ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace'],
+  endorsements: ['NAAC A+ Accredited', 'Autonomous Institution', '24/7 Green Makerspace'],
   conclaveTitle: 'Concept Fusion 2026',
   conclaveTagline: 'Multidisciplinary innovation sprint bringing hardware prototypes, faculty mentors, and venture capital syndicates under one campus roof.',
   tickerText: 'Concept Fusion 2026: Registrations Open — Limited Venue Capacity',

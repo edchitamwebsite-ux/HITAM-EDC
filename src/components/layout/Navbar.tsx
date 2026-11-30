@@ -279,11 +279,11 @@ export function Navbar() {
               Pitch an Idea
             </button>
             <Link
-              href={isStudentLoggedIn ? '/dashboard' : '/auth/login'}
+              href={isAdminLoggedIn ? '/admin' : isStudentLoggedIn ? '/dashboard' : '/auth/login'}
               onClick={() => setIsOpen(false)}
               className="block w-full py-2 text-center text-xs font-semibold text-slate-700 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md"
             >
-              {isStudentLoggedIn ? 'Open Student Portal' : 'Sign In'}
+              {isAdminLoggedIn ? 'Admin Portal' : isStudentLoggedIn ? 'Open Student Portal' : 'Sign In'}
             </Link>
           </div>
         </div>

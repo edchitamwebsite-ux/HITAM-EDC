@@ -115,7 +115,7 @@ export default function HomePage() {
   const stats = currentHero?.stats || DEFAULT_HERO_CONFIG.stats || [
     { label: 'Startups Incubated', value: '0', subtext: 'From campus ideation to incorporation' },
     { label: 'Capital Facilitated', value: '₹0', subtext: 'Grants, angel syndicates & state funds' },
-    { label: 'Active Mentors & VCs', value: '0', subtext: 'Founders, VCs, and IIT-H / T-Hub leaders' },
+    { label: 'Active Mentors & VCs', value: '0', subtext: 'Founders, VCs, and institutional leaders' },
     { label: 'Students Impacted', value: '0', subtext: 'Across student innovator cohorts' },
     { label: 'Conclave Footfall', value: '0', subtext: 'Delegates, hackers & angel investors' },
   ];
@@ -176,7 +176,7 @@ export default function HomePage() {
               <div className="pt-4 border-t border-[#376996]/60 flex flex-wrap items-center gap-5 text-xs text-slate-300 font-mono">
                 {(currentHero?.endorsements && currentHero.endorsements.length > 0 
                   ? currentHero.endorsements 
-                  : ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']
+                  : ['NAAC A+ Accredited', 'Autonomous Institution', '24/7 Green Makerspace']
                 ).map((badge, idx) => (
                   <span key={idx} className="flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5 text-[#5A83B5]" /> {badge}
@@ -313,7 +313,7 @@ export default function HomePage() {
             <span className="font-bold text-[#1D3461]">Institutional Ecosystem Partners:</span>
             {(siteContent?.brand.ecosystemPartners && siteContent.brand.ecosystemPartners.length > 0
               ? siteContent.brand.ecosystemPartners
-              : ['T-Hub Hyderabad', 'WE Hub Telangana', 'MSME Incubation Centre', 'NITI Aayog AIC Pipeline', 'MHRD IIC 5-Star Rated']
+              : ['WE Hub Telangana', 'MSME Incubation Centre', 'NITI Aayog AIC Pipeline', 'MHRD IIC 5-Star Rated', 'State Innovation Network']
             ).map((partner, idx, arr) => (
               <React.Fragment key={idx}>
                 <span className={idx === arr.length - 1 ? 'text-[#174581] font-bold' : ''}>{partner}</span>

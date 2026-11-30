@@ -38,23 +38,17 @@ export function VentureShowcaseGrid() {
             No Incubated Ventures Published Yet
           </h3>
           <p className="text-xs text-slate-500 leading-relaxed">
-            All student-founded startups, hardware patents, and spinouts are managed and published directly from the Executive Admin Console.
+            All student-founded startups, hardware patents, and spinouts will appear here as incubator cohorts graduate.
           </p>
           <div className="pt-2 flex items-center justify-center gap-3">
             <button
               onClick={() => {
                 if (typeof window !== 'undefined') window.dispatchEvent(new Event('open_pitch_modal'));
               }}
-              className="text-xs font-semibold px-3 py-1.5 rounded bg-[#1D3461] hover:bg-[#174581] text-white transition-colors cursor-pointer"
+              className="text-xs font-semibold px-4 py-2 rounded bg-[#1D3461] hover:bg-[#174581] text-white transition-colors cursor-pointer"
             >
-              Pitch an Idea
+              Pitch an Idea →
             </button>
-            <a
-              href="/admin"
-              className="text-xs font-mono font-medium text-[#437BC1] hover:underline"
-            >
-              Open Admin Console →
-            </a>
           </div>
         </div>
       </div>

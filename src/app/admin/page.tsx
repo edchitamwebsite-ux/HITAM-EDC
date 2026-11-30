@@ -143,7 +143,7 @@ export default function AdminConsolePage() {
   // 1. Hero & Broadcast State
   const [heroConfig, setHeroConfigState] = React.useState<HeroConfig>(DEFAULT_HERO_CONFIG);
   const [endorsementsText, setEndorsementsText] = React.useState<string>(
-    (DEFAULT_HERO_CONFIG.endorsements || ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']).join(', ')
+    (DEFAULT_HERO_CONFIG.endorsements || ['NAAC A+ Accredited', 'Autonomous Institution', '24/7 Green Makerspace']).join(', ')
   );
   const [isSavedHero, setIsSavedHero] = React.useState(false);
   const [isSavingHero, setIsSavingHero] = React.useState(false);
@@ -254,7 +254,7 @@ export default function AdminConsolePage() {
     if (!isHeroFormDirty.current) {
       const freshHero = getHeroConfig();
       setHeroConfigState(freshHero);
-      setEndorsementsText((freshHero.endorsements || ['NAAC A+ Accredited', 'T-Hub Ecosystem Partner', '24/7 Green Makerspace']).join(', '));
+      setEndorsementsText((freshHero.endorsements || ['NAAC A+ Accredited', 'Autonomous Institution', '24/7 Green Makerspace']).join(', '));
     }
     if (!isContentFormDirty.current) {
       setSiteContentState(getSiteContent());
@@ -1497,7 +1497,7 @@ export default function AdminConsolePage() {
                         const splitVals = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
                         setHeroConfigState({ ...heroConfig, endorsements: splitVals });
                       }}
-                      placeholder="NAAC A+ Accredited, T-Hub Ecosystem Partner, 24/7 Green Makerspace"
+                      placeholder="NAAC A+ Accredited, Autonomous Institution, 24/7 Green Makerspace"
                       className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
                     />
                   </div>
@@ -6064,7 +6064,7 @@ export default function AdminConsolePage() {
                   type="text"
                   value={vipCollege}
                   onChange={(e) => setVipCollege(e.target.value)}
-                  placeholder="HITAM / T-Hub / IIT-H"
+                  placeholder="HITAM / State Incubator / IIT-H"
                   className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
                 />
               </div>
