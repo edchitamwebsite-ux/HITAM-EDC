@@ -24,7 +24,8 @@ function checkMemoryRateLimit(key: string): boolean {
     memoryRateLimitStore.delete(key);
     return true;
   }
-  return record.failures < 5;
+  // Allow up to 5 failures; block when failures exceed 5
+  return record.failures <= 5;
 }
 
 function recordMemoryFailure(key: string) {
@@ -83,7 +84,7 @@ async function checkRateLimitOnly(ip: string, supabase: any): Promise<{ allowed:
     if (data) {
       const now = new Date();
       const resetAt = new Date(data.reset_at);
-      if (resetAt > now && data.failures >= 5) {
+      if (resetAt > now && data.failures > 5) {
         const retryAfter = Math.ceil((resetAt.getTime() - now.getTime()) / 1000);
         return { allowed: false, retryAfter };
       }

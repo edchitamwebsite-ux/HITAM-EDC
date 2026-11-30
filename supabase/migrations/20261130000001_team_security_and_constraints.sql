@@ -3,11 +3,15 @@
 -- Migration: 20261130000001_team_security_and_constraints.sql
 --
 -- Scope:
--- 1. Persistent, serverless-safe abuse rate-limiting table & atomic function.
--- 2. Non-recursive SECURITY DEFINER helper function for RLS policy evaluation.
+-- 1. Persistent, serverless-safe rate limiting with atomic ON CONFLICT upsert
+--    (prevents concurrent first-attempt collisions and strictly permits 5 failures,
+--    blocking on the 6th attempt).
+-- 2. Non-recursive SECURITY DEFINER helper function is_user_on_team(UUID)
+--    deriving student identity strictly from auth.uid() without accepting arbitrary emails.
 -- 3. Elimination of circular RLS recursion between event_teams and event_members.
 -- 4. Atomic PostgreSQL procedure (join_team_atomic) with row-level locking (FOR UPDATE)
---    to prevent concurrency race conditions, capacity overruns, and multi-team joins.
+--    AND transaction-level advisory locks on (event_id, student_email) to prevent
+--    cross-team concurrency race conditions, capacity overruns, and multi-team joins.
 -- 5. Compound unique indexes on event_members for data integrity at the DB engine level.
 -- ==============================================================================
 
@@ -27,7 +31,9 @@ CREATE INDEX IF NOT EXISTS idx_auth_rate_limits_reset_at ON public.auth_rate_lim
 ALTER TABLE public.auth_rate_limits ENABLE ROW LEVEL SECURITY;
 GRANT ALL ON public.auth_rate_limits TO service_role;
 
--- Atomic Rate Limiting Function
+-- Atomic Rate Limiting Function with ON CONFLICT Upsert
+-- Handles concurrent first attempts safely without duplicate key violations
+-- Strictly allows p_max_attempts failures; blocks when failures > p_max_attempts
 CREATE OR REPLACE FUNCTION public.check_and_record_rate_limit(
     p_key VARCHAR(150),
     p_max_attempts INT DEFAULT 5,
@@ -41,50 +47,35 @@ AS $$
 DECLARE
     v_now TIMESTAMPTZ := NOW();
     v_record RECORD;
-    v_current_failures INT := 0;
     v_retry_after INT := 0;
 BEGIN
-    SELECT * INTO v_record
-    FROM public.auth_rate_limits
-    WHERE key = p_key
-    FOR UPDATE;
+    -- Atomic upsert: Handles concurrent first attempts without unique constraint collision
+    INSERT INTO public.auth_rate_limits (key, failures, reset_at)
+    VALUES (p_key, 1, v_now + (p_window_seconds || ' seconds')::INTERVAL)
+    ON CONFLICT (key) DO UPDATE
+    SET 
+        failures = CASE 
+            WHEN auth_rate_limits.reset_at < v_now THEN 1
+            ELSE auth_rate_limits.failures + 1
+        END,
+        reset_at = CASE
+            WHEN auth_rate_limits.reset_at < v_now THEN v_now + (p_window_seconds || ' seconds')::INTERVAL
+            ELSE auth_rate_limits.reset_at
+        END
+    RETURNING failures, reset_at INTO v_record;
 
-    IF NOT FOUND THEN
-        INSERT INTO public.auth_rate_limits (key, failures, reset_at)
-        VALUES (p_key, 1, v_now + (p_window_seconds || ' seconds')::INTERVAL);
-        RETURN jsonb_build_object('allowed', true, 'failures', 1, 'retry_after', 0);
-    END IF;
+    v_retry_after := GREATEST(0, CEIL(EXTRACT(EPOCH FROM (v_record.reset_at - v_now)))::INT);
 
-    -- Reset if window has elapsed
-    IF v_record.reset_at < v_now THEN
-        UPDATE public.auth_rate_limits
-        SET failures = 1,
-            reset_at = v_now + (p_window_seconds || ' seconds')::INTERVAL
-        WHERE key = p_key;
-        RETURN jsonb_build_object('allowed', true, 'failures', 1, 'retry_after', 0);
-    END IF;
-
-    -- Window is still active
-    v_current_failures := v_record.failures + 1;
-    v_retry_after := CEIL(EXTRACT(EPOCH FROM (v_record.reset_at - v_now)))::INT;
-
-    IF v_record.failures >= p_max_attempts THEN
+    -- Allow up to p_max_attempts failures (e.g. 5); block when attempts strictly exceed limit
+    IF v_record.failures > p_max_attempts THEN
         RETURN jsonb_build_object('allowed', false, 'failures', v_record.failures, 'retry_after', v_retry_after);
     END IF;
 
-    UPDATE public.auth_rate_limits
-    SET failures = v_current_failures
-    WHERE key = p_key;
-
-    IF v_current_failures >= p_max_attempts THEN
-        RETURN jsonb_build_object('allowed', false, 'failures', v_current_failures, 'retry_after', v_retry_after);
-    END IF;
-
-    RETURN jsonb_build_object('allowed', true, 'failures', v_current_failures, 'retry_after', 0);
+    RETURN jsonb_build_object('allowed', true, 'failures', v_record.failures, 'retry_after', 0);
 END;
 $$;
 
--- Atomic Clear Function for Specific Key
+-- Atomic Clear Function for Specific Key upon success
 CREATE OR REPLACE FUNCTION public.clear_rate_limit(p_key VARCHAR(150))
 RETURNS VOID
 LANGUAGE sql
@@ -104,8 +95,10 @@ GRANT EXECUTE ON FUNCTION public.clear_rate_limit(VARCHAR) TO service_role;
 -- ------------------------------------------------------------------------------
 -- 2. NON-RECURSIVE RLS SECURITY DEFINER HELPER
 -- ------------------------------------------------------------------------------
--- Breaks mutual recursion by executing lookup with SECURITY DEFINER and fixed search_path
-CREATE OR REPLACE FUNCTION public.is_user_on_team(check_team_id UUID, user_email TEXT)
+-- Accepts ONLY check_team_id UUID.
+-- Derives student identity directly from auth.uid() session context, preventing callers
+-- from supplying arbitrary emails to probe team rosters.
+CREATE OR REPLACE FUNCTION public.is_user_on_team(check_team_id UUID)
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
@@ -115,17 +108,19 @@ AS $$
     SELECT (
         EXISTS (
             SELECT 1 FROM public.event_teams
-            WHERE id = check_team_id AND lower(lead_email) = lower(user_email)
+            WHERE id = check_team_id 
+              AND lower(lead_email) = (SELECT lower(email) FROM auth.users WHERE id = auth.uid())
         )
         OR EXISTS (
             SELECT 1 FROM public.event_members
-            WHERE team_id = check_team_id AND lower(email) = lower(user_email)
+            WHERE team_id = check_team_id 
+              AND lower(email) = (SELECT lower(email) FROM auth.users WHERE id = auth.uid())
         )
     );
 $$;
 
-REVOKE ALL ON FUNCTION public.is_user_on_team(UUID, TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.is_user_on_team(UUID, TEXT) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.is_user_on_team(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_user_on_team(UUID) TO authenticated, service_role;
 
 
 -- ------------------------------------------------------------------------------
@@ -139,7 +134,7 @@ DROP POLICY IF EXISTS "Authenticated members and leads view own teams" ON public
 CREATE POLICY "Authenticated members and leads view own teams" ON public.event_teams
     FOR SELECT TO authenticated
     USING (
-        public.is_user_on_team(id, (SELECT email FROM auth.users WHERE id = auth.uid()))
+        public.is_user_on_team(id)
     );
 
 ALTER TABLE public.event_members ENABLE ROW LEVEL SECURITY;
@@ -149,7 +144,7 @@ DROP POLICY IF EXISTS "Authenticated teammates view roster" ON public.event_memb
 CREATE POLICY "Authenticated teammates view roster" ON public.event_members
     FOR SELECT TO authenticated
     USING (
-        public.is_user_on_team(team_id, (SELECT email FROM auth.users WHERE id = auth.uid()))
+        public.is_user_on_team(team_id)
     );
 
 -- Maintain service_role full control for server APIs
@@ -209,7 +204,15 @@ BEGIN
         RETURN jsonb_build_object('success', false, 'status', 404, 'error', 'No active team found with invite code "' || v_clean_code || '".');
     END IF;
 
-    -- 2. Verify Event Lifecycle and Status
+    -- 2. Transaction Advisory Lock on (event_id, student_email)
+    -- Serializes concurrent requests by the same student across DIFFERENT teams in the same event
+    PERFORM pg_advisory_xact_lock(hashtext(v_team.event_id || '::email::' || v_clean_email));
+
+    IF v_clean_roll != '' AND v_clean_roll != '2026' THEN
+        PERFORM pg_advisory_xact_lock(hashtext(v_team.event_id || '::roll::' || v_clean_roll));
+    END IF;
+
+    -- 3. Verify Event Lifecycle and Status
     SELECT * INTO v_event
     FROM public.events
     WHERE id::text = v_team.event_id OR slug = v_team.event_id;
@@ -230,7 +233,7 @@ BEGIN
         RETURN jsonb_build_object('success', false, 'status', 400, 'error', 'This team is ' || lower(v_team.status) || ' and cannot accept new members.');
     END IF;
 
-    -- 3. Duplicate Checks on THIS Team
+    -- 4. Duplicate Checks on THIS Team
     IF lower(v_team.lead_email) = v_clean_email THEN
         RETURN jsonb_build_object('success', false, 'status', 400, 'error', 'You are already registered as the leader of team "' || v_team.team_name || '".');
     END IF;
@@ -248,7 +251,8 @@ BEGIN
         END IF;
     END IF;
 
-    -- 4. Cross-Team Duplicate Check: Student cannot belong to multiple teams for the SAME event
+    -- 5. Cross-Team Duplicate Check: Student cannot belong to multiple teams for the SAME event
+    -- Protected against concurrency by the pg_advisory_xact_lock acquired in step 2
     SELECT t.team_name INTO v_conflict_team_name
     FROM public.event_members m
     JOIN public.event_teams t ON m.team_id = t.id
@@ -272,7 +276,7 @@ BEGIN
         RETURN jsonb_build_object('success', false, 'status', 400, 'error', 'You are already the leader of team "' || v_conflict_team_name || '" for this event.');
     END IF;
 
-    -- 5. Capacity Validation under the FOR UPDATE lock
+    -- 6. Capacity Validation under the FOR UPDATE lock
     SELECT COUNT(*) INTO v_current_count
     FROM public.event_members
     WHERE team_id = v_team.id;
@@ -287,7 +291,7 @@ BEGIN
         RETURN jsonb_build_object('success', false, 'status', 400, 'error', 'Team "' || v_team.team_name || '" has reached maximum capacity (' || v_max_capacity || '/' || v_max_capacity || ' members).');
     END IF;
 
-    -- 6. Atomic Insert
+    -- 7. Atomic Insert
     INSERT INTO public.event_members (
         team_id,
         full_name,

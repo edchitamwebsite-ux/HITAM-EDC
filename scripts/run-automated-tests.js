@@ -262,10 +262,10 @@ async function runTestSuite() {
     assert(json.error.includes('No active team found'));
   });
 
-  await test('POST /api/events/teams/join rate limits brute force attempts (429)', async () => {
+  await test('POST /api/events/teams/join permits 5 failed attempts and blocks on 6th attempt (429)', async () => {
     const studentToken = await createStudentSessionToken('student3@hitam.org', 'u-3');
     const testIp = '192.168.200.77';
-    let blocked = false;
+    const statuses = [];
     for (let i = 0; i < 6; i++) {
       const res = await fetch(`${baseUrl}/api/events/teams/join`, {
         method: 'POST',
@@ -276,12 +276,10 @@ async function runTestSuite() {
         },
         body: JSON.stringify({ invite_code: `EDC-INV-${i}` }),
       });
-      if (res.status === 429) {
-        blocked = true;
-        break;
-      }
+      statuses.push(res.status);
     }
-    assert.strictEqual(blocked, true, 'Brute force attempts must be rate-limited (429)');
+    assert.strictEqual(statuses[4], 404, 'Fifth attempt must still be permitted (404)');
+    assert.strictEqual(statuses[5], 429, 'Sixth attempt must trigger rate limit (429)');
   });
 
   await test('Rate limit is isolated per client IP (different IP is unblocked)', async () => {
@@ -470,8 +468,10 @@ async function runTestSuite() {
     assert(content.includes('CREATE OR REPLACE FUNCTION public.is_user_on_team'), 'Must define is_user_on_team helper');
     assert(content.includes('SECURITY DEFINER'), 'Helper must be SECURITY DEFINER to break RLS recursion');
     assert(content.includes('SET search_path = public, pg_temp'), 'Must enforce safe search_path');
-    assert(content.includes('public.is_user_on_team(id,'), 'event_teams policy must use helper');
-    assert(content.includes('public.is_user_on_team(team_id,'), 'event_members policy must use helper');
+    assert(content.includes('public.is_user_on_team(id)'), 'event_teams policy must use helper');
+    assert(content.includes('public.is_user_on_team(team_id)'), 'event_members policy must use helper');
+    assert(content.includes('pg_advisory_xact_lock'), 'Must acquire advisory lock on event_id and student email');
+    assert(content.includes('ON CONFLICT (key) DO UPDATE'), 'Rate limiter must use atomic ON CONFLICT upsert');
 
     // Confirm that atomic join function is defined with FOR UPDATE lock
     assert(content.includes('CREATE OR REPLACE FUNCTION public.join_team_atomic'), 'Must define join_team_atomic');
