@@ -130,13 +130,23 @@ export default function StudentDashboardPage() {
       : [];
     setMyTeams(myFilteredTeams);
 
-    const savedRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
+    let savedRegs: any[] = [];
+    try {
+      if (typeof window !== 'undefined') {
+        savedRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
+      }
+    } catch {}
     setRegistrations(savedRegs);
 
     // 3. Load Startups & Tractions (Clean state from Supabase / pitches, ZERO mock items)
     const allPitches = getPitches();
     const myPitches = currentEmail ? allPitches.filter((p: StudentPitch) => p.lead_email?.toLowerCase() === currentEmail.toLowerCase()) : [];
-    const savedStartups = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('edc_my_startups') || '[]') : [];
+    let savedStartups: any[] = [];
+    try {
+      if (typeof window !== 'undefined') {
+        savedStartups = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
+      }
+    } catch {}
     
     const combinedStartups = [...savedStartups, ...myPitches.map((p: StudentPitch) => ({
       id: p.id,
@@ -223,7 +233,12 @@ export default function StudentDashboardPage() {
     e.preventDefault();
     if (!selectedBuilderForApply) return;
 
-    const existingCollabs = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');
+    let existingCollabs: any[] = [];
+    try {
+      if (typeof window !== 'undefined') {
+        existingCollabs = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');
+      }
+    } catch {}
     existingCollabs.unshift({
       id: `collab-${Date.now()}`,
       builder_id: selectedBuilderForApply.id,

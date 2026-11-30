@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { getSafeSupabaseUrl, getSafeSupabaseKey } from '@/lib/supabase/client';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://zuqysklqojrsnfumxhrc.supabase.co';
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1b';
+    const supabaseUrl = getSafeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+    const supabaseAnonKey = getSafeSupabaseKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
     const response = NextResponse.json({ success: true, message: 'Logged out successfully' });
 

@@ -71,7 +71,10 @@ export function PitchIdeaModal() {
       savePitch(payload);
 
       // 2. Save to local student registry
-      const existing = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
+      let existing: any[] = [];
+      try {
+        existing = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
+      } catch {}
       existing.unshift(payload);
       localStorage.setItem('edc_my_startups', JSON.stringify(existing));
 

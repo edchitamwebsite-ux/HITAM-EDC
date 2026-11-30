@@ -53,7 +53,10 @@ export function RoleApplyModal() {
         submittedAt: new Date().toISOString(),
       };
 
-      const existing = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');
+      let existing: any[] = [];
+      try {
+        existing = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');
+      } catch {}
       existing.unshift(application);
       localStorage.setItem('edc_collab_requests', JSON.stringify(existing));
 

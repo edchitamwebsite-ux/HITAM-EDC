@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminSessionToken, createStudentSessionToken, getAuthorizedAdminEmails } from '@/lib/auth-security';
 import { createServerClient } from '@supabase/ssr';
+import { getSafeSupabaseUrl, getSafeSupabaseKey } from '@/lib/supabase/client';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,8 +21,8 @@ export async function POST(request: Request) {
     const cleanPassword = String(password).trim();
 
     // Real Supabase Authentication: No bypasses or hardcoded passwords
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://zuqysklqojrsnfumxhrc.supabase.co';
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1b';
+    const supabaseUrl = getSafeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+    const supabaseAnonKey = getSafeSupabaseKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
     let cookiesToSet: { name: string; value: string; options: any }[] = [];
 

@@ -2029,7 +2029,10 @@ export function issueAccreditedPass(params: {
   };
 
   if (typeof window !== 'undefined') {
-    const existing = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
+    let existing: any[] = [];
+    try {
+      existing = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
+    } catch {}
     existing.unshift(passObj);
     localStorage.setItem('edc_all_registrations', JSON.stringify(existing));
     logAdminAction('PASS_ISSUE', name, `Generated ${params.badgeType} Pass (${passId})`);

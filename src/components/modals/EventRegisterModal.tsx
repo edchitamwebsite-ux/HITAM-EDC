@@ -71,7 +71,10 @@ export function EventRegisterModal() {
       });
 
       // Local storage synchronization
-      const myRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
+      let myRegs: any[] = [];
+      try {
+        myRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
+      } catch {}
       myRegs.unshift(pass);
       localStorage.setItem('edc_my_registrations', JSON.stringify(myRegs));
 
