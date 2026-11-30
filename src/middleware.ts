@@ -1,146 +1,161 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifyAdminSessionToken, verifyStudentSessionToken, createAdminSessionToken, getAuthorizedAdminEmails } from '@/lib/auth-security';
-
-const DEFAULT_SUPABASE_URL = 'https://zuqysklqojrsnfumxhrc.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_FgDfguhlWbYEN_n5LWixTA_A7cyns1b';
+import { getSafeSupabaseUrl, getSafeSupabaseKey } from '@/lib/supabase/client';
 
 export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
-  });
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY;
-
-  const supabase = createServerClient(
-    supabaseUrl,
-    supabaseAnonKey,
-    {
-      cookies: {
-        get(name: string) {
-          return request.cookies.get(name)?.value;
-        },
-        set(name: string, value: string, options: CookieOptions) {
-          request.cookies.set({
-            name,
-            value,
-            ...options,
-          });
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          });
-          response.cookies.set({
-            name,
-            value: '',
-            ...options,
-          });
-        },
-        remove(name: string, options: CookieOptions) {
-          request.cookies.set({
-            name,
-            value: '',
-            ...options,
-          });
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          });
-          response.cookies.set({
-            name,
-            value: '',
-            ...options,
-          });
-        },
-      },
-    }
-  );
-
-  let user = null;
-  try {
-    const { data } = await supabase.auth.getUser();
-    user = data?.user || null;
-  } catch (err) {
-    // If Supabase is unreachable (e.g. during offline build or test sandbox), proceed safely
-  }
-
   const pathname = request.nextUrl.pathname;
 
-  // Check administrative & student cryptographic/session state
-  const adminSession = request.cookies.get('edc_admin_auth')?.value;
-  const isValidAdmin = await verifyAdminSessionToken(adminSession);
-  const studentSession = request.cookies.get('edc_student_auth')?.value;
-  const studentVerification = await verifyStudentSessionToken(studentSession);
-  const isValidStudent = studentVerification.valid;
+  // FAST PATH: Only evaluate authentication middleware on protected routes!
+  // All public pages (/, /events, /startups, /opportunities, /about, /team, /contact, /auth/*, etc.) bypass immediately.
+  const isDashboardRoute = pathname.startsWith('/dashboard');
+  const isAdminRoute = pathname.startsWith('/admin');
 
-  // Protect student dashboard routes (allow authenticated Supabase users, verified admins, and verified student session holders)
-  if (pathname.startsWith('/dashboard')) {
-    if (!user && !isValidAdmin && !isValidStudent) {
-      const redirectUrl = new URL('/auth/login', request.url);
-      redirectUrl.searchParams.set('next', pathname);
-      return NextResponse.redirect(redirectUrl);
-    }
+  if (!isDashboardRoute && !isAdminRoute) {
+    return NextResponse.next();
   }
 
-  // Protect admin routes with cryptographic signature verification
-  if (pathname.startsWith('/admin')) {
-    if (isValidAdmin) {
+  // Wrap all protected route processing in try...catch so middleware NEVER throws 500
+  try {
+    let response = NextResponse.next({
+      request: {
+        headers: request.headers,
+      },
+    });
+
+    const supabaseUrl = getSafeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+    const supabaseAnonKey = getSafeSupabaseKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
+    const supabase = createServerClient(
+      supabaseUrl,
+      supabaseAnonKey,
+      {
+        cookies: {
+          get(name: string) {
+            return request.cookies.get(name)?.value;
+          },
+          set(name: string, value: string, options: CookieOptions) {
+            request.cookies.set({
+              name,
+              value,
+              ...options,
+            });
+            response = NextResponse.next({
+              request: {
+                headers: request.headers,
+              },
+            });
+            response.cookies.set({
+              name,
+              value,
+              ...options,
+            });
+          },
+          remove(name: string, options: CookieOptions) {
+            request.cookies.set({
+              name,
+              value: '',
+              ...options,
+            });
+            response = NextResponse.next({
+              request: {
+                headers: request.headers,
+              },
+            });
+            response.cookies.set({
+              name,
+              value: '',
+              ...options,
+            });
+          },
+        },
+      }
+    );
+
+    let user = null;
+    try {
+      const { data } = await supabase.auth.getUser();
+      user = data?.user || null;
+    } catch {
+      user = null;
+    }
+
+    // Check administrative & student cryptographic/session state
+    const adminSession = request.cookies.get('edc_admin_auth')?.value;
+    const isValidAdmin = await verifyAdminSessionToken(adminSession);
+    const studentSession = request.cookies.get('edc_student_auth')?.value;
+    const studentVerification = await verifyStudentSessionToken(studentSession);
+    const isValidStudent = studentVerification.valid;
+
+    // Protect student dashboard routes
+    if (isDashboardRoute) {
+      if (!user && !isValidAdmin && !isValidStudent) {
+        const redirectUrl = new URL('/auth/login', request.url);
+        redirectUrl.searchParams.set('next', pathname);
+        return NextResponse.redirect(redirectUrl);
+      }
       return response;
     }
 
-    if (!user) {
+    // Protect admin routes with cryptographic signature verification
+    if (isAdminRoute) {
+      if (isValidAdmin) {
+        return response;
+      }
+
+      if (!user) {
+        const redirectUrl = new URL('/auth/login', request.url);
+        redirectUrl.searchParams.set('next', pathname);
+        redirectUrl.searchParams.set('error', 'admin_required');
+        return NextResponse.redirect(redirectUrl);
+      }
+
+      const userEmail = (user.email || '').toLowerCase().trim();
+      const authorizedAdmins = getAuthorizedAdminEmails();
+      const isEmailAdmin = authorizedAdmins.has(userEmail);
+
+      let isRoleAdmin = false;
+      if (!isEmailAdmin) {
+        try {
+          const { data } = await supabase
+            .from('users')
+            .select('role')
+            .eq('auth_id', user.id)
+            .maybeSingle();
+          if (data?.role === 'admin') {
+            isRoleAdmin = true;
+          }
+        } catch {}
+      }
+
+      if (isEmailAdmin || isRoleAdmin) {
+        try {
+          const token = await createAdminSessionToken(userEmail || 'admin@hitam.org');
+          response.cookies.set('edc_admin_auth', token, {
+            path: '/',
+            maxAge: 86400,
+            sameSite: 'lax',
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+          });
+        } catch {}
+        return response;
+      }
+
       const redirectUrl = new URL('/auth/login', request.url);
       redirectUrl.searchParams.set('next', pathname);
       redirectUrl.searchParams.set('error', 'admin_required');
       return NextResponse.redirect(redirectUrl);
     }
 
-    const userEmail = (user.email || '').toLowerCase().trim();
-    const authorizedAdmins = getAuthorizedAdminEmails();
-    const isEmailAdmin = authorizedAdmins.has(userEmail);
-
-    let isRoleAdmin = false;
-    if (!isEmailAdmin) {
-      try {
-        const { data } = await supabase
-          .from('users')
-          .select('role')
-          .eq('auth_id', user.id)
-          .maybeSingle();
-        if (data?.role === 'admin') {
-          isRoleAdmin = true;
-        }
-      } catch (err) {}
-    }
-
-    if (isEmailAdmin || isRoleAdmin) {
-      // User is verified admin: automatically set signed admin session token so all subsequent API calls succeed
-      try {
-        const token = await createAdminSessionToken(userEmail || 'admin@hitam.org');
-        response.cookies.set('edc_admin_auth', token, {
-          path: '/',
-          maxAge: 86400,
-          sameSite: 'lax',
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-        });
-      } catch {}
-      return response;
-    }
-
-    // Non-admin user attempting admin access - guide to login to authenticate as administrator
+    return response;
+  } catch (err) {
+    console.error('Middleware execution error caught:', err);
+    // Never fail with 500: safely redirect protected routes to login
     const redirectUrl = new URL('/auth/login', request.url);
     redirectUrl.searchParams.set('next', pathname);
-    redirectUrl.searchParams.set('error', 'admin_required');
     return NextResponse.redirect(redirectUrl);
   }
-
-  return response;
 }
 
 export const config = {
