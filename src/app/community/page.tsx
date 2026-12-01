@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { 
   Users, 
   Search, 
@@ -102,42 +103,28 @@ export default function CommunityPage() {
   };
 
   return (
-    <div className="bg-slate-50 text-slate-800 min-h-screen pb-16">
-      
-      {/* Header */}
-      <section className="py-16 md:py-20 border-b border-slate-200 bg-grid-pattern">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <Badge variant="teal" className="mb-3">
-            HITAM Student Innovation Forum
-          </Badge>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-navy-900 tracking-tight font-heading">
-            Founder & Builder Community
-          </h1>
-          <p className="mt-3 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Find co-founders, post technical road blocks, share grant tips, and collaborate across disciplines with fellow HITAM innovators.
-          </p>
-          <div className="mt-8 flex justify-center">
-            <Button variant="navy" size="md" onClick={() => setIsModalOpen(true)} className="gap-2 shadow-sm">
-              <Plus className="h-4 w-4" />
-              Start a Discussion
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* Filter and Search Bar */}
-      <section className="py-6 border-b border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          
-          <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto">
+    <div className="bg-white text-slate-700 min-h-screen pb-16">
+      <PageHeader
+        eyebrow="HITAM Student Innovation Forum"
+        title="Founder & Builder Community"
+        description="Connect with co-founders, post engineering blockers, share grant opportunities, and collaborate across HITAM departments."
+        actions={
+          <Button variant="steel-primary" size="md" onClick={() => setIsModalOpen(true)} className="text-xs font-bold gap-1.5">
+            <Plus className="h-4 w-4" />
+            Start a Discussion
+          </Button>
+        }
+      >
+        <div className="mt-8 pt-4 border-t border-[#E2E8F0] flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCat(cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                   selectedCat === cat
-                    ? 'bg-navy-900 text-white shadow-sm border border-navy-800'
-                    : 'bg-slate-100 text-slate-600 hover:text-navy-900 hover:bg-slate-200 border border-slate-200'
+                    ? 'bg-[#1D3461] text-white'
+                    : 'bg-white border border-[#E2E8F0] text-slate-600 hover:text-[#1D3461] hover:bg-slate-50'
                 }`}
               >
                 {cat.replace(/_/g, ' ')}
@@ -145,42 +132,41 @@ export default function CommunityPage() {
             ))}
           </div>
 
-          <div className="relative w-full md:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <div className="relative w-full md:w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
             <input
               type="text"
               placeholder="Search discussions or creators..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition-all"
+              className="w-full pl-9 pr-3 py-1.5 bg-white border border-[#E2E8F0] rounded-md text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#437BC1] font-mono"
             />
           </div>
-
         </div>
-      </section>
+      </PageHeader>
 
       {/* Feed */}
-      <section className="py-12">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <section className="py-10">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           {filtered.length > 0 ? (
             filtered.map((post) => (
-            <Card key={post.id} className="border-slate-200 bg-white shadow-card hover:shadow-lg transition-all p-6 space-y-4">
-              <div className="flex items-center justify-between">
+            <Card key={post.id} className="border-[#E2E8F0] bg-white p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-navy-900 text-white font-bold text-sm flex items-center justify-center">
+                  <div className="h-9 w-9 rounded-md bg-[#1D3461] text-white font-bold text-xs flex items-center justify-center">
                     {post.author.split(' ').map(n => n[0]).join('')}
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-navy-900 leading-tight">{post.author}</h4>
-                    <p className="text-[11px] text-slate-500">{post.role}</p>
+                    <h4 className="text-sm font-bold text-[#1D3461] leading-tight">{post.author}</h4>
+                    <p className="text-[11px] font-mono text-slate-500">{post.role}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Badge variant="teal" className="text-[10px]">
+                  <Badge variant="steel" className="text-[10px]">
                     {post.category.replace(/_/g, ' ')}
                   </Badge>
-                  <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                  <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
                     <Clock className="h-3 w-3" />
                     {post.createdAt}
                   </span>
@@ -188,10 +174,10 @@ export default function CommunityPage() {
               </div>
 
               <div>
-                <h3 className="text-lg font-bold text-navy-900 hover:text-teal-700 transition-colors cursor-pointer">
+                <h3 className="text-base font-bold text-[#1D3461] font-heading">
                   {post.title}
                 </h3>
-                <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
                   {post.content}
                 </p>
               </div>
@@ -199,23 +185,23 @@ export default function CommunityPage() {
               {post.tags && post.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {post.tags.map((tag, i) => (
-                    <span key={i} className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] text-slate-600 font-medium">
+                    <span key={i} className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[10px] font-mono text-slate-600">
                       #{tag}
                     </span>
                   ))}
                 </div>
               )}
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-slate-500">
                 <div className="flex items-center gap-4">
                   <button 
                     onClick={() => handleLike(post.id)}
-                    className="flex items-center gap-1.5 hover:text-red-600 transition-colors"
+                    className="flex items-center gap-1.5 hover:text-rose-600 transition-colors"
                   >
                     <Heart className="h-4 w-4" />
                     <span>{post.likes}</span>
                   </button>
-                  <div className="flex items-center gap-1.5 hover:text-navy-900 transition-colors">
+                  <div className="flex items-center gap-1.5">
                     <MessageSquare className="h-4 w-4" />
                     <span>{post.comments} comments</span>
                   </div>
@@ -223,7 +209,7 @@ export default function CommunityPage() {
 
                 <button 
                   onClick={() => alert('Discussion link copied to clipboard!')}
-                  className="flex items-center gap-1 hover:text-navy-900 transition-colors"
+                  className="flex items-center gap-1 hover:text-[#1D3461] transition-colors"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   <span>Share</span>
@@ -232,14 +218,14 @@ export default function CommunityPage() {
             </Card>
           ))
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center max-w-md mx-auto space-y-3">
-              <Users className="h-10 w-10 text-slate-400 mx-auto" />
-              <h3 className="text-base font-bold text-navy-900 font-heading">No Community Discussions Yet</h3>
+            <div className="bg-[#F8FAFC] border border-dashed border-[#CBD5E1] rounded-md p-10 text-center max-w-lg mx-auto space-y-3">
+              <Users className="h-8 w-8 text-[#437BC1] mx-auto" />
+              <h3 className="text-base font-bold text-[#1D3461] font-heading">No Community Discussions Yet</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Be the first student innovator to start a discussion, find co-founders, or share prototyping questions.
+                Start a discussion to find co-founders, ask prototyping questions, or share opportunities with fellow students.
               </p>
               <div className="pt-2">
-                <Button variant="navy" size="sm" onClick={() => setIsModalOpen(true)}>
+                <Button variant="steel-primary" size="sm" onClick={() => setIsModalOpen(true)}>
                   Start a Discussion
                 </Button>
               </div>
@@ -255,10 +241,10 @@ export default function CommunityPage() {
         maxWidth="md"
       >
         <div>
-          <div className="mb-4">
-            <Badge variant="teal" className="mb-1 text-[10px]">Campus Discourse</Badge>
-            <h3 className="text-xl font-bold text-navy-900 font-heading">Start a Discussion</h3>
-            <p className="text-xs text-slate-500 mt-1">
+          <div className="mb-4 border-b border-[#E2E8F0] pb-3">
+            <Badge variant="steel" className="mb-1 text-[10px]">Campus Discourse</Badge>
+            <h3 className="text-lg font-bold text-[#1D3461] font-heading">Start a Discussion</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
               Engage with other student founders, faculty mentors, and maker leads.
             </p>
           </div>
@@ -272,7 +258,7 @@ export default function CommunityPage() {
                 value={newAuthor}
                 onChange={(e) => setNewAuthor(e.target.value)}
                 placeholder="e.g. Student Innovator"
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
               />
             </div>
 
@@ -281,7 +267,7 @@ export default function CommunityPage() {
               <select
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
               >
                 <option value="Co_Founder_Hunt">Co-Founder Hunt</option>
                 <option value="Ideation">Ideation & Concept</option>
@@ -299,7 +285,7 @@ export default function CommunityPage() {
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="What do you want to collaborate on?"
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
               />
             </div>
 
@@ -311,7 +297,7 @@ export default function CommunityPage() {
                 value={newContent}
                 onChange={(e) => setNewContent(e.target.value)}
                 placeholder="Share context, technical requirements, or meeting schedule..."
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
               />
             </div>
 
@@ -322,15 +308,15 @@ export default function CommunityPage() {
                 value={newTags}
                 onChange={(e) => setNewTags(e.target.value)}
                 placeholder="e.g. Flutter, IoT, Grant, Pitch"
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
               />
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <div className="pt-3 border-t border-[#E2E8F0] flex justify-end gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)} className="text-xs">
                 Cancel
               </Button>
-              <Button type="submit" variant="navy" size="sm" className="text-xs">
+              <Button type="submit" variant="indigo" size="sm" className="text-xs">
                 Post Discussion
               </Button>
             </div>

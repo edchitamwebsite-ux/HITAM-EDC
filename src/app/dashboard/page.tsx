@@ -348,11 +348,11 @@ export default function StudentDashboardPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setIsEditProfileModalOpen(true)}
-                className="px-3 py-2 text-xs font-semibold text-[#1D3461] bg-white border border-[#E2E8F0] rounded hover:bg-slate-50 cursor-pointer inline-flex items-center gap-1.5"
+                className="px-3 py-2 text-xs font-semibold text-[#1D3461] bg-white border border-[#E2E8F0] rounded-md hover:bg-slate-50 cursor-pointer inline-flex items-center gap-1.5"
               >
                 <UserCircle className="h-3.5 w-3.5 text-[#437BC1]" />
                 <span>Edit Builder Profile</span>
@@ -361,7 +361,7 @@ export default function StudentDashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsBookingModalOpen(true)}
-                className="px-3.5 py-2 text-xs font-bold text-white bg-[#437BC1] hover:bg-[#376996] rounded cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                className="px-3.5 py-2 text-xs font-bold text-white bg-[#437BC1] hover:bg-[#376996] rounded-md cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Cpu className="h-3.5 w-3.5" />
                 <span>Book Lab Bay</span>
@@ -369,7 +369,7 @@ export default function StudentDashboardPage() {
 
               <Link
                 href="/startups/submit"
-                className="px-3.5 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                className="px-3.5 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded-md cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
                 <span>Submit Pitch</span>
@@ -380,80 +380,95 @@ export default function StudentDashboardPage() {
         </div>
       </section>
 
-      {/* Tabs Navigation (Editorial Hairline Bar) */}
-      <section className="border-b border-[#E2E8F0] bg-white sticky top-16 z-20 shadow-xs">
+      {/* Tabs Navigation (Clean Editorial Bar) */}
+      <section className="border-b border-[#E2E8F0] bg-white sticky top-16 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex gap-4 sm:gap-8 overflow-x-auto">
+          <div className="flex gap-5 sm:gap-7 overflow-x-auto">
             <button
               onClick={() => setActiveTab('events')}
-              className={`py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'events'
-                  ? 'border-[#174581] text-[#174581]'
-                  : 'border-transparent text-slate-500 hover:text-[#174581]'
+                  ? 'border-[#437BC1] text-[#1D3461]'
+                  : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
-              <TicketIcon className="h-4 w-4" />
-              <span>1. Conclave Passes (<span suppressHydrationWarning>{myTeams.length || registrations.length}</span>)</span>
+              <TicketIcon className="h-3.5 w-3.5" />
+              <span>Passes</span>
+              <span suppressHydrationWarning className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600">
+                {myTeams.length || registrations.length}
+              </span>
             </button>
 
             <button
               onClick={() => setActiveTab('teams')}
-              className={`py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'teams'
-                  ? 'border-[#174581] text-[#174581]'
-                  : 'border-transparent text-slate-500 hover:text-[#174581]'
+                  ? 'border-[#437BC1] text-[#1D3461]'
+                  : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
-              <Users className="h-4 w-4" />
-              <span>2. My Teams (<span suppressHydrationWarning>{myTeams.length}</span>)</span>
+              <Users className="h-3.5 w-3.5" />
+              <span>My Teams</span>
+              <span suppressHydrationWarning className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600">
+                {myTeams.length}
+              </span>
             </button>
 
             <button
               onClick={() => setActiveTab('startups')}
-              className={`py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'startups'
-                  ? 'border-[#174581] text-[#174581]'
-                  : 'border-transparent text-slate-500 hover:text-[#174581]'
+                  ? 'border-[#437BC1] text-[#1D3461]'
+                  : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
-              <Rocket className="h-4 w-4" />
-              <span>3. Venture Traction & Milestones (<span suppressHydrationWarning>{startups.length}</span>)</span>
+              <Rocket className="h-3.5 w-3.5" />
+              <span>Ventures</span>
+              <span suppressHydrationWarning className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600">
+                {startups.length}
+              </span>
             </button>
 
             <button
               onClick={() => setActiveTab('makerspace')}
-              className={`py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'makerspace'
-                  ? 'border-[#174581] text-[#174581]'
-                  : 'border-transparent text-slate-500 hover:text-[#174581]'
+                  ? 'border-[#437BC1] text-[#1D3461]'
+                  : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
-              <Cpu className="h-4 w-4" />
-              <span>4. Makerspace & Patent Clinic (<span suppressHydrationWarning>{bookings.length}</span>)</span>
+              <Cpu className="h-3.5 w-3.5" />
+              <span>Makerspace</span>
+              <span suppressHydrationWarning className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600">
+                {bookings.length}
+              </span>
             </button>
 
             <button
               onClick={() => setActiveTab('matchmaking')}
-              className={`py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'matchmaking'
-                  ? 'border-[#174581] text-[#174581]'
-                  : 'border-transparent text-slate-500 hover:text-[#174581]'
+                  ? 'border-[#437BC1] text-[#1D3461]'
+                  : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
-              <Users className="h-4 w-4" />
-              <span>5. Co-Founder Matchmaking (<span suppressHydrationWarning>{builders.length}</span>)</span>
+              <Users className="h-3.5 w-3.5" />
+              <span>Matchmaking</span>
+              <span suppressHydrationWarning className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600">
+                {builders.length}
+              </span>
             </button>
 
             <button
               onClick={() => setActiveTab('notifications')}
-              className={`py-3.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'notifications'
-                  ? 'border-[#174581] text-[#174581]'
-                  : 'border-transparent text-slate-500 hover:text-[#174581]'
+                  ? 'border-[#437BC1] text-[#1D3461]'
+                  : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
-              <BellRing className="h-4 w-4" />
-              6. Advisories
+              <BellRing className="h-3.5 w-3.5" />
+              <span>Advisories</span>
             </button>
           </div>
         </div>

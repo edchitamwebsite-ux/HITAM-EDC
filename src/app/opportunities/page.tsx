@@ -5,7 +5,8 @@ import { TalentLedger } from '@/components/opportunities/TalentLedger';
 import { getGrants, getRoles, OpportunityGrant, TalentRole } from '@/lib/data-store';
 import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { Button } from '@/components/ui/Button';
-import { ExternalLink, Sparkles, Trophy, Calendar } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { PageHeader } from '@/components/ui/PageHeader';
 
 export default function OpportunitiesPage() {
   const [activeTab, setActiveTab] = React.useState<'roles' | 'grants'>('roles');
@@ -29,55 +30,42 @@ export default function OpportunitiesPage() {
   const opp = siteContent?.opportunitiesPage || DEFAULT_SITE_CONTENT.opportunitiesPage;
 
   return (
-    <div className="bg-white text-slate-700 min-h-screen pb-20">
-      
-      {/* Header */}
-      <section className="bg-[#F8FAFC] border-b border-[#E2E8F0] py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl space-y-2">
-            <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider">
-              {opp.eyebrow}
-            </span>
-            <h1 className="text-3xl font-extrabold text-[#1D3461] tracking-tight font-heading">
-              {opp.title}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {opp.description}
-            </p>
-          </div>
-
-          {/* Underline Tabs */}
-          <div className="mt-8 pt-6 border-t border-[#E2E8F0] flex items-center gap-6">
-            <button
-              onClick={() => setActiveTab('roles')}
-              className={`text-xs font-semibold py-1 border-b-2 transition-colors ${
-                activeTab === 'roles'
-                  ? 'border-[#437BC1] text-[#1D3461]'
-                  : 'border-transparent text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Open Technical & Co-Founder Roles ({rolesList.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('grants')}
-              className={`text-xs font-semibold py-1 border-b-2 transition-colors ${
-                activeTab === 'grants'
-                  ? 'border-[#437BC1] text-[#1D3461]'
-                  : 'border-transparent text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Institutional Grants & State Accelerators ({grantsList.length})
-            </button>
-          </div>
+    <div className="bg-white text-slate-700 min-h-screen pb-16">
+      <PageHeader
+        eyebrow={opp.eyebrow}
+        title={opp.title}
+        description={opp.description}
+      >
+        <div className="mt-8 pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center gap-6">
+          <button
+            onClick={() => setActiveTab('roles')}
+            className={`text-xs font-semibold py-1.5 border-b-2 transition-colors ${
+              activeTab === 'roles'
+                ? 'border-[#437BC1] text-[#1D3461]'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            Open Technical & Co-Founder Roles ({rolesList.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('grants')}
+            className={`text-xs font-semibold py-1.5 border-b-2 transition-colors ${
+              activeTab === 'grants'
+                ? 'border-[#437BC1] text-[#1D3461]'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            Institutional Grants & State Accelerators ({grantsList.length})
+          </button>
         </div>
-      </section>
+      </PageHeader>
 
       {/* Content */}
       <section className="py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {activeTab === 'roles' ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between text-xs font-mono text-slate-500 border-b border-[#E2E8F0] pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 border-b border-[#E2E8F0] pb-2">
                 <span>Direct Applications forwarded to Student Founder Teams</span>
                 <span className="text-[#174581] font-bold">Confidentiality Assured</span>
               </div>
@@ -85,7 +73,7 @@ export default function OpportunitiesPage() {
             </div>
           ) : (
             <div className="border border-[#E2E8F0] rounded-md overflow-hidden bg-white shadow-xs">
-              <div className="grid grid-cols-12 px-5 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold">
+              <div className="hidden md:grid grid-cols-12 px-5 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold">
                 <div className="col-span-4">Program & Host</div>
                 <div className="col-span-4">Scope & Grant Size</div>
                 <div className="col-span-2">Deadline</div>
@@ -106,21 +94,22 @@ export default function OpportunitiesPage() {
                     </p>
                   </div>
                 ) : grantsList.map((opp) => (
-                  <div key={opp.id} className="grid grid-cols-12 px-5 py-4 items-center gap-2 hover:bg-[#F8FAFC] transition-colors">
-                    <div className="col-span-4 space-y-0.5">
+                  <div key={opp.id} className="grid grid-cols-1 md:grid-cols-12 px-5 py-4 md:items-center gap-3 hover:bg-[#F8FAFC] transition-colors">
+                    <div className="md:col-span-4 space-y-0.5">
                       <strong className="text-xs font-bold text-[#1D3461] block font-heading">{opp.title}</strong>
                       <span className="text-[11px] text-slate-500 font-mono">{opp.organization}</span>
                     </div>
 
-                    <div className="col-span-4 text-xs text-slate-600 line-clamp-1">
+                    <div className="md:col-span-4 text-xs text-slate-600 line-clamp-2 md:line-clamp-1">
                       {opp.description}
                     </div>
 
-                    <div className="col-span-2 text-[11px] font-mono text-slate-500">
+                    <div className="md:col-span-2 text-[11px] font-mono text-slate-500">
+                      <span className="md:hidden font-bold text-slate-400 mr-1">Deadline:</span>
                       {new Date(opp.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </div>
 
-                    <div className="col-span-2 text-right">
+                    <div className="md:col-span-2 md:text-right">
                       <a
                         href={opp.link_url}
                         target="_blank"
@@ -138,7 +127,6 @@ export default function OpportunitiesPage() {
           )}
         </div>
       </section>
-
     </div>
   );
 }

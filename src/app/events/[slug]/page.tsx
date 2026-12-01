@@ -438,25 +438,25 @@ export default function EventDetailPage() {
               
               {/* About the Event */}
               <div className="space-y-3">
-                <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">About the Conclave</h2>
-                <div className="p-6 rounded-2xl bg-white border border-slate-200 text-sm text-slate-600 leading-relaxed space-y-3 shadow-card">
+                <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">About the Event</h2>
+                <div className="p-6 rounded-md bg-white border border-[#E2E8F0] text-sm text-slate-600 leading-relaxed space-y-3 shadow-xs">
                   <p>{event.about || event.description}</p>
                   <p>
-                    Participants will have direct access to HITAM IoT and AI prototyping bays, dedicated mentors from regional incubators, IIIT-Hyderabad CIE, and state innovation councils, along with non-dilutive seed prizes.
+                    Participants receive direct access to HITAM IoT and AI prototyping bays alongside dedicated reviews from faculty coordinators and regional ecosystem mentors.
                   </p>
                 </div>
               </div>
 
               {/* Eligibility & Guidelines */}
               <div className="space-y-3">
-                <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Eligibility & Guidelines</h2>
+                <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">Eligibility & Guidelines</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="p-5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 space-y-1.5 shadow-subtle">
-                    <span className="font-bold text-navy-900 text-sm block font-heading">Who Can Participate</span>
+                  <div className="p-5 rounded-md bg-white border border-[#E2E8F0] text-xs text-slate-600 space-y-1.5 shadow-xs">
+                    <span className="font-bold text-[#1D3461] text-sm block font-heading">Who Can Participate</span>
                     <p>{event.eligibility_criteria || 'Undergraduate and postgraduate students across all branches and institutions.'}</p>
                   </div>
-                  <div className="p-5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 space-y-1.5 shadow-subtle">
-                    <span className="font-bold text-navy-900 text-sm block font-heading">Team Limits</span>
+                  <div className="p-5 rounded-md bg-white border border-[#E2E8F0] text-xs text-slate-600 space-y-1.5 shadow-xs">
+                    <span className="font-bold text-[#1D3461] text-sm block font-heading">Team Limits</span>
                     <p>
                       {event.is_team_event 
                         ? `Teams of ${event.min_team_size} to ${event.max_team_size} members. Interdisciplinary teams are strongly encouraged.` 
@@ -469,8 +469,8 @@ export default function EventDetailPage() {
               {/* Rules & Code of Conduct */}
               {event.rules && (
                 <div className="space-y-3">
-                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Rules & Code of Conduct</h2>
-                  <div className="p-6 rounded-2xl bg-white border border-slate-200 text-xs text-slate-600 leading-relaxed shadow-card">
+                  <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">Rules & Code of Conduct</h2>
+                  <div className="p-6 rounded-md bg-white border border-[#E2E8F0] text-xs text-slate-600 leading-relaxed shadow-xs">
                     <p>{event.rules}</p>
                   </div>
                 </div>

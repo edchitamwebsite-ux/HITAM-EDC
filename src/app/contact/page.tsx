@@ -1,21 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { saveInquiryAsync } from '@/lib/data-store';
 import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { 
   MapPin, 
   Mail, 
-  Phone, 
   Clock, 
   Send, 
-  Globe, 
   CheckCircle2, 
-  ExternalLink,
-  MessageSquare
+  ExternalLink
 } from 'lucide-react';
 
 export default function ContactPage() {
@@ -66,43 +63,36 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="bg-slate-50 text-slate-800 min-h-screen pb-16">
-      
-      {/* Header */}
-      <section className="py-16 md:py-20 border-b border-slate-200 bg-grid-pattern">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <Badge variant="teal" className="mb-3">
-            {contact.header.badge}
-          </Badge>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-navy-900 tracking-tight font-heading">
-            {contact.header.title}
-          </h1>
-          <p className="mt-3 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            {contact.header.description}
-          </p>
-        </div>
-      </section>
+    <div className="bg-white text-slate-700 min-h-screen pb-16">
+      <PageHeader
+        eyebrow={contact.header.badge}
+        title={contact.header.title}
+        description={contact.header.description}
+      />
 
-      <section className="py-12">
+      <section className="py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
             {/* Contact Information & Physical Campus */}
             <div className="lg:col-span-5 space-y-6">
               
-              <Card className="border-slate-200 bg-white shadow-card p-6 space-y-6">
+              <Card className="border-[#E2E8F0] bg-[#F8FAFC] p-6 space-y-6">
                 <div>
-                  <h3 className="text-xl font-bold text-navy-900 font-heading">{contact.secretariatTitle}</h3>
+                  <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
+                    Campus Secretariat
+                  </span>
+                  <h2 className="text-lg font-bold text-[#1D3461] font-heading">{contact.secretariatTitle}</h2>
                   <p className="text-xs text-slate-500 mt-1">
                     {contact.secretariatSubtitle}
                   </p>
                 </div>
 
-                <div className="space-y-4 text-xs text-slate-600">
+                <div className="space-y-4 text-xs text-slate-600 border-t border-[#E2E8F0] pt-4">
                   <div className="flex items-start gap-3">
-                    <MapPin className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
+                    <MapPin className="h-4 w-4 text-[#437BC1] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold text-navy-900 block">Campus Address</span>
+                      <span className="font-bold text-[#1D3461] block">Campus Address</span>
                       <span>
                         Hyderabad Institute of Technology and Management (HITAM)<br />
                         Gowdavelly, Medchal, Hyderabad, Telangana 501401
@@ -111,32 +101,32 @@ export default function ContactPage() {
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <Mail className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
+                    <Mail className="h-4 w-4 text-[#437BC1] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold text-navy-900 block">Official Email</span>
-                      <a href={`mailto:${contact.email || brand.contactEmail}`} className="text-teal-700 font-medium hover:underline">
+                      <span className="font-bold text-[#1D3461] block">Official Email</span>
+                      <a href={`mailto:${contact.email || brand.contactEmail}`} className="text-[#437BC1] font-mono font-medium hover:underline">
                         {contact.email || brand.contactEmail}
                       </a>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <Clock className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                    <Clock className="h-4 w-4 text-[#437BC1] shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold text-navy-900 block">Operating Hours</span>
+                      <span className="font-bold text-[#1D3461] block">Operating Hours</span>
                       <span>{contact.officeHours || brand.officeHours}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-100 flex flex-col gap-2">
+                <div className="pt-4 border-t border-[#E2E8F0]">
                   <a
                     href="https://maps.google.com/?q=HITAM+Hyderabad"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-[#E2E8F0] bg-white text-xs font-semibold text-[#1D3461] hover:bg-slate-50 transition-colors"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />
+                    <ExternalLink className="h-3.5 w-3.5 text-[#437BC1]" />
                     Open in Google Maps
                   </a>
                 </div>
@@ -146,13 +136,13 @@ export default function ContactPage() {
 
             {/* Inquiry Form */}
             <div className="lg:col-span-7">
-              <Card className="border-slate-200 bg-white shadow-card p-6 sm:p-8">
+              <Card className="border-[#E2E8F0] bg-white p-6 sm:p-8">
                 {submitted ? (
                   <div className="text-center py-12 space-y-4">
-                    <div className="inline-flex p-3 rounded-full bg-teal-50 border border-teal-200 text-teal-600">
+                    <div className="inline-flex p-3 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
                       <CheckCircle2 className="h-8 w-8" />
                     </div>
-                    <h3 className="text-2xl font-bold text-navy-900 font-heading">Message Transmitted</h3>
+                    <h3 className="text-xl font-bold text-[#1D3461] font-heading">Message Transmitted</h3>
                     <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
                       Thank you for contacting EDC HITAM. The student executive desk will reply to <strong>{email}</strong> within 24 business hours.
                     </p>
@@ -162,15 +152,15 @@ export default function ContactPage() {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                      <h3 className="text-xl font-bold text-navy-900 font-heading">Direct Message</h3>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Submit your query, sponsorship offer, or speaking proposal.
+                    <div className="border-b border-[#E2E8F0] pb-3">
+                      <h3 className="text-lg font-bold text-[#1D3461] font-heading">Direct Inquiry</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Submit your query, partnership request, or speaker proposal.
                       </p>
                     </div>
 
                     {submitError && (
-                      <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                      <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
                         {submitError}
                       </div>
                     )}
@@ -184,7 +174,7 @@ export default function ContactPage() {
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="e.g. Student Innovator or Partner"
-                          className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                          className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
                         />
                       </div>
 
@@ -196,7 +186,7 @@ export default function ContactPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="e.g. innovator@hitam.org"
-                          className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                          className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
                         />
                       </div>
                     </div>
@@ -206,7 +196,7 @@ export default function ContactPage() {
                       <select
                         value={subject}
                         onChange={(e) => setSubject(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                        className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
                       >
                         <option value="General Inquiry">General Inquiry</option>
                         <option value="Event Registration Assistance">Event Registration Assistance</option>
@@ -224,14 +214,14 @@ export default function ContactPage() {
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Please write your detailed inquiry or proposal..."
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                        className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
                       />
                     </div>
 
                     <div className="pt-2 flex justify-end">
                       <Button 
                         type="submit" 
-                        variant="navy" 
+                        variant="steel-primary" 
                         size="md" 
                         isLoading={isSubmitting}
                         className="text-xs px-6 gap-2"
@@ -248,7 +238,6 @@ export default function ContactPage() {
           </div>
         </div>
       </section>
-
     </div>
   );
 }

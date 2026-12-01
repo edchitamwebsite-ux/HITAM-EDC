@@ -22,6 +22,7 @@ import {
 import { EventItem } from '@/types';
 import { computeEventLifecycle } from '@/lib/event-manager';
 import { EventGalleryLightbox, GalleryItem } from '@/components/events/EventGalleryLightbox';
+import { PageHeader } from '@/components/ui/PageHeader';
 
 export default function EventsDirectoryPage() {
   const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
@@ -164,96 +165,80 @@ export default function EventsDirectoryPage() {
   };
 
   return (
-    <div className="bg-white text-slate-700 min-h-screen pb-20">
-      
-      {/* Editorial Header */}
-      <section className="bg-[#F8FAFC] border-b border-[#E2E8F0] py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl space-y-2">
-            <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider">
-              {ep.eyebrow}
-            </span>
-            <h1 className="text-3xl font-extrabold text-[#1D3461] tracking-tight font-heading">
-              {ep.title}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {ep.description}
-            </p>
+    <div className="bg-white text-slate-700 min-h-screen pb-16">
+      <PageHeader
+        eyebrow={ep.eyebrow}
+        title={ep.title}
+        description={ep.description}
+      >
+        {/* Timeline Selector */}
+        <div className="mt-8 pt-5 border-t border-[#E2E8F0] flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => setTimelineFilter('upcoming')}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+              timelineFilter === 'upcoming'
+                ? 'bg-[#1D3461] text-white'
+                : 'bg-white border border-[#CBD5E1] text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <Calendar className="h-3.5 w-3.5" />
+            <span>Upcoming Events ({upcomingEvents.length})</span>
+          </button>
+
+          <button
+            onClick={() => setTimelineFilter('past')}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+              timelineFilter === 'past'
+                ? 'bg-[#1D3461] text-white'
+                : 'bg-white border border-[#CBD5E1] text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            <span>Past Events & Archive ({pastEvents.length})</span>
+          </button>
+
+          <button
+            onClick={() => setTimelineFilter('all')}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+              timelineFilter === 'all'
+                ? 'bg-[#1D3461] text-white'
+                : 'bg-white border border-[#CBD5E1] text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <span>All Records ({publishedEvents.length})</span>
+          </button>
+        </div>
+
+        {/* Filters & Search Row */}
+        <div className="mt-4 pt-4 border-t border-[#E2E8F0] flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4 overflow-x-auto pb-1 md:pb-0">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`text-xs font-semibold py-1 border-b-2 transition-colors whitespace-nowrap ${
+                  selectedCategory === cat
+                    ? 'border-[#437BC1] text-[#1D3461]'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
           </div>
 
-          {/* Timeline Selector: Upcoming vs Past vs All */}
-          <div className="mt-8 pt-6 border-t border-[#E2E8F0] flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => setTimelineFilter('upcoming')}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
-                timelineFilter === 'upcoming'
-                  ? 'bg-[#1D3461] text-white shadow-xs'
-                  : 'bg-white border border-[#CBD5E1] text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              <span>Upcoming Events ({upcomingEvents.length})</span>
-            </button>
-
-            <button
-              onClick={() => setTimelineFilter('past')}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
-                timelineFilter === 'past'
-                  ? 'bg-[#1D3461] text-white shadow-xs'
-                  : 'bg-white border border-[#CBD5E1] text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <History className="h-3.5 w-3.5" />
-              <span>Past Events & Archive ({pastEvents.length})</span>
-            </button>
-
-            <button
-              onClick={() => setTimelineFilter('all')}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
-                timelineFilter === 'all'
-                  ? 'bg-[#1D3461] text-white shadow-xs'
-                  : 'bg-white border border-[#CBD5E1] text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <span>All Ledger Records ({publishedEvents.length})</span>
-            </button>
-          </div>
-
-          {/* Filters & Search Row */}
-          <div className="mt-4 pt-4 border-t border-[#E2E8F0] flex flex-col md:flex-row md:items-center justify-between gap-4">
-            
-            {/* Minimal Underline Category Tabs */}
-            <div className="flex items-center gap-4 overflow-x-auto pb-1 md:pb-0">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`text-xs font-semibold py-1 border-b-2 transition-colors whitespace-nowrap ${
-                    selectedCategory === cat
-                      ? 'border-[#437BC1] text-[#1D3461]'
-                      : 'border-transparent text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            {/* Clean Monospace Search Input */}
-            <div className="relative w-full md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search event, track, venue..."
-                className="w-full pl-9 pr-3 py-1.5 rounded border border-[#E2E8F0] bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#437BC1] font-mono"
-              />
-            </div>
-
+          <div className="relative w-full md:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search event, track, venue..."
+              className="w-full pl-9 pr-3 py-1.5 rounded-md border border-[#E2E8F0] bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#437BC1] font-mono"
+            />
           </div>
         </div>
-      </section>
+      </PageHeader>
 
       {/* Structured Editorial Ledger */}
       <section className="py-10">
@@ -262,11 +247,11 @@ export default function EventsDirectoryPage() {
           <div className="border border-[#E2E8F0] rounded-md overflow-hidden bg-white shadow-xs">
             
             {/* Ledger Header */}
-            <div className="grid grid-cols-12 px-5 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold">
-              <div className="col-span-3 sm:col-span-2">Date & Time</div>
-              <div className="col-span-6 sm:col-span-5">Conclave & Focus Track</div>
-              <div className="hidden sm:block sm:col-span-3">Venue & Quota</div>
-              <div className="col-span-3 sm:col-span-2 text-right">Action</div>
+            <div className="hidden sm:grid grid-cols-12 px-5 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold">
+              <div className="col-span-2">Date & Time</div>
+              <div className="col-span-5">Conclave & Focus Track</div>
+              <div className="col-span-3">Venue & Quota</div>
+              <div className="col-span-2 text-right">Action</div>
             </div>
 
             {/* Ledger Rows */}
@@ -289,10 +274,10 @@ export default function EventsDirectoryPage() {
                 filteredEvents.map((event) => (
                 <div
                   key={event.id}
-                  className="grid grid-cols-12 px-5 py-4 items-center gap-2 hover:bg-[#F8FAFC] transition-colors"
+                  className="grid grid-cols-1 sm:grid-cols-12 px-5 py-4 sm:items-center gap-3 hover:bg-[#F8FAFC] transition-colors"
                 >
                   {/* Date Column */}
-                  <div className="col-span-3 sm:col-span-2 space-y-0.5">
+                  <div className="sm:col-span-2 space-y-0.5">
                     <span className="text-xs font-mono font-bold text-[#1D3461] block">
                       {isNaN(new Date(event.start_time).getTime()) ? 'UPCOMING' : new Date(event.start_time).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }).toUpperCase()}
                     </span>
@@ -302,16 +287,16 @@ export default function EventsDirectoryPage() {
                   </div>
 
                   {/* Title & Tagline */}
-                  <div className="col-span-6 sm:col-span-5 space-y-1">
+                  <div className="sm:col-span-5 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <Link 
                         href={`/events/${event.slug}`}
-                        className="text-xs sm:text-sm font-bold text-[#1D3461] hover:text-[#437BC1] transition-colors font-heading"
+                        className="text-sm font-bold text-[#1D3461] hover:text-[#437BC1] transition-colors font-heading"
                       >
                         {event.title}
                       </Link>
                       {event.is_featured && (
-                        <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#174581] text-white font-bold">
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#174581] text-white font-bold">
                           Flagship
                         </span>
                       )}
@@ -324,7 +309,7 @@ export default function EventsDirectoryPage() {
                         );
                       })()}
                     </div>
-                    <p className="text-[11px] text-slate-500 line-clamp-1">
+                    <p className="text-xs text-slate-500 line-clamp-1">
                       {event.tagline}
                     </p>
                     <div className="flex items-center gap-3 text-[10px] font-mono text-slate-500 pt-0.5">
@@ -337,7 +322,7 @@ export default function EventsDirectoryPage() {
                   </div>
 
                   {/* Venue & Quota */}
-                  <div className="hidden sm:block sm:col-span-3 text-xs text-slate-600 font-mono space-y-0.5">
+                  <div className="sm:col-span-3 text-xs text-slate-600 font-mono space-y-0.5">
                     <div className="flex items-center gap-1.5 truncate">
                       <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       <span className="truncate">{event.venue}</span>
@@ -348,7 +333,7 @@ export default function EventsDirectoryPage() {
                   </div>
 
                   {/* Action */}
-                  <div className="col-span-3 sm:col-span-2 text-right">
+                  <div className="sm:col-span-2 sm:text-right">
                     {event.slug === 'concept-fusion-2026' ? (
                       <Button
                         variant="steel-primary"
@@ -379,7 +364,7 @@ export default function EventsDirectoryPage() {
       {/* =========================================================================
           PERMANENT EVENT GALLERY & MEDIA ARCHIVE SECTION
       ========================================================================= */}
-      <section className="mt-8 border-t border-[#E2E8F0] pt-12">
+      <section className="mt-6 border-t border-[#E2E8F0] pt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
@@ -390,7 +375,7 @@ export default function EventsDirectoryPage() {
               <h2 className="text-2xl font-bold text-[#1D3461] font-heading mt-1">
                 Moments & Prototypes from Campus Conclaves
               </h2>
-              <p className="text-xs text-slate-500 max-w-xl mt-0.5">
+              <p className="text-xs sm:text-sm text-slate-500 max-w-xl mt-0.5">
                 Photography, sprint checkpoints, and keynote moments captured across HITAM Entrepreneurship Development Cell conclaves.
               </p>
             </div>
@@ -405,7 +390,7 @@ export default function EventsDirectoryPage() {
               <div
                 key={item.id}
                 onClick={() => handleOpenLightbox(idx)}
-                className="group relative rounded-lg border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col"
+                className="group relative rounded-md border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#376996]/60 transition-colors cursor-pointer flex flex-col"
               >
                 {/* Photo Preview Container */}
                 <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
@@ -413,13 +398,13 @@ export default function EventsDirectoryPage() {
                     src={item.url}
                     alt={item.title || 'Event Photograph'}
                     fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="object-cover"
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
                     unoptimized
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono text-white bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded">
-                      <Maximize2 className="h-3 w-3" /> Click to Expand
+                  <div className="absolute inset-0 bg-[#1D3461]/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-mono text-white bg-[#1D3461]/90 px-2 py-0.5 rounded">
+                      <Maximize2 className="h-3 w-3" /> Expand
                     </span>
                   </div>
                 </div>

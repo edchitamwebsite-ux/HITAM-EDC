@@ -67,7 +67,7 @@ export function FlagshipConclaveCard() {
       <div>
         <div className="flex items-center justify-between gap-3 border-b border-[#376996]/60 pb-3 mb-4">
           <div className="flex items-center gap-2">
-            <span className={`h-2 w-2 rounded-full ${lifecycle.is_active ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}`}></span>
+            <span className={`h-2 w-2 rounded-full ${lifecycle.is_active ? 'bg-emerald-400' : 'bg-[#F59E0B]'}`}></span>
             <span className="text-[10px] font-mono font-bold tracking-wider text-slate-200 uppercase">
               {lifecycle.lifecycle_status.replace(/_/g, ' ')}
             </span>

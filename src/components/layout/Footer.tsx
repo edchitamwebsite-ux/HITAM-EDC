@@ -36,8 +36,8 @@ export function Footer() {
     <footer className="bg-[#1D3461] text-slate-300 border-t border-[#376996]/50 text-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         
-        {/* Main 4-Column Editorial Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
+        {/* Main 5-Column Editorial Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10">
           
           {/* Col 1 & 2: Branding & Accreditations */}
           <div className="lg:col-span-2 space-y-4">
@@ -65,7 +65,7 @@ export function Footer() {
               {brand?.tagline ? `${brand.tagline}. Fostering student engineering ventures, research commercialization, and patent filing across the regional innovation corridor.` : 'Fostering student-led engineering ventures, research commercialization, and patent filing across the Medchal innovation corridor.'}
             </p>
 
-            <div className="pt-2 flex flex-wrap gap-2 text-[10px] font-mono">
+            <div className="pt-1 flex flex-wrap gap-2 text-[10px] font-mono">
               {(brand?.accreditations && brand.accreditations.length > 0
                 ? brand.accreditations
                 : ['NAAC A+ Accredited', 'Autonomous Institution', 'Student Venture Cell']
@@ -84,8 +84,13 @@ export function Footer() {
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
+                <Link href="/about" className="hover:text-white transition-colors">
+                  Incubation Framework
+                </Link>
+              </li>
+              <li>
                 <Link href="/events" className="hover:text-white transition-colors">
-                  Flagship Events & Conclaves
+                  Events & Conclaves
                 </Link>
               </li>
               <li>
@@ -95,12 +100,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/opportunities" className="hover:text-white transition-colors">
-                  Open Technical & Co-Founder Roles
-                </Link>
-              </li>
-              <li>
-                <Link href="/about" className="hover:text-white transition-colors">
-                  Incubation Framework
+                  Roles & Grants Ledger
                 </Link>
               </li>
               <li>
@@ -111,14 +111,14 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Col 4: Programs & Featured Conclaves */}
+          {/* Col 4: Programs & Portals */}
           <div className="space-y-3">
             <h4 className="text-[11px] font-bold text-white font-mono uppercase tracking-wider">
-              {footerEvents.length > 0 ? 'Featured Conclaves' : 'Programs'}
+              {footerEvents.length > 0 ? 'Featured Conclaves' : 'Programs & Portals'}
             </h4>
             <ul className="space-y-2 text-xs">
               {footerEvents.length > 0 ? (
-                footerEvents.slice(0, 4).map(evt => (
+                footerEvents.slice(0, 3).map(evt => (
                   <li key={evt.id}>
                     <Link href={`/events/${evt.slug}`} className="hover:text-white transition-colors flex items-center justify-between group">
                       <span className="truncate group-hover:text-white">{evt.title}</span>
@@ -128,11 +128,6 @@ export function Footer() {
                 ))
               ) : (
                 <>
-                  <li>
-                    <Link href="/events" className="hover:text-white transition-colors">
-                      Conclaves & Immersion Hackathons
-                    </Link>
-                  </li>
                   <li>
                     <Link href="/about#catalyst" className="hover:text-white transition-colors">
                       Catalyst Venture Foundry
@@ -150,6 +145,16 @@ export function Footer() {
                   </li>
                 </>
               )}
+              <li>
+                <Link href="/startups/submit" className="hover:text-white transition-colors">
+                  Submit a Startup Pitch
+                </Link>
+              </li>
+              <li>
+                <Link href="/community" className="hover:text-white transition-colors">
+                  Founder Community
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -158,7 +163,7 @@ export function Footer() {
             <h4 className="text-[11px] font-bold text-white font-mono uppercase tracking-wider">
               Campus & Contact
             </h4>
-            <div className="space-y-2 text-xs text-slate-300">
+            <div className="space-y-2.5 text-xs text-slate-300">
               <p className="flex items-start gap-2">
                 <MapPin className="h-3.5 w-3.5 text-[#5A83B5] shrink-0 mt-0.5" />
                 <span>
@@ -177,16 +182,27 @@ export function Footer() {
                   {(brand?.websiteUrl || 'hitam.org').replace(/^https?:\/\//, '')} <ArrowUpRight className="h-3 w-3" />
                 </a>
               </p>
+              <div className="pt-1">
+                <Link href="/contact" className="inline-flex items-center gap-1 text-xs font-semibold text-white hover:underline">
+                  Contact Secretariat <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
             </div>
           </div>
 
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-12 pt-6 border-t border-[#376996]/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
+        <div className="mt-10 pt-6 border-t border-[#376996]/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
           <p>© {new Date().getFullYear()} {brand?.copyrightText || 'Entrepreneurship Development Cell, HITAM. All rights reserved.'}</p>
-          <div className="flex items-center gap-4">
-            <Link href="/auth/login" className="hover:text-white transition-colors font-mono">
+          <div className="flex items-center gap-5 font-mono">
+            <Link href="/dashboard" className="hover:text-white transition-colors">
+              Student Portal
+            </Link>
+            <Link href="/contact" className="hover:text-white transition-colors">
+              Contact Desk
+            </Link>
+            <Link href="/auth/login" className="hover:text-white transition-colors">
               Sign In
             </Link>
           </div>

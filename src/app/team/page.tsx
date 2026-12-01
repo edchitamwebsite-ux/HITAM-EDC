@@ -6,6 +6,7 @@ import { ShieldCheck, Mail, ArrowUpRight, Award } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { getMentors, MentorMember } from '@/lib/data-store';
 import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
+import { PageHeader } from '@/components/ui/PageHeader';
 
 export default function TeamPage() {
   const [mentors, setMentors] = React.useState<MentorMember[]>([]);
@@ -29,24 +30,20 @@ export default function TeamPage() {
   const studentList = mentors.filter(m => m.category === 'Student Steering Committee' || m.category === 'Executive Council');
 
   return (
-    <div className="bg-white text-slate-700 min-h-screen pb-20">
-      
-      {/* Header */}
-      <section className="bg-[#F8FAFC] border-b border-[#E2E8F0] py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl space-y-2">
-            <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider">
-              {team.eyebrow}
-            </span>
-            <h1 className="text-3xl font-extrabold text-[#1D3461] tracking-tight font-heading">
-              {team.title}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {team.description}
-            </p>
-          </div>
-        </div>
-      </section>
+    <div className="bg-white text-slate-700 min-h-screen pb-16">
+      <PageHeader
+        eyebrow={team.eyebrow}
+        title={team.title}
+        description={team.description}
+        actions={
+          <Link
+            href="/contact"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-[#CBD5E1] bg-white hover:bg-slate-50 text-xs font-semibold text-[#1D3461] transition-colors"
+          >
+            Contact Board
+          </Link>
+        }
+      />
 
       {/* Faculty Governance Board */}
       <section className="py-12 border-b border-[#E2E8F0]">

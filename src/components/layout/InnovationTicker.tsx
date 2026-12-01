@@ -81,7 +81,6 @@ export function InnovationTicker() {
         {/* Single Line Announcement */}
         <div className="flex items-center gap-2.5 overflow-hidden">
           <span className="relative flex h-1.5 w-1.5 shrink-0">
-            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isUrgent ? 'bg-rose-400' : 'bg-[#F59E0B]'}`}></span>
             <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${isUrgent ? 'bg-rose-400' : 'bg-[#F59E0B]'}`}></span>
           </span>
           <span className={`font-mono font-bold tracking-wider uppercase shrink-0 ${isUrgent ? 'text-rose-300' : 'text-[#5A83B5]'}`}>

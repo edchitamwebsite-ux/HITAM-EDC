@@ -1086,187 +1086,147 @@ export default function AdminConsolePage() {
       </section>
 
       {/* =========================================================================
-          ADMIN NAVIGATION TABS (STICKY EDITORIAL BAR)
+          MOBILE SECTION SWITCHER (BELOW LG)
       ========================================================================= */}
-      <section className="border-b border-[#E2E8F0] bg-[#F8FAFC] sticky top-16 z-20 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-2 sm:gap-6 overflow-x-auto py-1">
-          
-          <button
-            onClick={() => setActiveTab('broadcast')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'broadcast'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
+      <section className="lg:hidden border-b border-[#E2E8F0] bg-[#F8FAFC] sticky top-16 z-20 px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="admin-mobile-nav" className="text-[11px] font-mono font-bold uppercase text-slate-500 shrink-0">
+            Workspace:
+          </label>
+          <select
+            id="admin-mobile-nav"
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value as any)}
+            className="flex-1 px-3 py-2 rounded-md border border-[#CBD5E1] bg-white text-xs font-semibold text-[#1D3461] focus:outline-none focus:border-[#437BC1]"
           >
-            <BellRing className="h-3.5 w-3.5" />
-            1. Hero & Ticker
-          </button>
-
-          <button
-            onClick={() => setActiveTab('startups')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'startups'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
+            <optgroup label="Content & Brand">
+              <option value="broadcast">Hero & Ticker</option>
+              <option value="site_content">Global Site Content & Copy</option>
+              <option value="media_assets">Media Assets & Directory</option>
+            </optgroup>
+            <optgroup label="Ventures & Incubation">
+              <option value="startups">Startups ({startupsList.length})</option>
+              <option value="pitches">Pitch Intake ({pitchesList.length})</option>
+              <option value="grants">Grants ({grantsList.length})</option>
+              <option value="talent">Talent Ledger ({rolesList.length})</option>
+            </optgroup>
+            <optgroup label="Events & Operations">
+              <option value="events">Events ({eventsList.length})</option>
+              <option value="participants">Attendees & Passes ({registrations.length})</option>
+              <option value="bays">Makerspace Bays ({baysList.length})</option>
+            </optgroup>
+            <optgroup label="Governance & System">
+              <option value="governance">Governance Board ({mentorsList.length})</option>
+              <option value="users">Users & RBAC ({usersList.length})</option>
+              <option value="inquiries">Inquiries ({inquiries.length})</option>
+              <option value="system">System Controls & Kill Switches</option>
+            </optgroup>
+          </select>
+          <Link
+            href="/admin/checkin"
+            className="px-2.5 py-2 rounded-md bg-[#1D3461] text-white text-[11px] font-mono font-semibold shrink-0"
           >
-            <Rocket className="h-3.5 w-3.5" />
-            2. Startups ({startupsList.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('pitches')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'pitches'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            3. Pitch Intake ({pitchesList.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('users')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'users'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <Key className="h-3.5 w-3.5" />
-            4. Users & RBAC ({usersList.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('governance')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'governance'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <Users className="h-3.5 w-3.5" />
-            5. Governance ({mentorsList.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('events')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'events'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <Calendar className="h-3.5 w-3.5" />
-            6. Events ({eventsList.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('bays')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'bays'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <Cpu className="h-3.5 w-3.5" />
-            7. Lab Bays (6)
-          </button>
-
-          <button
-            onClick={() => setActiveTab('grants')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'grants'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <Award className="h-3.5 w-3.5" />
-            8. Grants ({grantsList.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('talent')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'talent'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <Briefcase className="h-3.5 w-3.5" />
-            9. Talent Ledger ({rolesList.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('participants')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'participants'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <Ticket className="h-3.5 w-3.5" />
-            10. Attendees & Passes ({registrations.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('system')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'system'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            11. System & Kill Switches
-          </button>
-
-          <button
-            onClick={() => setActiveTab('inquiries')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'inquiries'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <MessageSquare className="h-3.5 w-3.5" />
-            12. Inquiries ({inquiries.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('site_content')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'site_content'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <Globe className="h-3.5 w-3.5" />
-            13. Global Site Content & Page Copy
-          </button>
-
-          <button
-            onClick={() => setActiveTab('media_assets')}
-            className={`py-3 px-2 text-xs font-bold font-mono transition-all flex items-center gap-1.5 border-b-2 whitespace-nowrap ${
-              activeTab === 'media_assets'
-                ? 'border-[#174581] text-[#174581]'
-                : 'border-transparent text-slate-500 hover:text-[#174581]'
-            }`}
-          >
-            <ImageIcon className="h-3.5 w-3.5" />
-            14. Media Assets & GitHub Directory
-          </button>
-
+            Gate QR
+          </Link>
         </div>
       </section>
 
       {/* =========================================================================
-          MAIN WORKSPACE CONTAINER
+          MAIN WORKSPACE CONTAINER (SIDEBAR + CONTENT)
       ========================================================================= */}
       <section className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row gap-8 items-start">
+            
+            {/* Organized Desktop Sidebar Navigation */}
+            <aside className="hidden lg:block w-64 shrink-0 sticky top-20 space-y-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-4">
+              {[
+                {
+                  group: 'Content & Brand',
+                  items: [
+                    { id: 'broadcast', label: 'Hero & Ticker', icon: BellRing },
+                    { id: 'site_content', label: 'Site Content & Copy', icon: Globe },
+                    { id: 'media_assets', label: 'Media Assets', icon: ImageIcon },
+                  ],
+                },
+                {
+                  group: 'Ventures & Incubation',
+                  items: [
+                    { id: 'startups', label: 'Startups', count: startupsList.length, icon: Rocket },
+                    { id: 'pitches', label: 'Pitch Intake', count: pitchesList.length, icon: Sparkles },
+                    { id: 'grants', label: 'Grants', count: grantsList.length, icon: Award },
+                    { id: 'talent', label: 'Talent Ledger', count: rolesList.length, icon: Briefcase },
+                  ],
+                },
+                {
+                  group: 'Events & Operations',
+                  items: [
+                    { id: 'events', label: 'Events', count: eventsList.length, icon: Calendar },
+                    { id: 'participants', label: 'Attendees & Passes', count: registrations.length, icon: Ticket },
+                    { id: 'bays', label: 'Makerspace Bays', count: baysList.length, icon: Cpu },
+                  ],
+                },
+                {
+                  group: 'Governance & System',
+                  items: [
+                    { id: 'governance', label: 'Governance Board', count: mentorsList.length, icon: Users },
+                    { id: 'users', label: 'Users & RBAC', count: usersList.length, icon: Key },
+                    { id: 'inquiries', label: 'Inquiries', count: inquiries.length, icon: MessageSquare },
+                    { id: 'system', label: 'System Controls', icon: SlidersHorizontal },
+                  ],
+                },
+              ].map((section) => (
+                <div key={section.group} className="space-y-1.5">
+                  <div className="px-2 text-[10px] font-mono uppercase tracking-wider font-bold text-slate-400">
+                    {section.group}
+                  </div>
+                  <div className="space-y-0.5">
+                    {section.items.map((item) => {
+                      const IconComponent = item.icon;
+                      const isActive = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveTab(item.id as any)}
+                          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-semibold transition-colors ${
+                            isActive
+                              ? 'bg-[#1D3461] text-white'
+                              : 'text-slate-600 hover:bg-white hover:text-[#1D3461]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 truncate">
+                            <IconComponent className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#5A83B5]' : 'text-slate-400'}`} />
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          {typeof item.count === 'number' && (
+                            <span
+                              className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                                isActive ? 'bg-[#174581] text-white' : 'bg-white border border-[#E2E8F0] text-slate-500'
+                              }`}
+                            >
+                              {item.count}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+
+              <div className="pt-3 border-t border-[#E2E8F0]">
+                <Link
+                  href="/admin/checkin"
+                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-md bg-white border border-[#E2E8F0] hover:border-[#437BC1] text-xs font-semibold text-[#1D3461] transition-colors"
+                >
+                  <span>Gate QR Check-In</span>
+                  <ExternalLink className="h-3.5 w-3.5 text-[#437BC1]" />
+                </Link>
+              </div>
+            </aside>
+
+            <div className="flex-1 min-w-0 w-full">
 
           {/* =====================================================================
               LIVE TELEMETRY STRIP & ACCREDITATION ACTION BAR (EDITORIAL GRID)
@@ -1274,7 +1234,7 @@ export default function AdminConsolePage() {
           <div className="mb-8 space-y-4">
             {/* Top Telemetry Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded">
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-mono uppercase font-bold text-slate-500">Registrations</span>
                   <Ticket className="h-3.5 w-3.5 text-[#437BC1]" />
@@ -1287,10 +1247,10 @@ export default function AdminConsolePage() {
                 </div>
               </div>
 
-              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded">
+              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-mono uppercase font-bold text-slate-500">Gate Verified</span>
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
                 </div>
                 <div className="text-2xl font-bold font-mono text-emerald-600 mt-1">
                   {registrations.filter(r => r.attended).length}
@@ -4596,6 +4556,8 @@ export default function AdminConsolePage() {
             </div>
           )}
 
+            </div>
+          </div>
         </div>
       </section>
 
