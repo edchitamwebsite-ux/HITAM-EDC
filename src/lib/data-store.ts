@@ -319,13 +319,156 @@ export function onStoreUpdate(callback: (entity?: string) => void): () => void {
 // ==============================================================================
 
 let isSyncing = false;
-export async function syncFromSupabase() {
-  if (typeof window === 'undefined' || isSyncing) return;
+
+const isUUID = (str?: string | null): boolean =>
+  Boolean(str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str));
+
+function generateUUID(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+async function postAdminStore(
+  entity: string,
+  action: string,
+  data: any = {},
+  id?: string
+): Promise<{ success: boolean; data?: any; error?: string }> {
+  try {
+    const res = await fetch('/api/admin/store', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entity, action, data, id }),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) {
+      return { success: false, error: json?.error || json?.message || `Server error (${res.status})` };
+    }
+    return { success: true, data: json.data };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Network error reaching admin API' };
+  }
+}
+
+export async function syncFromSupabase(force = false) {
+  if (typeof window === 'undefined') return;
+  if (isSyncing && !force) return;
   const supabase = getSupabase();
-  if (!supabase) return;
 
   isSyncing = true;
   try {
+    let currentUser: any = null;
+    try {
+      const uRaw = localStorage.getItem('edc_current_user');
+      if (uRaw) currentUser = JSON.parse(uRaw);
+    } catch {}
+    const isAdminContext =
+      document.cookie.includes('edc_admin_auth=') || currentUser?.role === 'admin';
+
+    if (isAdminContext) {
+      try {
+        const [eventsRes, storeRes] = await Promise.all([
+          fetch('/api/admin/events'),
+          fetch('/api/admin/store'),
+        ]);
+        if (eventsRes.ok) {
+          const evJson = await eventsRes.json().catch(() => null);
+          if (evJson?.success && Array.isArray(evJson.data)) {
+            localStorage.setItem('edc_events_registry', JSON.stringify(evJson.data));
+          }
+        }
+        if (storeRes.ok) {
+          const stJson = await storeRes.json().catch(() => null);
+          const d = stJson?.data;
+          if (d) {
+            if (Array.isArray(d.startups)) localStorage.setItem('edc_startups_registry', JSON.stringify(d.startups));
+            if (Array.isArray(d.pitches)) localStorage.setItem('edc_pitches_registry', JSON.stringify(d.pitches));
+            if (Array.isArray(d.mentors)) localStorage.setItem('edc_mentors_registry', JSON.stringify(d.mentors));
+            if (Array.isArray(d.roles)) {
+              localStorage.setItem(
+                'edc_talent_roles_registry',
+                JSON.stringify(
+                  d.roles.map((r: any) => ({
+                    id: r.id,
+                    title: r.title,
+                    startup: r.startup,
+                    founderLead: r.founder_lead || r.founderLead || 'Founder Team',
+                    stack: r.stack || [],
+                    commitment: r.commitment || 'Part-Time',
+                    compensation: r.compensation || 'Equity Vesting',
+                  }))
+                )
+              );
+            }
+            if (Array.isArray(d.users)) {
+              localStorage.setItem(
+                'edc_users_registry',
+                JSON.stringify(
+                  d.users.map((u: any) => ({
+                    id: u.id,
+                    email: u.email,
+                    fullName: u.full_name || u.fullName || u.email,
+                    role: u.role || 'student',
+                    college: u.college_name || 'HITAM Hyderabad',
+                    department: u.department || 'Engineering',
+                    status: u.status || 'Active',
+                    isHitamStudent: u.is_hitam_student ?? false,
+                    createdAt: u.created_at,
+                  }))
+                )
+              );
+            }
+            if (Array.isArray(d.bays) && d.bays.length > 0) {
+              localStorage.setItem(
+                'edc_makerspace_bays',
+                JSON.stringify(
+                  d.bays.map((b: any) => ({
+                    id: b.id,
+                    bayNumber: b.bay_number,
+                    name: b.name,
+                    status: b.status,
+                    assignedStartupId: b.assigned_startup_id,
+                    assignedStartupName: b.assigned_startup_name,
+                    equipment: b.equipment || [],
+                  }))
+                )
+              );
+            }
+            if (Array.isArray(d.inquiries)) localStorage.setItem('edc_inquiries', JSON.stringify(d.inquiries));
+            if (Array.isArray(d.auditLogs)) {
+              localStorage.setItem(
+                'edc_audit_logs',
+                JSON.stringify(
+                  d.auditLogs.map((l: any) => ({
+                    id: l.id,
+                    timestamp: l.created_at,
+                    adminEmail: l.admin_email,
+                    action: l.action,
+                    target: l.target,
+                    details: l.details,
+                  }))
+                )
+              );
+            }
+            if (Array.isArray(d.grants)) localStorage.setItem('edc_grants_registry', JSON.stringify(d.grants));
+            if (d.systemControls) localStorage.setItem('edc_system_controls', JSON.stringify(d.systemControls));
+          }
+        }
+      } catch (adminSyncErr) {
+        console.warn('Admin snapshot sync warning:', adminSyncErr);
+      }
+    }
+
+    if (!supabase) {
+      notifyStoreUpdate('supabase_sync_complete');
+      return;
+    }
     // 1. System Config & Ticker
     const { data: configData } = await supabase.from('system_config').select('*').eq('id', 'primary').maybeSingle();
     if (configData) {
@@ -377,46 +520,79 @@ export async function syncFromSupabase() {
       if (extraMeta.siteContent && typeof extraMeta.siteContent === 'object') {
         localStorage.setItem('edc_site_content', JSON.stringify(extraMeta.siteContent));
       }
+      if (Array.isArray(extraMeta.grants)) {
+        localStorage.setItem('edc_grants_registry', JSON.stringify(extraMeta.grants));
+      }
     }
 
-    // 2. Startups
-    const { data: startupsData } = await supabase.from('startups').select('*').order('created_at', { ascending: false });
-    if (startupsData) {
-      localStorage.setItem('edc_startups_registry', JSON.stringify(startupsData));
-    }
+    if (!isAdminContext) {
+      // 2. Startups
+      const { data: startupsData } = await supabase.from('startups').select('*').order('created_at', { ascending: false });
+      if (startupsData) {
+        localStorage.setItem('edc_startups_registry', JSON.stringify(startupsData));
+      }
 
-    // 3. Events
-    const { data: eventsData } = await supabase.from('events').select('*').order('start_time', { ascending: true });
-    if (eventsData) {
-      localStorage.setItem('edc_events_registry', JSON.stringify(eventsData));
+      // 3. Events (Published only for public)
+      const { data: eventsData } = await supabase.from('events').select('*').order('start_time', { ascending: true });
+      if (eventsData) {
+        localStorage.setItem('edc_events_registry', JSON.stringify(eventsData));
+      }
+
+      // 5. Mentors
+      const { data: mentorsData } = await supabase.from('mentors').select('*');
+      if (mentorsData) {
+        localStorage.setItem('edc_mentors_registry', JSON.stringify(mentorsData));
+      }
+
+      // 6. Talent Roles
+      const { data: rolesData } = await supabase.from('talent_roles').select('*').order('created_at', { ascending: false });
+      if (rolesData) {
+        localStorage.setItem(
+          'edc_talent_roles_registry',
+          JSON.stringify(
+            rolesData.map((r: any) => ({
+              id: r.id,
+              title: r.title,
+              startup: r.startup,
+              founderLead: r.founder_lead || r.founderLead || 'Founder Team',
+              stack: r.stack || [],
+              commitment: r.commitment || 'Part-Time',
+              compensation: r.compensation || 'Equity Vesting',
+            }))
+          )
+        );
+      }
+
+      // 8. Makerspace Bays
+      const { data: baysData } = await supabase.from('makerspace_bays').select('*').order('bay_number', { ascending: true });
+      if (baysData && baysData.length > 0) {
+        const formattedBays: MakerspaceBay[] = baysData.map((b: any) => ({
+          id: b.id,
+          bayNumber: b.bay_number,
+          name: b.name,
+          status: b.status,
+          assignedStartupId: b.assigned_startup_id,
+          assignedStartupName: b.assigned_startup_name,
+          equipment: b.equipment || [],
+        }));
+        localStorage.setItem('edc_makerspace_bays', JSON.stringify(formattedBays));
+      }
     }
 
     // Check if active auth session exists before requesting protected RLS tables
     const { data: sessionData } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
     const hasActiveSession = Boolean(sessionData?.session);
 
-    // 4. Student Pitches (Protected by RLS - query only if session exists)
-    if (hasActiveSession) {
+    // 4. Student Pitches (Protected by RLS - query only if non-admin session exists)
+    if (!isAdminContext && hasActiveSession) {
       const { data: pitchesData } = await supabase.from('student_pitches').select('*').order('created_at', { ascending: false });
       if (pitchesData) {
         localStorage.setItem('edc_pitches_registry', JSON.stringify(pitchesData));
       }
     }
 
-    // 5. Mentors
-    const { data: mentorsData } = await supabase.from('mentors').select('*');
-    if (mentorsData) {
-      localStorage.setItem('edc_mentors_registry', JSON.stringify(mentorsData));
-    }
-
-    // 6. Talent Roles
-    const { data: rolesData } = await supabase.from('talent_roles').select('*').order('created_at', { ascending: false });
-    if (rolesData) {
-      localStorage.setItem('edc_talent_roles_registry', JSON.stringify(rolesData));
-    }
-
     // 7. Event Teams — Protected: Role-scoped fetch via server API to protect student PII
-    if (typeof window !== 'undefined' && (hasActiveSession || document.cookie.includes('edc_student_auth=') || document.cookie.includes('edc_admin_auth='))) {
+    if (typeof window !== 'undefined' && (hasActiveSession || isAdminContext || document.cookie.includes('edc_student_auth='))) {
       try {
         const teamRes = await fetch('/api/events/teams/my');
         if (teamRes.ok) {
@@ -431,21 +607,6 @@ export async function syncFromSupabase() {
     } else if (typeof window !== 'undefined') {
       // Unauthenticated visitors must not retain or load private student contact info
       localStorage.removeItem('edc_event_teams');
-    }
-
-    // 8. Makerspace Bays
-    const { data: baysData } = await supabase.from('makerspace_bays').select('*').order('bay_number', { ascending: true });
-    if (baysData && baysData.length > 0) {
-      const formattedBays: MakerspaceBay[] = baysData.map((b: any) => ({
-        id: b.id,
-        bayNumber: b.bay_number,
-        name: b.name,
-        status: b.status,
-        assignedStartupId: b.assigned_startup_id,
-        assignedStartupName: b.assigned_startup_name,
-        equipment: b.equipment || [],
-      }));
-      localStorage.setItem('edc_makerspace_bays', JSON.stringify(formattedBays));
     }
 
     // 9. Makerspace Bookings
@@ -489,28 +650,9 @@ export async function syncFromSupabase() {
       localStorage.setItem('edc_builder_profiles', JSON.stringify(formattedBuilders));
     }
 
-    // 11. Audit Logs (Protected by RLS - query only if session exists)
-    if (hasActiveSession) {
-      const { data: logsData } = await supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(50);
-      if (logsData) {
-        const formattedLogs: AuditLogEntry[] = logsData.map((l: any) => ({
-          id: l.id,
-          timestamp: l.created_at,
-          adminEmail: l.admin_email,
-          action: l.action,
-          target: l.target,
-          details: l.details,
-        }));
-        localStorage.setItem('edc_audit_logs', JSON.stringify(formattedLogs));
-      }
-    }
-
-    // 12. Inquiries (Protected by RLS - query only if session exists)
-    if (hasActiveSession) {
-      const { data: inqData } = await supabase.from('inquiries').select('*').order('created_at', { ascending: false });
-      if (inqData) {
-        localStorage.setItem('edc_inquiries', JSON.stringify(inqData));
-      }
+    // 11. Audit Logs & 12. Inquiries (Admin only via /api/admin/store above; skip anon/student queries)
+    if (!isAdminContext && hasActiveSession) {
+      // Students only see their own workspace data synced above
     }
 
     notifyStoreUpdate('supabase_sync_complete');
@@ -602,8 +744,8 @@ export function getStartups(): Startup[] {
 export function saveStartup(startup: Partial<Startup> & { name: string }): Startup[] {
   const list = getStartups();
   let updated: Startup[];
-  const id = startup.id || `startup-${Date.now()}`;
-  const existingIdx = list.findIndex(s => s.id === id);
+  const id = isUUID(startup.id) ? (startup.id as string) : generateUUID();
+  const existingIdx = list.findIndex(s => s.id === id || s.id === startup.id || s.name.toLowerCase() === startup.name.toLowerCase());
 
   const fullStartup: Startup = {
     id,
@@ -639,31 +781,9 @@ export function saveStartup(startup: Partial<Startup> & { name: string }): Start
     logAdminAction('STARTUP_SAVE', fullStartup.name, `Updated venture parameters (${fullStartup.sector}, ${fullStartup.stage})`);
     notifyStoreUpdate('startups');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('startups').upsert({
-        id: fullStartup.id,
-        name: fullStartup.name,
-        tagline: fullStartup.tagline,
-        description: fullStartup.description,
-        sector: fullStartup.sector,
-        stage: fullStartup.stage,
-        founded_year: fullStartup.founded_year,
-        founder_names: fullStartup.founder_names,
-        co_founders_count: fullStartup.co_founders_count,
-        traction_metric: fullStartup.traction_metric,
-        funding_raised_inr: fullStartup.funding_raised_inr,
-        is_incubated: fullStartup.is_incubated,
-        incubation_cohort: fullStartup.incubation_cohort,
-        lab_allocated: fullStartup.lab_allocated,
-        skills_needed: fullStartup.skills_needed,
-        status: fullStartup.status,
-        updated_at: new Date().toISOString(),
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase startups upsert error:', error);
-      });
-    }
+    postAdminStore('startup', 'upsert', fullStartup).then((res) => {
+      if (!res.success) console.error('Admin startup save error:', res.error);
+    });
   }
   return updated;
 }
@@ -679,13 +799,10 @@ export function deleteStartup(id: string): Startup[] {
       logAdminAction('STARTUP_DELETE', deletedItem.name, 'Purged venture from incubation catalog');
     }
     notifyStoreUpdate('startups');
-    // Direct delete from Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('startups').delete().eq('id', id).then(({ error }: any) => {
-        if (error) console.error('Supabase startups delete error:', error);
-      });
-    }
+
+    postAdminStore('startup', 'delete', { id, name: deletedItem?.name }, id).then((res) => {
+      if (!res.success) console.error('Admin startup delete error:', res.error);
+    });
   }
   return updated;
 }
@@ -703,28 +820,22 @@ export function getEvents(): EventItem[] {
   return [];
 }
 
-export function saveEvent(event: Partial<EventItem> & { title: string }): EventItem[] {
-  const list = getEvents();
-  let updated: EventItem[];
-  const isUUID = (str?: string) => Boolean(str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str));
-  const id = (event.id && isUUID(event.id))
-    ? event.id 
-    : (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-        const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
-        return v.toString(16);
-      }));
-  const slug = event.slug || event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-  const existingIdx = list.findIndex(e => e.id === id || e.slug === slug);
+function buildFullEvent(event: Partial<EventItem> & { title: string }, existingList: EventItem[]): { fullEvent: EventItem; updated: EventItem[] } {
+  const id = isUUID(event.id) ? (event.id as string) : generateUUID();
+  const slug =
+    (event.slug && event.slug.trim()) ||
+    event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  const existingIdx = existingList.findIndex(e => e.id === id || e.id === event.id || e.slug === slug);
 
   const fullEvent: EventItem = {
     ...event,
-    id,
+    id: existingIdx >= 0 && isUUID(existingList[existingIdx].id) ? existingList[existingIdx].id : id,
     title: event.title,
     slug,
     tagline: event.tagline || '',
     category: event.category || 'Flagship_Conclave',
-    description: event.description || '',
-    about: event.about || '',
+    description: event.description || event.about || event.tagline || event.title,
+    about: event.about || event.description || '',
     banner_url: event.banner_url || '',
     poster_url: event.poster_url || '',
     start_time: event.start_time || new Date().toISOString(),
@@ -748,7 +859,6 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
     faqs: event.faqs || [],
     coordinators: event.coordinators || '',
     is_featured: event.is_featured ?? false,
-    // Lifecycle & Publication
     publication_status: event.publication_status || 'Published',
     lifecycle_status: event.lifecycle_status || 'Upcoming',
     registration_status: event.registration_status || 'Open',
@@ -757,7 +867,6 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
     manual_override_reason: event.manual_override_reason,
     manual_override_at: event.manual_override_at,
     manual_override_by: event.manual_override_by,
-    // Content sections
     agenda: event.agenda || [],
     speakers: event.speakers || [],
     prizes: event.prizes || [],
@@ -765,16 +874,13 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
     custom_questions: event.custom_questions || [],
     popup_config: event.popup_config || {},
     sections_order: event.sections_order || ['about','agenda','speakers','prizes','eligibility','rules','faqs','sponsors'],
-    // Dynamic placements
     show_on_events_page: event.show_on_events_page ?? true,
     show_on_homepage: event.show_on_homepage ?? false,
     show_in_popup: event.show_in_popup ?? false,
     show_in_footer: event.show_in_footer ?? false,
     hide_from_public: event.hide_from_public ?? false,
-    // Gallery & Custom sections
     gallery_images: event.gallery_images || [],
     custom_sections: event.custom_sections || [],
-    // Meta & details
     format: event.format || 'In-Person',
     organizer: event.organizer || 'EDC HITAM',
     contact_person: event.contact_person || '',
@@ -783,7 +889,6 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
     online_meeting_url: event.online_meeting_url || '',
     duration_label: event.duration_label || '',
     timezone: event.timezone || 'IST (UTC+05:30)',
-    // Payment preparedness
     is_paid_event: event.is_paid_event ?? false,
     team_fee_inr: event.team_fee_inr || 0,
     payment_status: event.payment_status || 'unpaid',
@@ -794,137 +899,120 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
     updated_at: new Date().toISOString(),
   };
 
+  let updated: EventItem[];
   if (existingIdx >= 0) {
-    updated = [...list];
+    updated = [...existingList];
     updated[existingIdx] = { ...updated[existingIdx], ...fullEvent };
   } else {
-    updated = [fullEvent, ...list];
+    updated = [fullEvent, ...existingList];
   }
+
+  return { fullEvent, updated };
+}
+
+export async function saveEventAsync(
+  event: Partial<EventItem> & { title: string }
+): Promise<{ success: boolean; data?: EventItem; events: EventItem[]; error?: string }> {
+  const list = getEvents();
+  const { fullEvent, updated } = buildFullEvent(event, list);
 
   if (typeof window !== 'undefined') {
     localStorage.setItem('edc_events_registry', JSON.stringify(updated));
     logAdminAction('EVENT_SAVE', fullEvent.title, `Published / modified event ledger item (${fullEvent.status})`);
     notifyStoreUpdate('events');
 
-    // Persist via Next.js Server API route with admin privileges
     try {
-      fetch('/api/admin/events', {
+      const res = await fetch('/api/admin/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(fullEvent),
-      }).catch((err) => console.warn('Server API save event background error:', err));
-    } catch {}
-
-    // Direct write to Supabase with comprehensive schema support
-    const supabase = getSupabase();
-    if (supabase) {
-      const fullRow = {
-        id: fullEvent.id,
-        title: fullEvent.title,
-        slug: fullEvent.slug,
-        tagline: fullEvent.tagline,
-        category: fullEvent.category,
-        description: fullEvent.description,
-        about: fullEvent.about,
-        banner_url: fullEvent.banner_url,
-        poster_url: fullEvent.poster_url,
-        start_time: fullEvent.start_time,
-        end_time: fullEvent.end_time,
-        venue: fullEvent.venue,
-        location: fullEvent.location,
-        max_registrations: fullEvent.max_registrations,
-        current_registrations: fullEvent.current_registrations,
-        prize_pool_inr: fullEvent.prize_pool_inr,
-        is_team_event: fullEvent.is_team_event,
-        min_team_size: fullEvent.min_team_size,
-        max_team_size: fullEvent.max_team_size,
-        registration_fee_inr: fullEvent.registration_fee_inr,
-        status: fullEvent.status,
-        registration_open: fullEvent.registration_open,
-        registration_deadline: fullEvent.registration_deadline,
-        waitlist_enabled: fullEvent.waitlist_enabled,
-        require_approval: fullEvent.require_approval,
-        is_featured: fullEvent.is_featured,
-        publication_status: fullEvent.publication_status,
-        lifecycle_status: fullEvent.lifecycle_status,
-        registration_status: fullEvent.registration_status,
-        is_manual_override: fullEvent.is_manual_override,
-        manual_override_status: fullEvent.manual_override_status,
-        manual_override_reason: fullEvent.manual_override_reason,
-        manual_override_at: fullEvent.manual_override_at,
-        manual_override_by: fullEvent.manual_override_by,
-        agenda: fullEvent.agenda,
-        speakers: fullEvent.speakers,
-        prizes: fullEvent.prizes,
-        sponsors: fullEvent.sponsors,
-        custom_questions: fullEvent.custom_questions,
-        popup_config: fullEvent.popup_config,
-        sections_order: fullEvent.sections_order,
-        show_on_events_page: fullEvent.show_on_events_page,
-        show_on_homepage: fullEvent.show_on_homepage,
-        show_in_popup: fullEvent.show_in_popup,
-        show_in_footer: fullEvent.show_in_footer,
-        hide_from_public: fullEvent.hide_from_public,
-        gallery_images: fullEvent.gallery_images,
-        custom_sections: fullEvent.custom_sections,
-        format: fullEvent.format,
-        organizer: fullEvent.organizer,
-        contact_person: fullEvent.contact_person,
-        contact_email: fullEvent.contact_email,
-        contact_phone: fullEvent.contact_phone,
-        online_meeting_url: fullEvent.online_meeting_url,
-        duration_label: fullEvent.duration_label,
-        timezone: fullEvent.timezone,
-        is_paid_event: fullEvent.is_paid_event,
-        team_fee_inr: fullEvent.team_fee_inr,
-        payment_status: fullEvent.payment_status,
-        payment_order_id: fullEvent.payment_order_id,
-        payment_reference: fullEvent.payment_reference,
-        amount_paid_inr: fullEvent.amount_paid_inr,
-        updated_at: new Date().toISOString(),
-      };
-
-      const basicRow = {
-        id: fullEvent.id,
-        title: fullEvent.title,
-        slug: fullEvent.slug,
-        tagline: fullEvent.tagline,
-        category: fullEvent.category,
-        description: fullEvent.description,
-        about: fullEvent.about,
-        banner_url: fullEvent.banner_url,
-        poster_url: fullEvent.poster_url,
-        start_time: fullEvent.start_time,
-        end_time: fullEvent.end_time,
-        venue: fullEvent.venue,
-        location: fullEvent.location,
-        max_registrations: fullEvent.max_registrations,
-        current_registrations: fullEvent.current_registrations,
-        prize_pool_inr: fullEvent.prize_pool_inr,
-        is_team_event: fullEvent.is_team_event,
-        min_team_size: fullEvent.min_team_size,
-        max_team_size: fullEvent.max_team_size,
-        registration_fee_inr: fullEvent.registration_fee_inr,
-        status: fullEvent.status,
-        registration_open: fullEvent.registration_open,
-        registration_deadline: fullEvent.registration_deadline,
-        waitlist_enabled: fullEvent.waitlist_enabled,
-        require_approval: fullEvent.require_approval,
-        is_featured: fullEvent.is_featured,
-        updated_at: new Date().toISOString(),
-      };
-
-      supabase.from('events').upsert(fullRow).then(({ error }: any) => {
-        if (error) {
-          // If columns don't exist yet, retry with baseline schema
-          supabase.from('events').upsert(basicRow).then(({ error: retryErr }: any) => {
-            if (retryErr) console.error('Supabase fallback events upsert error:', retryErr);
-          });
-        }
       });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        const errMsg = json?.error || `Failed to save event to Supabase (HTTP ${res.status})`;
+        console.error('Server API save event error:', errMsg);
+        return { success: false, events: updated, error: errMsg };
+      }
+
+      if (json.data) {
+        const refreshed = getEvents().map((item) =>
+          item.id === fullEvent.id || item.slug === fullEvent.slug ? { ...item, ...json.data } : item
+        );
+        localStorage.setItem('edc_events_registry', JSON.stringify(refreshed));
+        notifyStoreUpdate('events');
+        return { success: true, data: json.data, events: refreshed };
+      }
+
+      return { success: true, data: fullEvent, events: updated };
+    } catch (err: any) {
+      const errMsg = err?.message || 'Network error while saving event to Supabase';
+      console.error('Server API save event exception:', errMsg);
+      return { success: false, events: updated, error: errMsg };
     }
   }
+
+  return { success: true, data: fullEvent, events: updated };
+}
+
+export function saveEvent(event: Partial<EventItem> & { title: string }): EventItem[] {
+  const list = getEvents();
+  const { fullEvent, updated } = buildFullEvent(event, list);
+
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_events_registry', JSON.stringify(updated));
+    logAdminAction('EVENT_SAVE', fullEvent.title, `Published / modified event ledger item (${fullEvent.status})`);
+    notifyStoreUpdate('events');
+
+    fetch('/api/admin/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fullEvent),
+    })
+      .then(async (res) => {
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.success) {
+          console.error('Server API save event error:', json?.error || res.status);
+          return;
+        }
+        if (json.data) {
+          const refreshed = getEvents().map((item) =>
+            item.id === fullEvent.id || item.slug === fullEvent.slug ? { ...item, ...json.data } : item
+          );
+          localStorage.setItem('edc_events_registry', JSON.stringify(refreshed));
+          notifyStoreUpdate('events');
+        }
+      })
+      .catch((err) => console.warn('Server API save event background error:', err));
+  }
   return updated;
+}
+
+export async function deleteEventAsync(id: string): Promise<{ success: boolean; events: EventItem[]; error?: string }> {
+  const list = getEvents();
+  const deletedItem = list.find(e => e.id === id);
+  const updated = list.filter(e => e.id !== id);
+
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_events_registry', JSON.stringify(updated));
+    if (deletedItem) {
+      logAdminAction('EVENT_DELETE', deletedItem.title, 'Removed event from official calendar');
+    }
+    notifyStoreUpdate('events');
+
+    try {
+      const res = await fetch(`/api/admin/events?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        return { success: false, events: updated, error: json?.error || `Delete failed (${res.status})` };
+      }
+      return { success: true, events: updated };
+    } catch (err: any) {
+      return { success: false, events: updated, error: err?.message || 'Network error deleting event' };
+    }
+  }
+  return { success: true, events: updated };
 }
 
 export function deleteEvent(id: string): EventItem[] {
@@ -939,20 +1027,9 @@ export function deleteEvent(id: string): EventItem[] {
     }
     notifyStoreUpdate('events');
 
-    // Persist delete via Next.js Server API route with admin privileges
-    try {
-      fetch(`/api/admin/events?id=${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-      }).catch((err) => console.warn('Server API delete event background error:', err));
-    } catch {}
-
-    // Direct delete from Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('events').delete().eq('id', id).then(({ error }: any) => {
-        if (error) console.error('Supabase events delete error:', error);
-      });
-    }
+    fetch(`/api/admin/events?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }).catch((err) => console.warn('Server API delete event background error:', err));
   }
   return updated;
 }
@@ -973,8 +1050,8 @@ export function getPitches(): StudentPitch[] {
 export function savePitch(pitch: Partial<StudentPitch> & { name: string }): StudentPitch[] {
   const list = getPitches();
   let updated: StudentPitch[];
-  const id = pitch.id || `pitch-${Date.now()}`;
-  const existingIdx = list.findIndex(p => p.id === id);
+  const id = isUUID(pitch.id) ? (pitch.id as string) : generateUUID();
+  const existingIdx = list.findIndex(p => p.id === id || p.id === pitch.id);
 
   const fullPitch: StudentPitch = {
     id,
@@ -1003,29 +1080,6 @@ export function savePitch(pitch: Partial<StudentPitch> & { name: string }): Stud
   if (typeof window !== 'undefined') {
     localStorage.setItem('edc_pitches_registry', JSON.stringify(updated));
     notifyStoreUpdate('pitches');
-
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('student_pitches').upsert({
-        id: fullPitch.id,
-        name: fullPitch.name,
-        tagline: fullPitch.tagline,
-        problem: fullPitch.problem,
-        solution: fullPitch.solution,
-        sector: fullPitch.sector,
-        stage: fullPitch.stage,
-        lead_email: fullPitch.lead_email,
-        funding_requested: fullPitch.funding_requested,
-        status: fullPitch.status,
-        assigned_mentor: fullPitch.assigned_mentor,
-        allocated_bay: fullPitch.allocated_bay,
-        seed_grant_inr: fullPitch.seed_grant_inr,
-        updated_at: new Date().toISOString(),
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase student_pitches upsert error:', error);
-      });
-    }
   }
   return updated;
 }
@@ -1058,17 +1112,14 @@ export function updatePitchStatus(
     logAdminAction('PITCH_STATUS_UPDATE', pitch.name, `Status shifted to ${status}. ${detailsText}`);
     notifyStoreUpdate('pitches');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('student_pitches').update({
-        status,
-        seed_grant_inr: pitch.seed_grant_inr || 0,
-        updated_at: new Date().toISOString(),
-      }).eq('id', id).then(({ error }: any) => {
-        if (error) console.error('Supabase updatePitchStatus error:', error);
-      });
-    }
+    postAdminStore(
+      'pitch',
+      'update_status',
+      { id, name: pitch.name, status, seed_grant_inr: pitch.seed_grant_inr || 0 },
+      id
+    ).then((res) => {
+      if (!res.success) console.error('Admin pitch status update error:', res.error);
+    });
   }
   return list;
 }
@@ -1140,24 +1191,9 @@ export function saveMentor(mentor: Partial<MentorMember> & { name: string }): Me
     logAdminAction('MENTOR_SAVE', fullMentor.name, `Updated governance role (${fullMentor.category})`);
     notifyStoreUpdate('mentors');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('mentors').upsert({
-        id: fullMentor.id,
-        name: fullMentor.name,
-        role: fullMentor.role,
-        category: fullMentor.category,
-        department: fullMentor.department,
-        affiliation: fullMentor.affiliation,
-        responsibility: fullMentor.responsibility,
-        email: fullMentor.email,
-        image: fullMentor.image,
-        bio: fullMentor.bio,
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase mentors upsert error:', error);
-      });
-    }
+    postAdminStore('mentor', 'upsert', fullMentor).then((res) => {
+      if (!res.success) console.error('Admin mentor save error:', res.error);
+    });
   }
   return updated;
 }
@@ -1173,13 +1209,10 @@ export function deleteMentor(id: string): MentorMember[] {
       logAdminAction('MENTOR_DELETE', deleted.name, 'Removed from governance directory');
     }
     notifyStoreUpdate('mentors');
-    // Direct delete from Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('mentors').delete().eq('id', id).then(({ error }: any) => {
-        if (error) console.error('Supabase mentors delete error:', error);
-      });
-    }
+
+    postAdminStore('mentor', 'delete', { id, name: deleted?.name }, id).then((res) => {
+      if (!res.success) console.error('Admin mentor delete error:', res.error);
+    });
   }
   return updated;
 }
@@ -1225,21 +1258,9 @@ export function saveRole(role: Partial<TalentRole> & { title: string; startup: s
     logAdminAction('ROLE_SAVE', fullRole.title, `Listed for startup ${fullRole.startup}`);
     notifyStoreUpdate('roles');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('talent_roles').upsert({
-        id: fullRole.id,
-        title: fullRole.title,
-        startup: fullRole.startup,
-        founder_lead: fullRole.founderLead,
-        stack: fullRole.stack,
-        commitment: fullRole.commitment,
-        compensation: fullRole.compensation,
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase talent_roles upsert error:', error);
-      });
-    }
+    postAdminStore('role', 'upsert', fullRole).then((res) => {
+      if (!res.success) console.error('Admin role save error:', res.error);
+    });
   }
   return updated;
 }
@@ -1255,13 +1276,10 @@ export function deleteRole(id: string): TalentRole[] {
       logAdminAction('ROLE_DELETE', deleted.title, `Archived talent vacancy for ${deleted.startup}`);
     }
     notifyStoreUpdate('roles');
-    // Direct delete from Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('talent_roles').delete().eq('id', id).then(({ error }: any) => {
-        if (error) console.error('Supabase talent_roles delete error:', error);
-      });
-    }
+
+    postAdminStore('role', 'delete', { id, title: deleted?.title }, id).then((res) => {
+      if (!res.success) console.error('Admin role delete error:', res.error);
+    });
   }
   return updated;
 }
@@ -1326,7 +1344,7 @@ export function createEventTeam(params: {
   }));
 
   const newTeam: EventTeam = {
-    id: `team-${Date.now()}`,
+    id: generateUUID(),
     eventId: params.eventId,
     eventName: params.eventName,
     teamName: params.teamName,
@@ -1347,45 +1365,6 @@ export function createEventTeam(params: {
     localStorage.setItem('edc_event_teams', JSON.stringify(updated));
     logAdminAction('TEAM_REGISTER', newTeam.teamName, `Created team for ${newTeam.eventName} (Invite: ${inviteCode})`);
     notifyStoreUpdate('event_teams');
-
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('event_teams').insert({
-        id: newTeam.id,
-        event_id: newTeam.eventId,
-        event_name: newTeam.eventName,
-        team_name: newTeam.teamName,
-        invite_code: newTeam.inviteCode,
-        track: newTeam.track,
-        lead_name: newTeam.leadName,
-        lead_email: newTeam.leadEmail,
-        lead_roll_no: newTeam.leadRollNo,
-        lead_phone: newTeam.leadPhone || '',
-        qr_token: newTeam.qrToken,
-        checked_in: false,
-        amount_paid_inr: 0.00,
-        badge_type: 'DELEGATE',
-        status: 'Confirmed',
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase event_teams insert error:', error);
-      });
-
-      // Insert members
-      const allMembers = [leadMember, ...otherMembers];
-      for (const m of allMembers) {
-        supabase.from('event_members').insert({
-          team_id: newTeam.id,
-          full_name: m.name,
-          email: m.email,
-          roll_no: m.rollNo,
-          department: m.department || 'Engineering',
-          year_of_study: m.yearOfStudy || 2026,
-        }).then(({ error }: any) => {
-          if (error) console.error('Supabase event_members insert error:', error);
-        });
-      }
-    }
   }
 
   return newTeam;
@@ -1443,6 +1422,34 @@ export async function joinEventTeam(inviteCode: string, member: {
   }
 }
 
+export async function checkinTeamAsync(
+  qrTokenOrInviteCode: string,
+  coordinatorName = 'Coordinator'
+): Promise<{ success: boolean; alreadyCheckedIn?: boolean; message: string; team?: EventTeam }> {
+  const token = qrTokenOrInviteCode.trim().toUpperCase();
+  if (!token) {
+    return { success: false, message: 'Pass token or invite code is required.' };
+  }
+
+  const res = await postAdminStore('team_checkin', 'checkin', { token, coordinatorName });
+  if (!res.success && !res.data) {
+    // Check if team exists locally as fallback message
+    const localRes = checkinTeam(qrTokenOrInviteCode, coordinatorName);
+    return localRes;
+  }
+
+  // Sync updated teams locally
+  await syncFromSupabase(true);
+  const teams = getEventTeams();
+  const matched = teams.find(t => t.qrToken.toUpperCase() === token || t.inviteCode.toUpperCase() === token);
+
+  return {
+    success: res.success,
+    message: res.error || `Access granted! Verified ${matched?.teamName || token}.`,
+    team: matched,
+  };
+}
+
 export function checkinTeam(qrTokenOrInviteCode: string, coordinatorName = 'Coordinator'): { success: boolean; alreadyCheckedIn?: boolean; message: string; team?: EventTeam } {
   const teams = getEventTeams();
   const token = qrTokenOrInviteCode.trim().toUpperCase();
@@ -1470,17 +1477,9 @@ export function checkinTeam(qrTokenOrInviteCode: string, coordinatorName = 'Coor
     logAdminAction('PASS_CHECK_IN', team.teamName, `Pass verified at gate by ${coordinatorName} (Invite: ${team.inviteCode})`);
     notifyStoreUpdate('event_teams');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('event_teams').update({
-        checked_in: true,
-        checked_in_at: team.checkedInAt,
-        checked_in_by: coordinatorName,
-      }).eq('id', team.id).then(({ error }: any) => {
-        if (error) console.error('Supabase checkinTeam error:', error);
-      });
-    }
+    postAdminStore('team_checkin', 'checkin', { token, coordinatorName }).then((res) => {
+      if (!res.success) console.error('Admin team check-in sync error:', res.error);
+    });
   }
 
   return { success: true, message: `Access granted! Verified ${team.teamName} (${team.members.length} delegates).`, team };
@@ -1545,22 +1544,9 @@ export function updateMakerspaceBay(
     logAdminAction('BAY_UPDATE', list[idx].name, `Status: ${list[idx].status}, Assigned: ${list[idx].assignedStartupName || 'None'}`);
     notifyStoreUpdate('makerspace_bays');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('makerspace_bays').upsert({
-        id: list[idx].id,
-        bay_number: list[idx].bayNumber,
-        name: list[idx].name,
-        status: list[idx].status,
-        assigned_startup_id: list[idx].assignedStartupId || null,
-        assigned_startup_name: list[idx].assignedStartupName || null,
-        equipment: list[idx].equipment,
-        updated_at: new Date().toISOString(),
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase makerspace_bays upsert error:', error);
-      });
-    }
+    postAdminStore('bay', 'upsert', list[idx], list[idx].id).then((res) => {
+      if (!res.success) console.error('Admin makerspace bay update error:', res.error);
+    });
   }
   return list;
 }
@@ -1595,7 +1581,7 @@ export function createMakerspaceBooking(booking: {
 }): MakerspaceBooking {
   const bookings = getMakerspaceBookings();
   const newBooking: MakerspaceBooking = {
-    id: `mb-${Date.now()}`,
+    id: generateUUID(),
     userId: booking.userId || booking.userEmail,
     userName: booking.userName,
     userEmail: booking.userEmail,
@@ -1613,24 +1599,22 @@ export function createMakerspaceBooking(booking: {
     localStorage.setItem('edc_makerspace_bookings', JSON.stringify(updated));
     notifyStoreUpdate('makerspace_bookings');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('makerspace_bookings').insert({
-        id: newBooking.id,
-        user_id: newBooking.userId,
-        user_name: newBooking.userName,
-        user_email: newBooking.userEmail,
-        bay_id: newBooking.bayId,
-        bay_name: newBooking.bayName,
-        date: newBooking.date,
-        time_slot: newBooking.timeSlot,
-        purpose: newBooking.purpose,
-        status: newBooking.status,
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase makerspace_bookings insert error:', error);
-      });
-    }
+    fetch('/api/student/workspace', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'book_bay', data: booking }),
+    })
+      .then(async (res) => {
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.data?.id) {
+          const synced = getMakerspaceBookings().map((item) =>
+            item.id === newBooking.id ? { ...item, id: json.data.id } : item
+          );
+          localStorage.setItem('edc_makerspace_bookings', JSON.stringify(synced));
+          notifyStoreUpdate('makerspace_bookings');
+        }
+      })
+      .catch((err) => console.warn('Student bay booking sync error:', err));
   }
   return newBooking;
 }
@@ -1646,13 +1630,11 @@ export function cancelMakerspaceBooking(id: string): MakerspaceBooking[] {
     localStorage.setItem('edc_makerspace_bookings', JSON.stringify(bookings));
     notifyStoreUpdate('makerspace_bookings');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('makerspace_bookings').update({ status: 'cancelled' }).eq('id', id).then(({ error }: any) => {
-        if (error) console.error('Supabase cancelMakerspaceBooking error:', error);
-      });
-    }
+    fetch('/api/student/workspace', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'cancel_booking', id }),
+    }).catch((err) => console.warn('Student cancel booking sync error:', err));
   }
   return bookings;
 }
@@ -1676,7 +1658,7 @@ export function saveBuilderProfile(profile: Partial<BuilderProfile> & { fullName
   const idx = list.findIndex(bp => bp.userId === userId || bp.email === profile.email);
 
   const fullProfile: BuilderProfile = {
-    id: profile.id || `bp-${Date.now()}`,
+    id: isUUID(profile.id) ? (profile.id as string) : generateUUID(),
     userId,
     fullName: profile.fullName,
     email: profile.email,
@@ -1704,28 +1686,11 @@ export function saveBuilderProfile(profile: Partial<BuilderProfile> & { fullName
     localStorage.setItem('edc_builder_profiles', JSON.stringify(updated));
     notifyStoreUpdate('builder_profiles');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('builder_profiles').upsert({
-        user_id: fullProfile.userId,
-        full_name: fullProfile.fullName,
-        email: fullProfile.email,
-        roll_no: fullProfile.rollNo,
-        department: fullProfile.department,
-        year_of_study: fullProfile.yearOfStudy,
-        headline: fullProfile.headline,
-        skills: fullProfile.skills,
-        looking_for: fullProfile.lookingFor,
-        bio: fullProfile.bio,
-        github_url: fullProfile.githubUrl,
-        linkedin_url: fullProfile.linkedinUrl,
-        is_open_to_collaborate: fullProfile.isOpenToCollaborate,
-        updated_at: new Date().toISOString(),
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase builder_profiles upsert error:', error);
-      });
-    }
+    fetch('/api/student/workspace', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'save_profile', data: fullProfile }),
+    }).catch((err) => console.warn('Student builder_profiles sync warning:', err));
   }
   return updated;
 }
@@ -1774,22 +1739,9 @@ export function saveUser(user: Partial<AdminUserAccount> & { email: string; full
     logAdminAction('USER_SAVE', fullUser.fullName, `Role: ${fullUser.role}, Status: ${fullUser.status}`);
     notifyStoreUpdate('users');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('users').upsert({
-        email: fullUser.email,
-        full_name: fullUser.fullName,
-        role: fullUser.role,
-        college_name: fullUser.college,
-        department: fullUser.department,
-        status: fullUser.status,
-        is_hitam_student: fullUser.isHitamStudent,
-        updated_at: new Date().toISOString(),
-      }).then(({ error }: any) => {
-        if (error) console.error('Supabase users upsert error:', error);
-      });
-    }
+    postAdminStore('user', 'upsert', fullUser).then((res) => {
+      if (!res.success) console.error('Admin user save error:', res.error);
+    });
   }
   return updated;
 }
@@ -1805,6 +1757,10 @@ export function deleteUser(id: string): AdminUserAccount[] {
       logAdminAction('USER_DELETE', deleted.fullName, `Removed account ${deleted.email}`);
     }
     notifyStoreUpdate('users');
+
+    postAdminStore('user', 'delete', { id, email: deleted?.email }, id).then((res) => {
+      if (!res.success) console.error('Admin user delete error:', res.error);
+    });
   }
   return updated;
 }
@@ -1820,13 +1776,9 @@ export function updateUserRole(id: string, newRole: AdminUserAccount['role']): A
     logAdminAction('USER_ROLE_CHANGE', user.fullName, `Role updated to ${newRole}`);
     notifyStoreUpdate('users');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('users').update({ role: newRole }).eq('email', user.email).then(({ error }: any) => {
-        if (error) console.error('Supabase updateUserRole error:', error);
-      });
-    }
+    postAdminStore('user', 'update_fields', { email: user.email, role: newRole }, id).then((res) => {
+      if (!res.success) console.error('Admin user role update error:', res.error);
+    });
   }
   return list;
 }
@@ -1842,13 +1794,9 @@ export function toggleUserBan(id: string): AdminUserAccount[] {
     logAdminAction('USER_STATUS_TOGGLE', user.fullName, `Status shifted to ${user.status}`);
     notifyStoreUpdate('users');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('users').update({ status: user.status }).eq('email', user.email).then(({ error }: any) => {
-        if (error) console.error('Supabase toggleUserBan error:', error);
-      });
-    }
+    postAdminStore('user', 'update_fields', { email: user.email, status: user.status }, id).then((res) => {
+      if (!res.success) console.error('Admin user status update error:', res.error);
+    });
   }
   return list;
 }
@@ -1863,6 +1811,25 @@ export function getSystemControls(): SystemControls {
   return DEFAULT_SYSTEM_CONTROLS;
 }
 
+export async function saveSystemControlsAsync(
+  controls: Partial<SystemControls>
+): Promise<{ success: boolean; data: SystemControls; error?: string }> {
+  const current = getSystemControls();
+  const updated = { ...current, ...controls };
+
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_system_controls', JSON.stringify(updated));
+    logAdminAction('SYSTEM_CONTROLS_SAVE', 'Core Platform Guardrails', 'Updated maintenance mode or intake flags');
+    notifyStoreUpdate('system_controls');
+
+    const res = await postAdminStore('system_controls', 'upsert', updated);
+    if (!res.success) {
+      return { success: false, data: updated, error: res.error };
+    }
+  }
+  return { success: true, data: updated };
+}
+
 export function saveSystemControls(controls: Partial<SystemControls>): SystemControls {
   const current = getSystemControls();
   const updated = { ...current, ...controls };
@@ -1872,22 +1839,9 @@ export function saveSystemControls(controls: Partial<SystemControls>): SystemCon
     logAdminAction('SYSTEM_CONTROLS_SAVE', 'Core Platform Guardrails', 'Updated maintenance mode or intake flags');
     notifyStoreUpdate('system_controls');
 
-    // Direct write to Supabase
-    const supabase = getSupabase();
-    if (supabase) {
-      supabase.from('system_config').update({
-        maintenance_mode: updated.maintenanceMode,
-        registration_freeze: updated.registrationFreeze,
-        pitch_intake_active: updated.pitchIntakeActive,
-        emergency_alert_active: updated.emergencyAlertActive,
-        emergency_alert_title: updated.emergencyAlertTitle,
-        emergency_alert_message: updated.emergencyAlertMessage,
-        allow_new_signups: updated.allowNewSignups,
-        updated_at: new Date().toISOString(),
-      }).eq('id', 'primary').then(({ error }: any) => {
-        if (error) console.error('Supabase saveSystemControls error:', error);
-      });
-    }
+    postAdminStore('system_controls', 'upsert', updated).then((res) => {
+      if (!res.success) console.error('Admin system_controls save error:', res.error);
+    });
   }
   return updated;
 }
@@ -1969,6 +1923,10 @@ export function saveGrant(grant: Partial<OpportunityGrant> & { title: string; or
     localStorage.setItem('edc_grants_registry', JSON.stringify(updated));
     logAdminAction('GRANT_SAVE', fullGrant.title, `Configured pipeline from ${fullGrant.organization}`);
     notifyStoreUpdate('grants');
+
+    postAdminStore('grant', 'upsert', fullGrant).then((res) => {
+      if (!res.success) console.error('Admin grant save error:', res.error);
+    });
   }
   return updated;
 }
@@ -1984,6 +1942,10 @@ export function deleteGrant(id: string): OpportunityGrant[] {
       logAdminAction('GRANT_DELETE', deleted.title, 'Removed opportunity grant');
     }
     notifyStoreUpdate('grants');
+
+    postAdminStore('grant', 'delete', { id, title: deleted?.title }, id).then((res) => {
+      if (!res.success) console.error('Admin grant delete error:', res.error);
+    });
   }
   return updated;
 }
@@ -2052,9 +2014,9 @@ export function getInquiries(): InquiryItem[] {
   return [];
 }
 
-export function saveInquiry(inquiry: { name: string; email: string; subject?: string; message: string; status?: string }): InquiryItem {
+export async function saveInquiryAsync(inquiry: { name: string; email: string; subject?: string; message: string; status?: string }): Promise<{ success: boolean; item: InquiryItem; error?: string }> {
   const item: InquiryItem = {
-    id: `inq-${Date.now()}`,
+    id: generateUUID(),
     name: inquiry.name.trim(),
     email: inquiry.email.trim(),
     subject: inquiry.subject || 'General Inquiry',
@@ -2070,33 +2032,68 @@ export function saveInquiry(inquiry: { name: string; email: string; subject?: st
     notifyStoreUpdate('inquiries');
   }
 
-  const supabase = getSupabase();
-  if (supabase) {
-    supabase.from('inquiries').insert({
-      name: item.name,
-      email: item.email,
-      subject: item.subject,
-      message: item.message,
-      status: item.status,
-    }).then(({ error }) => {
-      if (error) console.warn('Supabase saveInquiry warning:', error);
+  try {
+    const res = await fetch('/api/inquiries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: item.name,
+        email: item.email,
+        subject: item.subject,
+        message: item.message,
+      }),
     });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) {
+      return { success: false, item, error: json?.error || 'Could not transmit inquiry to database.' };
+    }
+    return { success: true, item: json.data || item };
+  } catch (err: any) {
+    return { success: false, item, error: err?.message || 'Network error transmitting inquiry.' };
+  }
+}
+
+export function saveInquiry(inquiry: { name: string; email: string; subject?: string; message: string; status?: string }): InquiryItem {
+  const item: InquiryItem = {
+    id: generateUUID(),
+    name: inquiry.name.trim(),
+    email: inquiry.email.trim(),
+    subject: inquiry.subject || 'General Inquiry',
+    message: inquiry.message.trim(),
+    status: inquiry.status || 'New',
+    created_at: new Date().toISOString(),
+  };
+
+  if (typeof window !== 'undefined') {
+    const list = getInquiries();
+    const updated = [item, ...list];
+    localStorage.setItem('edc_inquiries', JSON.stringify(updated));
+    notifyStoreUpdate('inquiries');
+
+    fetch('/api/inquiries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: item.name,
+        email: item.email,
+        subject: item.subject,
+        message: item.message,
+      }),
+    }).catch((err) => console.warn('Inquiries API warning:', err));
   }
 
   return item;
 }
 
 export function deleteInquiry(id: string): InquiryItem[] {
+  const deleted = getInquiries().find(i => i.id === id);
   const list = getInquiries().filter(i => i.id !== id);
   if (typeof window !== 'undefined') {
     localStorage.setItem('edc_inquiries', JSON.stringify(list));
     notifyStoreUpdate('inquiries');
-  }
 
-  const supabase = getSupabase();
-  if (supabase) {
-    supabase.from('inquiries').delete().eq('id', id).then(({ error }) => {
-      if (error) console.warn('Supabase deleteInquiry warning:', error);
+    postAdminStore('inquiry', 'delete', { id, email: deleted?.email }, id).then((res) => {
+      if (!res.success) console.error('Admin inquiry delete error:', res.error);
     });
   }
 

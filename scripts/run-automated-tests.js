@@ -480,6 +480,59 @@ async function runTestSuite() {
   });
 
   // ==========================================================================
+  // GROUP 9: Full-Stack Persistence, Auth & Pass API Endpoints
+  // ==========================================================================
+  console.log('\n--- Group 9: Full-Stack Persistence & API Endpoints ---');
+
+  await test('GET /api/events returns 200 OK with events array', async () => {
+    const res = await fetch(`${baseUrl}/api/events`);
+    assert.strictEqual(res.status, 200);
+    const json = await res.json();
+    assert.strictEqual(json.success, true);
+    assert(Array.isArray(json.data), 'data must be an array');
+  });
+
+  await test('GET /api/admin/store blocks anonymous callers (401)', async () => {
+    const res = await fetch(`${baseUrl}/api/admin/store`);
+    assert.strictEqual(res.status, 401);
+  });
+
+  await test('GET /api/admin/store returns full data snapshot with valid admin token (200)', async () => {
+    const adminToken = await createAdminSessionToken('edc.hitam.website@hitam.org');
+    const res = await fetch(`${baseUrl}/api/admin/store`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.strictEqual(res.status, 200);
+    const json = await res.json();
+    assert.strictEqual(json.success, true);
+    assert(Array.isArray(json.data.startups));
+    assert(Array.isArray(json.data.bays));
+  });
+
+  await test('POST /api/student/workspace blocks anonymous callers (401)', async () => {
+    const res = await fetch(`${baseUrl}/api/student/workspace`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'save_profile', payload: {} }),
+    });
+    assert.strictEqual(res.status, 401);
+  });
+
+  await test('POST /api/inquiries validates payload and returns 422 on invalid input', async () => {
+    const res = await fetch(`${baseUrl}/api/inquiries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: 'A', email: 'not-an-email', message: 'hi' }),
+    });
+    assert.strictEqual(res.status, 422);
+  });
+
+  await test('GET /api/events/pass/INVALID-TOKEN-999 returns 404', async () => {
+    const res = await fetch(`${baseUrl}/api/events/pass/INVALID-TOKEN-999`);
+    assert.strictEqual(res.status, 404);
+  });
+
+  // ==========================================================================
   // Summary
   // ==========================================================================
   console.log('\n================================================================');

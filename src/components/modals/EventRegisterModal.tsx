@@ -1,18 +1,26 @@
 'use client';
 
 import * as React from 'react';
-import { X, CheckCircle2, AlertCircle, QrCode, Printer } from 'lucide-react';
+import { X, AlertCircle, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { getSystemControls, createEventTeam, EventTeam } from '@/lib/data-store';
+import { getSystemControls, getEvents, getHeroConfig, EventTeam } from '@/lib/data-store';
 
 export function EventRegisterModal() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [teamName, setTeamName] = React.useState('');
   const [leadName, setLeadName] = React.useState('');
   const [leadEmail, setLeadEmail] = React.useState('');
+  const [leadPhone, setLeadPhone] = React.useState('');
   const [department, setDepartment] = React.useState('CSE');
   const [track, setTrack] = React.useState<EventTeam['track']>('AI/ML & Edge Computing');
-  
+
+  const [activeEventMeta, setActiveEventMeta] = React.useState<{ id: string; title: string; venue: string; dateLabel: string }>({
+    id: 'concept-fusion-2026',
+    title: 'Concept Fusion 2026',
+    venue: 'HITAM Green Campus',
+    dateLabel: 'December 11–13, 2026',
+  });
+
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [confirmedPass, setConfirmedPass] = React.useState<any | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -20,14 +28,49 @@ export function EventRegisterModal() {
   const controls = typeof window !== 'undefined' ? getSystemControls() : null;
 
   React.useEffect(() => {
-    const handleOpen = () => {
+    const handleOpen = (e: any) => {
+      const events = getEvents();
+      const hero = getHeroConfig();
+      const featured =
+        events.find((ev) => (ev.show_on_homepage || ev.is_featured) && ev.publication_status === 'Published') ||
+        events.find((ev) => ev.publication_status === 'Published');
+
+      const detailEvent = e?.detail?.event;
+      const target = detailEvent || featured;
+      if (target) {
+        setActiveEventMeta({
+          id: target.id || target.slug,
+          title: target.title,
+          venue: target.venue || 'HITAM Green Campus',
+          dateLabel: target.start_time
+            ? new Date(target.start_time).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })
+            : hero.conclaveDates,
+        });
+      } else {
+        setActiveEventMeta({
+          id: 'concept-fusion-2026',
+          title: hero.conclaveTitle || 'Concept Fusion 2026',
+          venue: 'HITAM Green Campus',
+          dateLabel: hero.conclaveDates || 'December 11–13, 2026',
+        });
+      }
+
+      try {
+        const uStr = localStorage.getItem('edc_current_user');
+        if (uStr) {
+          const u = JSON.parse(uStr);
+          if (u.fullName && !leadName) setLeadName(u.fullName);
+          if (u.email && !leadEmail) setLeadEmail(u.email);
+        }
+      } catch {}
+
       setIsOpen(true);
       setConfirmedPass(null);
       setError(null);
     };
     window.addEventListener('open_event_register_modal', handleOpen);
     return () => window.removeEventListener('open_event_register_modal', handleOpen);
-  }, []);
+  }, [leadName, leadEmail]);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,8 +79,8 @@ export function EventRegisterModal() {
       return;
     }
 
-    if (!leadName || !leadEmail) {
-      setError('Please provide lead name and email.');
+    if (!leadName.trim() || !leadEmail.trim() || leadPhone.trim().length < 8) {
+      setError('Please provide lead name, valid email, and contact phone number (min 8 digits).');
       return;
     }
 
@@ -45,42 +88,62 @@ export function EventRegisterModal() {
     setError(null);
 
     try {
-      const regCode = `HITAM-CF26-${Math.floor(1000 + Math.random() * 9000)}`;
+      const effectiveTeamName = teamName.trim() || `${leadName.trim()}'s Squad`;
+      const res = await fetch('/api/events/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event_id: activeEventMeta.id,
+          reg_type: 'team',
+          team_name: effectiveTeamName,
+          track,
+          lead: {
+            name: leadName.trim(),
+            email: leadEmail.trim(),
+            phone: leadPhone.trim(),
+            college: 'HITAM',
+            department,
+            roll_no: leadEmail.trim().split('@')[0].toUpperCase(),
+          },
+          members: [],
+        }),
+      });
+
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setError(data?.error || 'Registration could not be completed.');
+        return;
+      }
+
       const pass = {
-        reg_code: regCode,
-        event_id: 'concept-fusion-2026',
-        event_title: 'Concept Fusion 2026: Flagship Innovation Conclave',
-        team_name: teamName || `${leadName}'s Squad`,
-        lead_name: leadName,
-        lead_email: leadEmail,
+        reg_code: data.invite_code,
+        qr_token: data.qr_token,
+        event_id: activeEventMeta.id,
+        event_title: activeEventMeta.title,
+        team_name: data.team?.teamName || effectiveTeamName,
+        lead_name: leadName.trim(),
+        lead_email: leadEmail.trim(),
         department,
         track,
         status: 'Confirmed',
         timestamp: new Date().toISOString(),
       };
 
-      // Direct Supabase insertion via createEventTeam
-      createEventTeam({
-        eventId: 'concept-fusion-2026',
-        eventName: 'Concept Fusion 2026: Flagship Innovation Conclave',
-        teamName: pass.team_name,
-        track,
-        leadName,
-        leadEmail,
-        leadRollNo: leadEmail.split('@')[0].toUpperCase(),
-      });
-
-      // Local storage synchronization
-      let myRegs: any[] = [];
       try {
-        myRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
+        const myRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
+        myRegs.unshift(pass);
+        localStorage.setItem('edc_my_registrations', JSON.stringify(myRegs));
+
+        if (data.team) {
+          const teams = JSON.parse(localStorage.getItem('edc_event_teams') || '[]');
+          teams.unshift(data.team);
+          localStorage.setItem('edc_event_teams', JSON.stringify(teams));
+        }
       } catch {}
-      myRegs.unshift(pass);
-      localStorage.setItem('edc_my_registrations', JSON.stringify(myRegs));
 
       setConfirmedPass(pass);
     } catch {
-      setError('Registration could not be completed.');
+      setError('Network error while submitting registration.');
     } finally {
       setIsSubmitting(false);
     }
@@ -90,7 +153,7 @@ export function EventRegisterModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1D3461]/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div 
+      <div
         className="w-full max-w-lg bg-white rounded-md border border-[#E2E8F0] shadow-xl overflow-hidden"
         role="dialog"
         aria-modal="true"
@@ -99,10 +162,10 @@ export function EventRegisterModal() {
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
           <div>
             <h3 className="text-base font-bold text-[#1D3461] font-heading">
-              Concept Fusion 2026 Registration
+              {activeEventMeta.title} Registration
             </h3>
             <p className="text-[11px] text-slate-500 font-mono">
-              Official Innovation Conclave · HITAM Campus
+              Official Registration · {activeEventMeta.venue}
             </p>
           </div>
           <button
@@ -148,8 +211,8 @@ export function EventRegisterModal() {
                 </div>
 
                 <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between text-[11px] text-slate-500 font-mono">
-                  <span>Venue: HITAM Campus Arena</span>
-                  <span>March 18, 2026</span>
+                  <span>Venue: {activeEventMeta.venue}</span>
+                  <span>{activeEventMeta.dateLabel}</span>
                 </div>
               </div>
 
@@ -196,7 +259,7 @@ export function EventRegisterModal() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#1D3461] mb-1">
                     Lead Name *
@@ -212,7 +275,7 @@ export function EventRegisterModal() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#1D3461] mb-1">
-                    College / Work Email *
+                    College Email *
                   </label>
                   <input
                     type="email"
@@ -220,6 +283,19 @@ export function EventRegisterModal() {
                     value={leadEmail}
                     onChange={(e) => setLeadEmail(e.target.value)}
                     placeholder="rollno@hitam.org"
+                    className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                    Phone Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={leadPhone}
+                    onChange={(e) => setLeadPhone(e.target.value)}
+                    placeholder="+91 9876543210"
                     className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
                   />
                 </div>

@@ -22,15 +22,14 @@ const StartupSubmitSchema = z.object({
 export async function POST(request: Request) {
   try {
     const rawBody = await request.json();
-    
-    // Strict Schema Validation
+
     const parseResult = StartupSubmitSchema.safeParse(rawBody);
     if (!parseResult.success) {
       return NextResponse.json(
-        { 
-          error: 'Validation failed', 
-          details: parseResult.error.flatten().fieldErrors 
-        }, 
+        {
+          error: 'Validation failed',
+          details: parseResult.error.flatten().fieldErrors,
+        },
         { status: 422 }
       );
     }
@@ -38,28 +37,50 @@ export async function POST(request: Request) {
     const validData = parseResult.data;
     const supabase = createAdminClient();
 
-    const { data, error } = await supabase.from('student_pitches').insert({
-      name: validData.name,
-      tagline: validData.tagline,
-      problem: validData.problem,
-      solution: validData.solution,
-      sector: validData.sector,
-      stage: validData.stage,
-      lead_email: validData.lead_email,
-      funding_requested: validData.funding_requested,
-      status: 'Under_Review',
-      deck_url: validData.deck_url || null,
-    }).select().single();
+    // Respect admin pitch intake toggle
+    const { data: sysConfig } = await supabase
+      .from('system_config')
+      .select('pitch_intake_active')
+      .eq('id', 'primary')
+      .maybeSingle();
+
+    if (sysConfig && sysConfig.pitch_intake_active === false) {
+      return NextResponse.json(
+        { error: 'Student pitch intake is temporarily closed by administration for milestone audits.' },
+        { status: 403 }
+      );
+    }
+
+    const { data, error } = await supabase
+      .from('student_pitches')
+      .insert({
+        name: validData.name.trim(),
+        tagline: validData.tagline.trim(),
+        problem: validData.problem.trim(),
+        solution: validData.solution.trim(),
+        sector: validData.sector,
+        stage: validData.stage,
+        lead_email: validData.lead_email.trim().toLowerCase(),
+        funding_requested: validData.funding_requested,
+        status: 'Under_Review',
+        deck_url: validData.deck_url || null,
+      })
+      .select()
+      .single();
 
     if (error) {
-      console.warn('Supabase insert warning for student_pitches:', error);
+      console.error('Supabase insert error for student_pitches:', error);
+      return NextResponse.json(
+        { error: error.message || 'Could not record pitch in Supabase database.' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({
       success: true,
       message: 'Venture idea successfully logged into EDC Catalyst Cohort registry.',
-      id: data?.id || `st-${Date.now()}`,
-      data: data || validData
+      id: data.id,
+      data,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });

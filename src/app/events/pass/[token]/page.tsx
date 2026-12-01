@@ -17,54 +17,74 @@ export default function StandalonePassPage() {
 
   React.useEffect(() => {
     if (!token) return;
-    const match = getEventTeamByQrToken(decodeURIComponent(token));
+    let active = true;
+    const decoded = decodeURIComponent(token);
+    const match = getEventTeamByQrToken(decoded);
     if (match) {
       setTeam(match);
-    } else {
-      // Fallback check all teams
-      const all = getEventTeams();
-      let fallback = all.find(t => 
-        t.qrToken === token || 
-        t.inviteCode.toUpperCase() === token.toUpperCase() ||
-        (t as any).reg_code === token ||
-        t.leadEmail.toLowerCase() === token.toLowerCase()
-      );
-
-      // Check student registrations storage
-      if (!fallback && typeof window !== 'undefined') {
-        try {
-          const myRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
-          const allRegs = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
-          const combined = [...myRegs, ...allRegs];
-          const regMatch = combined.find((r: any) => r.reg_code === token || r.id === token);
-          if (regMatch) {
-            fallback = {
-              id: regMatch.id || regMatch.reg_code,
-              eventId: regMatch.event_id || 'concept-fusion-2026',
-              eventName: regMatch.event_title || 'Concept Fusion 2026: Flagship Innovation Conclave',
-              teamName: regMatch.team_name || `${regMatch.lead_name || 'Innovator'}'s Squad`,
-              inviteCode: regMatch.reg_code || 'EDC-PASS',
-              track: regMatch.track || 'AI/ML & Edge Computing',
-              leadName: regMatch.lead_name || 'Student Innovator',
-              leadEmail: regMatch.lead_email || '',
-              leadRollNo: (regMatch.lead_email || '').split('@')[0].toUpperCase(),
-              members: [{
-                id: `mem-${Date.now()}`,
-                name: regMatch.lead_name || 'Student Innovator',
-                email: regMatch.lead_email || '',
-                rollNo: (regMatch.lead_email || '').split('@')[0].toUpperCase(),
-                department: regMatch.department || 'Engineering'
-              }],
-              qrToken: regMatch.reg_code,
-              checkedIn: Boolean(regMatch.attended),
-            } as EventTeam;
-          }
-        } catch {}
-      }
-
-      setTeam(fallback || null);
+      setLoading(false);
+      return;
     }
-    setLoading(false);
+
+    const all = getEventTeams();
+    let fallback = all.find(t =>
+      t.qrToken === decoded ||
+      t.inviteCode.toUpperCase() === decoded.toUpperCase() ||
+      (t as any).reg_code === decoded ||
+      t.leadEmail.toLowerCase() === decoded.toLowerCase()
+    );
+
+    if (!fallback && typeof window !== 'undefined') {
+      try {
+        const myRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
+        const allRegs = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
+        const combined = [...myRegs, ...allRegs];
+        const regMatch = combined.find((r: any) => r.reg_code === decoded || r.qr_token === decoded || r.id === decoded);
+        if (regMatch) {
+          fallback = {
+            id: regMatch.id || regMatch.reg_code,
+            eventId: regMatch.event_id || 'concept-fusion-2026',
+            eventName: regMatch.event_title || 'Concept Fusion 2026: Flagship Innovation Conclave',
+            teamName: regMatch.team_name || `${regMatch.lead_name || 'Innovator'}'s Squad`,
+            inviteCode: regMatch.reg_code || 'EDC-PASS',
+            track: regMatch.track || 'AI/ML & Edge Computing',
+            leadName: regMatch.lead_name || 'Student Innovator',
+            leadEmail: regMatch.lead_email || '',
+            leadRollNo: (regMatch.lead_email || '').split('@')[0].toUpperCase(),
+            members: [{
+              id: `mem-${Date.now()}`,
+              name: regMatch.lead_name || 'Student Innovator',
+              email: regMatch.lead_email || '',
+              rollNo: (regMatch.lead_email || '').split('@')[0].toUpperCase(),
+              department: regMatch.department || 'Engineering'
+            }],
+            qrToken: regMatch.qr_token || regMatch.reg_code,
+            checkedIn: Boolean(regMatch.attended),
+          } as EventTeam;
+        }
+      } catch {}
+    }
+
+    if (fallback) {
+      setTeam(fallback);
+      setLoading(false);
+      return;
+    }
+
+    // Authoritative server lookup across devices / fresh browsers
+    fetch(`/api/events/pass/${encodeURIComponent(decoded)}`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (active && json?.success && json?.team) {
+          setTeam(json.team);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
   }, [token]);
 
   return (

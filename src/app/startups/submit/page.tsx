@@ -57,38 +57,47 @@ export default function SubmitStartupIdeaPage() {
       }
 
       const payload = {
-        name,
-        tagline,
-        problem,
-        solution,
+        name: name.trim(),
+        tagline: tagline.trim(),
+        problem: problem.trim(),
+        solution: solution.trim(),
         target_audience: targetAudience || 'General Market',
         sector,
         stage,
         lead_email: leadEmail,
         founder_names: founderNames.split(',').map(s => s.trim()).filter(Boolean),
         skills_needed: skillsNeeded.split(',').map(s => s.trim()).filter(Boolean),
-        deck_url: deckUrl,
+        deck_url: deckUrl.trim(),
         status: 'Under_Review' as const,
       };
 
-      // Save directly to Supabase and cache via savePitch
-      savePitch(payload);
-
-      // Local student records
-      const existing = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
-      existing.unshift({
-        id: `pitch-${Date.now()}`,
-        ...payload,
-        created_at: new Date().toISOString(),
-      });
-      localStorage.setItem('edc_my_startups', JSON.stringify(existing));
-
-      // Redundant server API post
-      fetch('/api/startups/submit', {
+      const res = await fetch('/api/startups/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      }).catch(() => {});
+      });
+
+      const apiData = await res.json().catch(() => null);
+      if (!res.ok || !apiData?.success) {
+        setError(apiData?.error || 'Submission failed validation or server check. Ensure problem & solution are at least 10 characters.');
+        return;
+      }
+
+      const savedRecord = {
+        id: apiData.id || apiData.data?.id,
+        ...payload,
+        ...(apiData.data || {}),
+        created_at: apiData.data?.created_at || new Date().toISOString(),
+      };
+
+      savePitch(savedRecord);
+
+      let existing: any[] = [];
+      try {
+        existing = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
+      } catch {}
+      existing.unshift(savedRecord);
+      localStorage.setItem('edc_my_startups', JSON.stringify(existing));
 
       setSuccess(true);
     } catch (err: any) {

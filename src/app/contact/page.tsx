@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { saveInquiry } from '@/lib/data-store';
+import { saveInquiryAsync } from '@/lib/data-store';
 import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { 
   MapPin, 
@@ -25,6 +25,7 @@ export default function ContactPage() {
   const [message, setMessage] = React.useState('');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [content, setContent] = React.useState<SiteContent | null>(null);
 
   React.useEffect(() => {
@@ -37,26 +38,31 @@ export default function ContactPage() {
   const contact = content?.contactPage || DEFAULT_SITE_CONTENT.contactPage;
   const brand = content?.brand || DEFAULT_SITE_CONTENT.brand;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !email || !message) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
-      saveInquiry({
+      const res = await saveInquiryAsync({
         name: name.trim(),
         email: email.trim(),
         subject,
         message: message.trim(),
         status: 'New',
       });
-    } catch {}
-
-    setTimeout(() => {
-      setIsSubmitting(false);
+      if (!res.success) {
+        setSubmitError(res.error || 'Could not send message. Please check your inputs and try again.');
+        return;
+      }
       setSubmitted(true);
-    }, 300);
+    } catch {
+      setSubmitError('Network error transmitting your inquiry.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -162,6 +168,12 @@ export default function ContactPage() {
                         Submit your query, sponsorship offer, or speaking proposal.
                       </p>
                     </div>
+
+                    {submitError && (
+                      <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                        {submitError}
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>

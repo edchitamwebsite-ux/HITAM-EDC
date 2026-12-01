@@ -13,7 +13,6 @@ import {
   EventPopupConfig,
 } from '@/types';
 import { getEvents, saveEvent } from './data-store';
-import { getSupabase } from './data-store';
 
 const TEMPLATES_STORAGE_KEY = 'edc_event_templates';
 const LIFECYCLE_LOGS_STORAGE_KEY = 'edc_event_lifecycle_logs';
@@ -594,11 +593,11 @@ export function saveEventTemplate(template: EventTemplate): EventTemplate {
   if (typeof window !== 'undefined') {
     localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(updatedList));
     window.dispatchEvent(new CustomEvent('edc_store_updated', { detail: { entity: 'event_templates', timestamp: Date.now() } }));
-    
-    // Background async persist to Supabase if available
-    const supabase = getSupabase();
-    if (supabase) {
-      Promise.resolve(supabase.from('event_templates').upsert({
+
+    fetch('/api/admin/templates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
         id: template.id,
         name: template.name,
         description: template.description,
@@ -606,11 +605,8 @@ export function saveEventTemplate(template: EventTemplate): EventTemplate {
         is_archived: template.is_archived ?? false,
         version: template.version ?? 1,
         structure: template,
-        updated_at: now,
-      })).then((res: any) => {
-        if (res && res.error) console.warn('Supabase event_templates upsert warning:', res.error.message);
-      }).catch((e: any) => console.warn('Supabase template save exception:', e));
-    }
+      }),
+    }).catch((e: any) => console.warn('Admin template save exception:', e));
   }
 
   return template;
@@ -650,11 +646,10 @@ export function deleteEventTemplate(templateId: string): boolean {
   if (typeof window !== 'undefined') {
     localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(filtered));
     window.dispatchEvent(new CustomEvent('edc_store_updated', { detail: { entity: 'event_templates', timestamp: Date.now() } }));
-    
-    const supabase = getSupabase();
-    if (supabase) {
-      Promise.resolve(supabase.from('event_templates').delete().eq('id', templateId)).catch(() => {});
-    }
+
+    fetch(`/api/admin/templates?id=${encodeURIComponent(templateId)}`, {
+      method: 'DELETE',
+    }).catch(() => {});
   }
   return true;
 }
@@ -885,22 +880,18 @@ export function logEventLifecycleTransition(entry: Omit<EventLifecycleHistoryEnt
   const updatedLogs = [newEntry, ...currentLogs];
   if (typeof window !== 'undefined') {
     localStorage.setItem(LIFECYCLE_LOGS_STORAGE_KEY, JSON.stringify(updatedLogs));
-    
-    // Background persist to Supabase if available
-    const supabase = getSupabase();
-    if (supabase) {
-      Promise.resolve(supabase.from('event_lifecycle_logs').insert({
+
+    fetch('/api/admin/lifecycle-override', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
         event_id: entry.event_id,
         previous_status: entry.previous_status,
         new_status: entry.new_status,
-        trigger_type: entry.trigger_type,
         reason: entry.reason,
         admin_email: entry.admin_email,
-        created_at: newEntry.timestamp,
-      })).then((res: any) => {
-        if (res && res.error) console.warn('Supabase event_lifecycle_logs warning:', res.error.message);
-      }).catch(() => {});
-    }
+      }),
+    }).catch(() => {});
   }
 }
 

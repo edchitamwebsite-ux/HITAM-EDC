@@ -46,7 +46,9 @@ import {
   MentorMember,
   getEvents, 
   saveEvent, 
+  saveEventAsync,
   deleteEvent,
+  deleteEventAsync,
   getRoles, 
   saveRole, 
   deleteRole, 
@@ -67,6 +69,7 @@ import {
   MakerspaceBay,
   getSystemControls,
   saveSystemControls,
+  saveSystemControlsAsync,
   SystemControls,
   getGrants,
   saveGrant,
@@ -77,10 +80,12 @@ import {
   issueAccreditedPass,
   getVenueHeadcount,
   getEventTeams,
+  syncFromSupabase,
   resetAllRegistriesToInstitutionalBaseline,
   DEFAULT_HERO_CONFIG,
   DEFAULT_SYSTEM_CONTROLS
 } from '@/lib/data-store';
+import { createClient } from '@/lib/supabase/client';
 import { getSiteContent, saveSiteContentAsync, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { 
   ShieldCheck, 
@@ -190,6 +195,8 @@ export default function AdminConsolePage() {
   const [statusOverrideEvent, setStatusOverrideEvent] = React.useState<EventItem | null>(null);
   const [isCreateChoiceModalOpen, setIsCreateChoiceModalOpen] = React.useState(false);
   const [eventSaveSuccessMsg, setEventSaveSuccessMsg] = React.useState<string | null>(null);
+  const [eventSaveErrorMsg, setEventSaveErrorMsg] = React.useState<string | null>(null);
+  const [isSavingEvent, setIsSavingEvent] = React.useState(false);
   
   // Media Assets & Image Selector State
   const [isImageSelectorOpen, setIsImageSelectorOpen] = React.useState(false);
@@ -341,6 +348,7 @@ export default function AdminConsolePage() {
   React.useEffect(() => {
     setIsMounted(true);
     reloadAllData();
+    syncFromSupabase(true);
     const handleUpdate = () => reloadAllData();
     window.addEventListener('edc_store_updated', handleUpdate);
     return () => window.removeEventListener('edc_store_updated', handleUpdate);
@@ -590,12 +598,14 @@ export default function AdminConsolePage() {
   // ACTIONS: EVENTS & CONCLAVES
   // =========================================================================
   const handleOpenEventModal = (evt?: EventItem) => {
+    setEventSaveErrorMsg(null);
     if (evt) {
       setEditingEvent(evt);
     } else {
       const slug = `event-${Date.now()}`;
+      const newId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : slug;
       setEditingEvent({
-        id: slug,
+        id: newId,
         title: '',
         slug,
         tagline: '',
@@ -628,15 +638,26 @@ export default function AdminConsolePage() {
     setIsEventModalOpen(true);
   };
 
-  const handleSaveEventModal = (e: React.FormEvent) => {
+  const handleSaveEventModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingEvent || !editingEvent.title || !editingEvent.slug) return;
-    saveEvent(editingEvent);
-    setIsEventModalOpen(false);
-    setEditingEvent(null);
-    reloadAllData();
-    setEventSaveSuccessMsg('Event saved successfully');
-    setTimeout(() => setEventSaveSuccessMsg(null), 3000);
+    setIsSavingEvent(true);
+    setEventSaveErrorMsg(null);
+    setEventSaveSuccessMsg(null);
+    try {
+      const res = await saveEventAsync(editingEvent);
+      setIsEventModalOpen(false);
+      setEditingEvent(null);
+      reloadAllData();
+      if (res.success) {
+        setEventSaveSuccessMsg('Event saved and synced to Supabase Cloud');
+        setTimeout(() => setEventSaveSuccessMsg(null), 4000);
+      } else {
+        setEventSaveErrorMsg(res.error || 'Saved locally, but Supabase database sync failed.');
+      }
+    } finally {
+      setIsSavingEvent(false);
+    }
   };
 
   const handleOpenPreview = (evt: Partial<EventItem>) => {
@@ -649,11 +670,12 @@ export default function AdminConsolePage() {
     setIsStatusOverrideModalOpen(true);
   };
 
-  const handleDuplicateEvent = (evt: EventItem) => {
+  const handleDuplicateEvent = async (evt: EventItem) => {
     const timestamp = Date.now();
+    const newId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `event-${timestamp}`;
     const duplicated: EventItem = {
       ...JSON.parse(JSON.stringify(evt)),
-      id: `event-${timestamp}`,
+      id: newId,
       slug: `${evt.slug}-copy-${timestamp.toString().slice(-4)}`,
       title: `${evt.title} (Copy)`,
       publication_status: 'Draft',
@@ -663,10 +685,14 @@ export default function AdminConsolePage() {
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
-    saveEvent(duplicated);
+    const res = await saveEventAsync(duplicated);
     reloadAllData();
-    setEventSaveSuccessMsg(`Duplicated "${evt.title}" as draft`);
-    setTimeout(() => setEventSaveSuccessMsg(null), 3000);
+    if (res.success) {
+      setEventSaveSuccessMsg(`Duplicated "${evt.title}" as draft in Supabase`);
+      setTimeout(() => setEventSaveSuccessMsg(null), 4000);
+    } else {
+      setEventSaveErrorMsg(res.error || 'Duplicated locally, but Supabase sync failed.');
+    }
   };
 
   const handleSaveEventAsTemplate = (evt: EventItem) => {
@@ -678,22 +704,26 @@ export default function AdminConsolePage() {
     setTimeout(() => setEventSaveSuccessMsg(null), 3000);
   };
 
-  const handleTogglePublication = (evt: EventItem) => {
+  const handleTogglePublication = async (evt: EventItem) => {
     const nextStatus: EventPublicationStatus = evt.publication_status === 'Published' ? 'Unpublished' : 'Published';
     const updated: EventItem = {
       ...evt,
       publication_status: nextStatus,
       status: nextStatus === 'Published' ? 'Published' : 'Draft',
     };
-    saveEvent(updated);
+    const res = await saveEventAsync(updated);
     reloadAllData();
+    if (!res.success) {
+      setEventSaveErrorMsg(res.error || 'Publication toggle failed to sync to Supabase.');
+    }
   };
 
   const handleSelectTemplateForNewEvent = (template: EventTemplate) => {
     const initialDraft = createEventFromTemplate(template);
     const slug = `event-${Date.now()}`;
+    const newId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : slug;
     const fullDraft: EventItem = {
-      id: slug,
+      id: newId,
       title: '',
       slug,
       tagline: initialDraft.tagline || '',
@@ -738,16 +768,24 @@ export default function AdminConsolePage() {
     setIsEventModalOpen(true);
   };
 
-  const handleDeleteEvent = (id: string, title: string) => {
+  const handleDeleteEvent = async (id: string, title: string) => {
     if (confirm(`Are you sure you want to delete event "${title}"?`)) {
-      deleteEvent(id);
+      const res = await deleteEventAsync(id);
+      reloadAllData();
+      if (!res.success) {
+        setEventSaveErrorMsg(res.error || 'Deleted locally, but failed to delete from Supabase.');
+      }
     }
   };
 
-  const handleToggleRegistration = (id: string) => {
+  const handleToggleRegistration = async (id: string) => {
     const target = eventsList.find(e => e.id === id);
     if (target) {
-      saveEvent({ ...target, registration_open: !target.registration_open });
+      const res = await saveEventAsync({ ...target, registration_open: !target.registration_open });
+      reloadAllData();
+      if (!res.success) {
+        setEventSaveErrorMsg(res.error || 'Failed to sync registration toggle to Supabase.');
+      }
     }
   };
 
@@ -921,11 +959,15 @@ export default function AdminConsolePage() {
   // =========================================================================
   // ACTIONS: SYSTEM CONTROLS & FACTORY RESET
   // =========================================================================
-  const handleSaveSystemControls = (e: React.FormEvent) => {
+  const handleSaveSystemControls = async (e: React.FormEvent) => {
     e.preventDefault();
-    saveSystemControls(systemControls);
-    setIsSavedSystem(true);
-    setTimeout(() => setIsSavedSystem(false), 3000);
+    const res = await saveSystemControlsAsync(systemControls);
+    if (res.success) {
+      setIsSavedSystem(true);
+      setTimeout(() => setIsSavedSystem(false), 3000);
+    } else {
+      alert(`Saved locally, but Supabase sync failed: ${res.error}`);
+    }
   };
 
   const handleFactoryReset = () => {
@@ -1020,7 +1062,14 @@ export default function AdminConsolePage() {
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={() => {
+                onClick={async () => {
+                  try {
+                    await fetch('/api/auth/logout', { method: 'POST' });
+                  } catch {}
+                  try {
+                    const supabase = createClient();
+                    await supabase.auth.signOut();
+                  } catch {}
                   document.cookie = 'edc_admin_auth=; path=/; max-age=0;';
                   document.cookie = 'edc_student_auth=; path=/; max-age=0;';
                   localStorage.removeItem('edc_current_user');
@@ -2375,10 +2424,16 @@ export default function AdminConsolePage() {
                   </div>
                 </div>
 
-                {/* Success Notification */}
+                {/* Success / Error Notifications */}
                 {eventSaveSuccessMsg && (
                   <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-800 animate-in fade-in flex items-center justify-between">
                     <span>{eventSaveSuccessMsg}</span>
+                  </div>
+                )}
+                {eventSaveErrorMsg && (
+                  <div className="p-3 bg-rose-50 border border-rose-300 rounded-lg text-xs font-bold text-rose-800 animate-in fade-in flex items-center justify-between">
+                    <span>⚠️ {eventSaveErrorMsg}</span>
+                    <button type="button" onClick={() => setEventSaveErrorMsg(null)} className="text-rose-500 hover:text-rose-700 ml-3">Dismiss</button>
                   </div>
                 )}
 
@@ -5741,8 +5796,8 @@ export default function AdminConsolePage() {
                   <Button type="button" variant="outline" size="sm" onClick={() => setIsEventModalOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" variant="steel-primary" size="sm" className="font-bold px-5">
-                    Save Event
+                  <Button type="submit" variant="steel-primary" size="sm" disabled={isSavingEvent} className="font-bold px-5">
+                    {isSavingEvent ? 'Saving to Supabase...' : 'Save Event'}
                   </Button>
                 </div>
               </div>
@@ -5808,24 +5863,32 @@ export default function AdminConsolePage() {
         isOpen={isPreviewModalOpen}
         onClose={() => setIsPreviewModalOpen(false)}
         event={previewEvent || {}}
-        onPublish={() => {
+        onPublish={async () => {
           if (previewEvent && previewEvent.id) {
             const fullEvt = eventsList.find(e => e.id === previewEvent.id);
             if (fullEvt) {
-              saveEvent({ ...fullEvt, publication_status: 'Published', status: 'Published' });
+              const res = await saveEventAsync({ ...fullEvt, publication_status: 'Published', status: 'Published' });
               reloadAllData();
-              setEventSaveSuccessMsg(`Published "${fullEvt.title}" to public website`);
+              if (res.success) {
+                setEventSaveSuccessMsg(`Published "${fullEvt.title}" to public website`);
+              } else {
+                setEventSaveErrorMsg(res.error || 'Failed to sync publish status to Supabase.');
+              }
               setIsPreviewModalOpen(false);
             }
           }
         }}
-        onSaveDraft={() => {
+        onSaveDraft={async () => {
           if (previewEvent && previewEvent.id) {
             const fullEvt = eventsList.find(e => e.id === previewEvent.id);
             if (fullEvt) {
-              saveEvent({ ...fullEvt, publication_status: 'Draft', status: 'Draft' });
+              const res = await saveEventAsync({ ...fullEvt, publication_status: 'Draft', status: 'Draft' });
               reloadAllData();
-              setEventSaveSuccessMsg(`Saved "${fullEvt.title}" as draft`);
+              if (res.success) {
+                setEventSaveSuccessMsg(`Saved "${fullEvt.title}" as draft`);
+              } else {
+                setEventSaveErrorMsg(res.error || 'Failed to sync draft status to Supabase.');
+              }
               setIsPreviewModalOpen(false);
             }
           }

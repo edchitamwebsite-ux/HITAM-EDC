@@ -13,7 +13,6 @@ import { SensitiveWatermark } from '@/components/security/SensitiveWatermark';
 import { DigitalEntryPass } from '@/components/events/DigitalEntryPass';
 import { 
   getEvents,
-  createEventTeam, 
   joinEventTeam, 
   getEventTeamByInviteCode, 
   EventTeam, 
@@ -46,30 +45,45 @@ export default function EventDetailPage() {
   const slug = params?.slug as string;
 
   const [event, setEvent] = React.useState<any>(null);
+  const [isLoadingEvent, setIsLoadingEvent] = React.useState(true);
   const [galleryLightboxOpen, setGalleryLightboxOpen] = React.useState(false);
   const [galleryLightboxIndex, setGalleryLightboxIndex] = React.useState(0);
 
   React.useEffect(() => {
+    let active = true;
     const loadEvent = () => {
       const list = getEvents();
       const match = list.find((e: any) => e.slug === slug || e.id === slug);
       if (match) {
-        setEvent(match);
-      } else {
-        const saved = typeof window !== 'undefined' ? localStorage.getItem('edc_events_registry') : null;
-        if (saved) {
-          try {
-            const parsed = JSON.parse(saved);
-            const found = parsed.find((e: any) => e.slug === slug || e.id === slug);
-            if (found) setEvent(found);
-          } catch {}
+        if (active) {
+          setEvent(match);
+          setIsLoadingEvent(false);
         }
+        return true;
       }
+      return false;
     };
 
-    loadEvent();
+    const foundLocal = loadEvent();
+    if (!foundLocal && slug) {
+      fetch(`/api/events?slug=${encodeURIComponent(slug)}`)
+        .then((r) => r.json())
+        .then((json) => {
+          if (active && json?.success && json?.data) {
+            setEvent(json.data);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setIsLoadingEvent(false);
+        });
+    }
+
     const unsub = onStoreUpdate(() => loadEvent());
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
   }, [slug]);
 
   // Dynamic Registration Modal State
@@ -157,6 +171,17 @@ export default function EventDetailPage() {
       },
     ];
   }, [event]);
+
+  if (isLoadingEvent && !event) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center">
+        <div className="flex items-center gap-3 font-mono text-xs text-slate-500">
+          <div className="h-4 w-4 border-2 border-slate-300 border-t-[#1D3461] rounded-full animate-spin" />
+          <span>Loading event details from registry...</span>
+        </div>
+      </div>
+    );
+  }
 
   if (!event) {
     return (
@@ -246,63 +271,83 @@ export default function EventDetailPage() {
     setIsSubmitting(true);
 
     try {
-      const newTeam = createEventTeam({
-        eventId: event.id,
-        eventName: event.title,
-        teamName: regType === 'team' ? teamName.trim() : `${leadName} (Solo)`,
-        track: track,
-        leadName: leadName.trim(),
-        leadEmail: leadEmail.trim(),
-        leadRollNo: leadRollNo.trim().toUpperCase() || '25E51A0000',
-        leadPhone: leadPhone.trim(),
-        additionalMembers: regType === 'team'
-          ? members.filter(m => m.name.trim() !== '').map(m => ({
-              name: m.name,
-              email: m.email,
-              rollNo: m.email.split('@')[0].toUpperCase(),
-              department: m.college || 'Engineering',
-            }))
-          : [],
+      const cleanMembers =
+        regType === 'team'
+          ? members
+              .filter((m) => m.name.trim() !== '' && m.email.trim() !== '')
+              .map((m) => ({
+                name: m.name.trim(),
+                email: m.email.trim(),
+                roll_no: m.email.split('@')[0].toUpperCase(),
+                department: m.college || 'Engineering',
+                college: m.college || 'HITAM',
+              }))
+          : [];
+
+      const res = await fetch('/api/events/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event_id: event.id || event.slug,
+          reg_type: regType,
+          team_name: regType === 'team' ? teamName.trim() : `${leadName.trim()} (Solo)`,
+          track,
+          lead: {
+            name: leadName.trim(),
+            email: leadEmail.trim(),
+            phone: leadPhone.trim(),
+            college: leadCollege,
+            department: leadDepartment,
+            roll_no: leadRollNo.trim().toUpperCase() || leadEmail.split('@')[0].toUpperCase(),
+            graduation_year: leadYear,
+          },
+          members: cleanMembers,
+          custom_answers: customAnswers,
+        }),
       });
 
-      const regCode = newTeam.inviteCode;
-      
+      const apiData = await res.json().catch(() => null);
+      if (!res.ok || !apiData?.success) {
+        setFormError(apiData?.error || `Registration failed (HTTP ${res.status}).`);
+        return;
+      }
+
+      const serverTeam = apiData.team;
+      const regCode = apiData.invite_code || serverTeam?.inviteCode;
+
       const payload = {
         event_id: event.id,
         reg_code: regCode,
         reg_type: regType,
         custom_answers: customAnswers,
-        team: newTeam,
-        team_name: regType === 'team' ? teamName : null,
+        team: serverTeam,
+        team_name: serverTeam?.teamName || (regType === 'team' ? teamName : null),
         lead: {
-          name: leadName,
-          email: leadEmail,
-          phone: leadPhone,
+          name: leadName.trim(),
+          email: leadEmail.trim(),
+          phone: leadPhone.trim(),
           college: leadCollege,
           department: leadDepartment,
-          graduation_year: leadYear
+          graduation_year: leadYear,
         },
-        members: regType === 'team' ? members.filter(m => m.name.trim() !== '') : [],
-        timestamp: new Date().toISOString()
+        members: cleanMembers,
+        timestamp: new Date().toISOString(),
       };
 
-      const existing = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
-      
-      const isDuplicate = existing.some((r: any) => r.event_id === event.id && r.lead.email.toLowerCase() === leadEmail.toLowerCase());
-      if (isDuplicate) {
-        setFormError('A registration with this email address already exists for this event.');
-        setIsSubmitting(false);
-        return;
-      }
-
-      existing.unshift(payload);
-      localStorage.setItem('edc_my_registrations', JSON.stringify(existing));
-
-      // Also synchronize master administrative roster
       try {
+        const existing = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
+        existing.unshift(payload);
+        localStorage.setItem('edc_my_registrations', JSON.stringify(existing));
+
+        if (serverTeam) {
+          const teams = JSON.parse(localStorage.getItem('edc_event_teams') || '[]');
+          teams.unshift(serverTeam);
+          localStorage.setItem('edc_event_teams', JSON.stringify(teams));
+        }
+
         const allRegs = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
         allRegs.unshift({
-          id: `reg-${Date.now()}`,
+          id: serverTeam?.id || `reg-${Date.now()}`,
           reg_code: regCode,
           event_id: event.id,
           lead: payload.lead,
@@ -310,23 +355,16 @@ export default function EventDetailPage() {
           reg_type: payload.reg_type,
           status: 'Confirmed',
           attended: false,
-          timestamp: payload.timestamp
+          timestamp: payload.timestamp,
         });
         localStorage.setItem('edc_all_registrations', JSON.stringify(allRegs));
 
-        // Update live capacity counter in registry
         const eventsRegistry = JSON.parse(localStorage.getItem('edc_events_registry') || '[]');
         const updatedEvents = (eventsRegistry.length > 0 ? eventsRegistry : FEATURED_EVENTS).map((e: any) =>
-          e.id === event.id ? { ...e, current_registrations: Math.min(e.max_registrations, e.current_registrations + 1) } : e
+          e.id === event.id ? { ...e, current_registrations: Math.min(e.max_registrations, (e.current_registrations || 0) + 1) } : e
         );
         localStorage.setItem('edc_events_registry', JSON.stringify(updatedEvents));
       } catch {}
-
-      fetch('/api/events/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).catch(() => {});
 
       setRegistrationSuccess(payload);
     } catch (err: any) {

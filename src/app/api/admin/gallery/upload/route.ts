@@ -47,14 +47,25 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Upload to Supabase Storage Bucket 'event-media'
+    // 3. Ensure Storage Bucket 'event-media' exists and upload file
     const supabase = createAdminClient();
+    try {
+      const { error: bucketErr } = await supabase.storage.getBucket('event-media');
+      if (bucketErr) {
+        await supabase.storage.createBucket('event-media', {
+          public: true,
+          fileSizeLimit: MAX_FILE_SIZE,
+          allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        });
+      }
+    } catch {}
+
     const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_').toLowerCase();
     const uniqueFileName = `${Date.now()}-${sanitizedName}`;
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    const { error: uploadError } = await supabase.storage
       .from('event-media')
       .upload(uniqueFileName, buffer, {
         contentType: file.type,
@@ -63,8 +74,6 @@ export async function POST(request: Request) {
 
     if (uploadError) {
       console.warn('Supabase storage upload error:', uploadError);
-      // If storage bucket is not yet provisioned on this Supabase project instance,
-      // return a graceful diagnostic message with fallback instructions.
       return NextResponse.json(
         {
           error: `Storage bucket upload failed: ${uploadError.message}. Please verify the 'event-media' bucket exists in Supabase Storage.`,

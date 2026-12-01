@@ -1,4 +1,5 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createClient as createSupabaseJsClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { getSafeSupabaseUrl, getSafeSupabaseKey } from './client';
 
@@ -35,33 +36,18 @@ export function createClient() {
 }
 
 export function createAdminClient() {
-  const cookieStore = cookies();
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '').trim();
   const url = getSafeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
   if (!serviceRoleKey) {
-    return createClient();
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is missing from server environment variables.');
   }
 
-  return createServerClient(
-    url,
-    getSafeSupabaseKey(serviceRoleKey),
-    {
-      cookies: {
-        get(name: string) {
-          return cookieStore.get(name)?.value;
-        },
-        set(name: string, value: string, options: CookieOptions) {
-          try {
-            cookieStore.set({ name, value, ...options });
-          } catch (error) {}
-        },
-        remove(name: string, options: CookieOptions) {
-          try {
-            cookieStore.set({ name, value: '', ...options });
-          } catch (error) {}
-        },
-      },
-    }
-  );
+  return createSupabaseJsClient(url, serviceRoleKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
 }

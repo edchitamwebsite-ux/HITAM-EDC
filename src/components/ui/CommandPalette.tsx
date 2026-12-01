@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   Building
 } from 'lucide-react';
-import { FEATURED_EVENTS, INCUBATED_STARTUPS, OPPORTUNITIES_LIST, TEAM_MEMBERS } from '@/lib/data';
+import { getEvents, getStartups, getRoles, getGrants, getMentors, onStoreUpdate } from '@/lib/data-store';
 
 interface SearchItem {
   id: string;
@@ -28,6 +28,7 @@ interface SearchItem {
 export function CommandPalette() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
+  const [storeTick, setStoreTick] = React.useState(0);
   const router = useRouter();
 
   // Listen for Ctrl+K or Cmd+K
@@ -42,7 +43,11 @@ export function CommandPalette() {
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const unsub = onStoreUpdate(() => setStoreTick((t) => t + 1));
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      unsub();
+    };
   }, []);
 
   // Listen for custom trigger event
@@ -52,8 +57,9 @@ export function CommandPalette() {
     return () => window.removeEventListener('open_command_palette', handleTrigger);
   }, []);
 
-  // Build searchable index
+  // Build searchable index dynamically from live store
   const allItems: SearchItem[] = React.useMemo(() => {
+    void storeTick;
     const isAdmin = typeof window !== 'undefined' && (
       document.cookie.includes('edc_admin_auth') || 
       localStorage.getItem('edc_admin_auth') === 'true'
@@ -82,23 +88,25 @@ export function CommandPalette() {
       );
     }
 
-    const events: SearchItem[] = FEATURED_EVENTS.map((e) => ({
-      id: `ev-${e.id}`,
-      title: e.title,
-      subtitle: `${e.category} • ${e.venue}`,
-      category: 'Events',
-      url: `/events/${e.slug}`,
-    }));
+    const events: SearchItem[] = getEvents()
+      .filter((e) => e.publication_status !== 'Draft' && !e.hide_from_public)
+      .map((e) => ({
+        id: `ev-${e.id}`,
+        title: e.title,
+        subtitle: `${e.category} • ${e.venue}`,
+        category: 'Events',
+        url: `/events/${e.slug}`,
+      }));
 
-    const startups: SearchItem[] = INCUBATED_STARTUPS.map((s) => ({
+    const startups: SearchItem[] = getStartups().map((s) => ({
       id: `st-${s.id}`,
       title: s.name,
-      subtitle: `${s.sector} • ${s.stage} (${s.lab_allocated})`,
+      subtitle: `${s.sector} • ${s.stage}${s.lab_allocated ? ` (${s.lab_allocated})` : ''}`,
       category: 'Startups',
       url: '/startups',
     }));
 
-    const opps: SearchItem[] = OPPORTUNITIES_LIST.map((o) => ({
+    const grants: SearchItem[] = getGrants().map((o) => ({
       id: `op-${o.id}`,
       title: o.title,
       subtitle: `${o.category} • ${o.organization}`,
@@ -106,7 +114,15 @@ export function CommandPalette() {
       url: '/opportunities',
     }));
 
-    const team: SearchItem[] = TEAM_MEMBERS.map((t) => ({
+    const roles: SearchItem[] = getRoles().map((r) => ({
+      id: `rl-${r.id}`,
+      title: r.title,
+      subtitle: `${r.startup} • ${r.commitment}`,
+      category: 'Opportunities',
+      url: '/opportunities',
+    }));
+
+    const team: SearchItem[] = getMentors().map((t) => ({
       id: `tm-${t.id}`,
       title: t.name,
       subtitle: `${t.role} (${t.category})`,
@@ -114,8 +130,8 @@ export function CommandPalette() {
       url: '/team',
     }));
 
-    return [...pages, ...events, ...startups, ...opps, ...team];
-  }, []);
+    return [...pages, ...events, ...startups, ...grants, ...roles, ...team];
+  }, [storeTick]);
 
   const filteredItems = React.useMemo(() => {
     if (!query.trim()) return allItems.slice(0, 10);

@@ -4,8 +4,9 @@ import * as React from 'react';
 import Link from 'next/link';
 import { 
   getEventTeams, 
-  verifyAndCheckInQr, 
+  checkinTeamAsync, 
   getVenueHeadcount, 
+  syncFromSupabase,
   EventTeam,
   onStoreUpdate 
 } from '@/lib/data-store';
@@ -55,6 +56,7 @@ export default function GateCheckinPage() {
 
   React.useEffect(() => {
     refreshData();
+    syncFromSupabase(true);
     const unsub = onStoreUpdate(() => refreshData());
     return () => unsub();
   }, [refreshData]);
@@ -85,9 +87,9 @@ export default function GateCheckinPage() {
     } catch {}
   };
 
-  const handleProcessScan = React.useCallback((token: string) => {
+  const handleProcessScan = React.useCallback(async (token: string) => {
     if (!token) return;
-    const res = verifyAndCheckInQr(token, coordinatorName);
+    const res = await checkinTeamAsync(token, coordinatorName);
     const resultObj = {
       ...res,
       timestamp: new Date().toLocaleTimeString(),

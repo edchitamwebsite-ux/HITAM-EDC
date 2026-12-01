@@ -4,6 +4,15 @@ import { createAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
+const isUUID = (str?: string | null): boolean =>
+  Boolean(str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str));
+
+function safeTimestamp(val: any, fallback: string | null): string | null {
+  if (!val || typeof val !== 'string' || !val.trim()) return fallback;
+  const d = new Date(val);
+  return isNaN(d.getTime()) ? fallback : d.toISOString();
+}
+
 export async function GET(request: Request) {
   try {
     const isAuthed = await isRequestAuthorizedAdmin(request);
@@ -20,7 +29,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, data });
+    return NextResponse.json({ success: true, data: data || [] });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });
   }
@@ -33,45 +42,72 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized: Administrator authentication required' }, { status: 401 });
     }
     const event = await request.json();
-    if (!event || !event.title) {
+    if (!event || !event.title || !String(event.title).trim()) {
       return NextResponse.json({ error: 'Event title is required' }, { status: 400 });
     }
 
     const supabase = createAdminClient();
+    const cleanTitle = String(event.title).trim();
+    const cleanSlug =
+      (event.slug && String(event.slug).trim()) ||
+      cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-    const isUUID = (str?: string) => Boolean(str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str));
-    const effectiveId = isUUID(event.id) ? event.id : (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined);
+    let effectiveId = isUUID(event.id) ? event.id : undefined;
 
-    // Prepare full row
+    // If no valid UUID was supplied, check if a record with this slug already exists so edits don't collide
+    if (!effectiveId && cleanSlug) {
+      const { data: existingBySlug } = await supabase
+        .from('events')
+        .select('id')
+        .eq('slug', cleanSlug)
+        .maybeSingle();
+      if (existingBySlug?.id) {
+        effectiveId = existingBySlug.id;
+      }
+    }
+
+    if (!effectiveId && typeof crypto !== 'undefined' && crypto.randomUUID) {
+      effectiveId = crypto.randomUUID();
+    }
+
+    const nowIso = new Date().toISOString();
+    const defaultEndIso = new Date(Date.now() + 86400000 * 2).toISOString();
+    const defaultDeadlineIso = new Date(Date.now() + 86400000).toISOString();
+
+    const startTime = safeTimestamp(event.start_time, nowIso) as string;
+    const endTime = safeTimestamp(event.end_time, defaultEndIso) as string;
+    const regDeadline = safeTimestamp(event.registration_deadline, defaultDeadlineIso) as string;
+    const cleanDescription = String(event.description || event.about || event.tagline || cleanTitle).trim();
+
     const fullRow: any = {
       ...(effectiveId ? { id: effectiveId } : {}),
-      title: event.title,
-      slug: event.slug,
+      title: cleanTitle,
+      slug: cleanSlug,
       tagline: event.tagline || '',
       category: event.category || 'Workshop',
-      description: event.description || '',
-      about: event.about || '',
+      description: cleanDescription,
+      about: event.about || cleanDescription,
       banner_url: event.banner_url || '',
       poster_url: event.poster_url || '',
-      start_time: event.start_time,
-      end_time: event.end_time,
+      start_time: startTime,
+      end_time: endTime,
       venue: event.venue || 'HITAM Green Campus Arena',
       location: event.location || 'Medchal, Hyderabad',
-      max_registrations: event.max_registrations || 100,
-      current_registrations: event.current_registrations || 0,
-      prize_pool_inr: event.prize_pool_inr || 0,
+      max_registrations: Number(event.max_registrations) || 100,
+      current_registrations: Number(event.current_registrations) || 0,
+      prize_pool_inr: Number(event.prize_pool_inr) || 0,
       is_team_event: event.is_team_event ?? true,
-      min_team_size: event.min_team_size || 1,
-      max_team_size: event.max_team_size || 4,
-      registration_fee_inr: event.registration_fee_inr || 0,
+      min_team_size: Number(event.min_team_size) || 1,
+      max_team_size: Number(event.max_team_size) || 4,
+      registration_fee_inr: Number(event.registration_fee_inr) || 0,
       status: event.status || 'Published',
       registration_open: event.registration_open ?? true,
-      registration_deadline: event.registration_deadline,
+      registration_deadline: regDeadline,
       waitlist_enabled: event.waitlist_enabled ?? true,
       require_approval: event.require_approval ?? false,
       eligibility_criteria: event.eligibility_criteria || '',
-      rules: event.rules || '',
-      faqs: event.faqs || [],
+      rules: typeof event.rules === 'string' ? event.rules : Array.isArray(event.rules) ? event.rules.join('\n') : '',
+      faqs: Array.isArray(event.faqs) ? event.faqs : [],
       coordinators: event.coordinators || '',
       is_featured: event.is_featured ?? false,
       publication_status: event.publication_status || 'Published',
@@ -80,22 +116,22 @@ export async function POST(request: Request) {
       is_manual_override: event.is_manual_override ?? false,
       manual_override_status: event.manual_override_status || null,
       manual_override_reason: event.manual_override_reason || null,
-      manual_override_at: event.manual_override_at || null,
+      manual_override_at: safeTimestamp(event.manual_override_at, null),
       manual_override_by: event.manual_override_by || null,
-      agenda: event.agenda || [],
-      speakers: event.speakers || [],
-      prizes: event.prizes || [],
-      sponsors: event.sponsors || [],
-      custom_questions: event.custom_questions || [],
+      agenda: Array.isArray(event.agenda) ? event.agenda : [],
+      speakers: Array.isArray(event.speakers) ? event.speakers : [],
+      prizes: Array.isArray(event.prizes) ? event.prizes : [],
+      sponsors: Array.isArray(event.sponsors) ? event.sponsors : [],
+      custom_questions: Array.isArray(event.custom_questions) ? event.custom_questions : [],
       popup_config: event.popup_config || {},
-      sections_order: event.sections_order || ['about','agenda','speakers','prizes','eligibility','rules','faqs','sponsors'],
+      sections_order: event.sections_order || ['about', 'agenda', 'speakers', 'prizes', 'eligibility', 'rules', 'faqs', 'sponsors'],
       show_on_events_page: event.show_on_events_page ?? true,
       show_on_homepage: event.show_on_homepage ?? false,
       show_in_popup: event.show_in_popup ?? false,
       show_in_footer: event.show_in_footer ?? false,
       hide_from_public: event.hide_from_public ?? false,
-      gallery_images: event.gallery_images || [],
-      custom_sections: event.custom_sections || [],
+      gallery_images: Array.isArray(event.gallery_images) ? event.gallery_images : [],
+      custom_sections: Array.isArray(event.custom_sections) ? event.custom_sections : [],
       format: event.format || 'In-Person',
       organizer: event.organizer || 'EDC HITAM',
       contact_person: event.contact_person || '',
@@ -105,17 +141,17 @@ export async function POST(request: Request) {
       duration_label: event.duration_label || '',
       timezone: event.timezone || 'IST (UTC+05:30)',
       is_paid_event: event.is_paid_event ?? false,
-      team_fee_inr: event.team_fee_inr || 0,
+      team_fee_inr: Number(event.team_fee_inr) || 0,
       payment_status: event.payment_status || 'unpaid',
       payment_order_id: event.payment_order_id || null,
       payment_reference: event.payment_reference || null,
-      amount_paid_inr: event.amount_paid_inr || 0,
-      updated_at: new Date().toISOString(),
+      amount_paid_inr: Number(event.amount_paid_inr) || 0,
+      updated_at: nowIso,
     };
 
     let { data, error } = await supabase
       .from('events')
-      .upsert(fullRow)
+      .upsert(fullRow, { onConflict: 'id' })
       .select()
       .maybeSingle();
 
@@ -148,9 +184,9 @@ export async function POST(request: Request) {
         waitlist_enabled: fullRow.waitlist_enabled,
         require_approval: fullRow.require_approval,
         is_featured: fullRow.is_featured,
-        updated_at: new Date().toISOString(),
+        updated_at: nowIso,
       };
-      const retry = await supabase.from('events').upsert(basicRow).select().maybeSingle();
+      const retry = await supabase.from('events').upsert(basicRow, { onConflict: 'id' }).select().maybeSingle();
       data = retry.data;
       error = retry.error;
     }
@@ -163,6 +199,16 @@ export async function POST(request: Request) {
         : error.message;
       return NextResponse.json({ error: userFriendlyMessage }, { status: 500 });
     }
+
+    // Record authoritative audit log
+    try {
+      await supabase.from('audit_logs').insert({
+        admin_email: 'admin@hitam.org',
+        action: 'EVENT_SAVE',
+        target: cleanTitle,
+        details: `Persisted event "${cleanTitle}" (${fullRow.publication_status}) to Supabase`,
+      });
+    } catch {}
 
     return NextResponse.json({ success: true, data });
   } catch (err: any) {
@@ -184,7 +230,9 @@ export async function DELETE(request: Request) {
     }
 
     const supabase = createAdminClient();
-    const { error } = await supabase.from('events').delete().eq('id', id);
+    const { error } = isUUID(id)
+      ? await supabase.from('events').delete().eq('id', id)
+      : await supabase.from('events').delete().eq('slug', id);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });

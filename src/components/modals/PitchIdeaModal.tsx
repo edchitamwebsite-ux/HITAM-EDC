@@ -54,40 +54,48 @@ export function PitchIdeaModal() {
 
     try {
       const payload = {
-        id: `pitch-${Date.now()}`,
-        name: title,
-        tagline: problem.slice(0, 100),
-        problem,
-        solution,
+        name: title.trim(),
+        tagline: problem.trim().slice(0, 100),
+        problem: problem.trim(),
+        solution: solution.trim(),
         sector,
         stage: 'Ideation',
-        lead_email: founderEmail,
+        lead_email: founderEmail.trim(),
         funding_requested: 100000,
         status: 'Under_Review' as const,
-        created_at: new Date().toISOString(),
       };
 
-      // 1. Save directly into centralized data store for admin review
-      savePitch(payload);
+      const res = await fetch('/api/startups/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
 
-      // 2. Save to local student registry
+      const apiData = await res.json().catch(() => null);
+      if (!res.ok || !apiData?.success) {
+        setError(apiData?.error || 'Could not save venture pitch. Please verify your inputs (problem & solution min 10 chars).');
+        return;
+      }
+
+      const savedRecord = {
+        id: apiData.id || apiData.data?.id,
+        ...payload,
+        ...(apiData.data || {}),
+        created_at: apiData.data?.created_at || new Date().toISOString(),
+      };
+
+      savePitch(savedRecord);
+
       let existing: any[] = [];
       try {
         existing = JSON.parse(localStorage.getItem('edc_my_startups') || '[]');
       } catch {}
-      existing.unshift(payload);
+      existing.unshift(savedRecord);
       localStorage.setItem('edc_my_startups', JSON.stringify(existing));
-
-      // 3. Fire and forget to server
-      fetch('/api/startups/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      }).catch(() => {});
 
       setIsSuccess(true);
     } catch {
-      setError('Failed to record idea. Please try again.');
+      setError('Failed to record idea. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }
