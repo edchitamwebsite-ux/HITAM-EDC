@@ -16,12 +16,18 @@ const StartupSubmitSchema = z.object({
   founder_names: z.union([z.array(z.string()), z.string()]).optional().default([]),
   skills_needed: z.union([z.array(z.string()), z.string()]).optional().default([]),
   funding_requested: z.number().optional().default(100000),
-  deck_url: z.string().url('Must be a valid URL').or(z.literal('')).optional(),
+  deck_url: z.string().url('Must be a valid URL (include https://)').or(z.literal('')).optional(),
 });
 
 export async function POST(request: Request) {
   try {
     const rawBody = await request.json();
+    if (rawBody && typeof rawBody.deck_url === 'string') {
+      const trimmedDeck = rawBody.deck_url.trim();
+      if (trimmedDeck && !/^https?:\/\//i.test(trimmedDeck) && !trimmedDeck.startsWith('/')) {
+        rawBody.deck_url = `https://${trimmedDeck}`;
+      }
+    }
 
     const parseResult = StartupSubmitSchema.safeParse(rawBody);
     if (!parseResult.success) {

@@ -70,7 +70,7 @@ export default function StudentDashboardPage() {
   const [bookings, setBookings] = React.useState<MakerspaceBooking[]>([]);
   const [isBookingModalOpen, setIsBookingModalOpen] = React.useState(false);
   const [selectedBayId, setSelectedBayId] = React.useState('bay-1');
-  const [bookingDate, setBookingDate] = React.useState('2026-03-19');
+  const [bookingDate, setBookingDate] = React.useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
   const [bookingSlot, setBookingSlot] = React.useState('14:00 - 17:00');
   const [bookingPurpose, setBookingPurpose] = React.useState('');
 
@@ -180,6 +180,9 @@ export default function StudentDashboardPage() {
   React.useEffect(() => {
     setIsMounted(true);
     loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('edc_store_updated', handleUpdate);
+    return () => window.removeEventListener('edc_store_updated', handleUpdate);
   }, [loadData]);
 
   // Handle Joining an Event Team by Code

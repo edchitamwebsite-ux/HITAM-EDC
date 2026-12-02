@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { X, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { savePitch, getSystemControls } from '@/lib/data-store';
+import { savePitch, getSystemControls, SystemControls } from '@/lib/data-store';
 import { STARTUP_SECTORS, STARTUP_STAGES } from '@/lib/constants';
 
 export function PitchIdeaModal() {
@@ -22,8 +22,14 @@ export function PitchIdeaModal() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSuccess, setIsSuccess] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [controls, setControls] = React.useState<SystemControls | null>(null);
 
-  const controls = typeof window !== 'undefined' ? getSystemControls() : null;
+  React.useEffect(() => {
+    setControls(getSystemControls());
+    const syncControls = () => setControls(getSystemControls());
+    window.addEventListener('edc_store_updated', syncControls);
+    return () => window.removeEventListener('edc_store_updated', syncControls);
+  }, []);
 
   React.useEffect(() => {
     const handleOpen = () => {

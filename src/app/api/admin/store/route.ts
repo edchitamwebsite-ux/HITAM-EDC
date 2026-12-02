@@ -128,8 +128,19 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: true });
       }
 
+      const requestedId = isUUID(data.id) ? String(data.id) : null;
+      let resolvedId = requestedId;
+      if (!resolvedId && data.name) {
+        const { data: existingByName } = await supabase
+          .from('startups')
+          .select('id')
+          .ilike('name', String(data.name).trim())
+          .maybeSingle();
+        if (existingByName?.id) resolvedId = existingByName.id;
+      }
+
       const row = {
-        id: ensureUUID(data.id),
+        id: ensureUUID(resolvedId),
         name: String(data.name || '').trim(),
         tagline: data.tagline || '',
         description: data.description || data.tagline || data.name || '',
@@ -160,8 +171,15 @@ export async function POST(request: Request) {
         status: data.status || 'Published',
         updated_at: nowIso,
       };
-      const { data: saved, error } = await supabase.from('startups').upsert(row, { onConflict: 'name' }).select().maybeSingle();
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      const { data: saved, error } = await supabase.from('startups').upsert(row, { onConflict: 'id' }).select().maybeSingle();
+      if (error) {
+        const status = error.code === '23505' ? 409 : 500;
+        const msg =
+          error.code === '23505'
+            ? `A venture named "${row.name}" already exists. Use a unique venture name.`
+            : error.message;
+        return NextResponse.json({ error: msg }, { status });
+      }
       await recordAudit(supabase, 'STARTUP_SAVE', row.name, `Saved venture (${row.sector}, ${row.stage})`);
       return NextResponse.json({ success: true, data: saved || row });
     }

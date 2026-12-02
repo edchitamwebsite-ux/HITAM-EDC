@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminSessionToken, createStudentSessionToken, getAuthorizedAdminEmails } from '@/lib/auth-security';
 import { createServerClient } from '@supabase/ssr';
 import { getSafeSupabaseUrl, getSafeSupabaseKey } from '@/lib/supabase/client';
+import { createAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,15 +55,35 @@ export async function POST(request: Request) {
       );
     }
 
-    // Lookup user profile in database to check verified role
-    let profile = null;
+    // Lookup or heal user profile in database using service role
+    let profile: any = null;
     try {
-      const { data: p } = await supabase
+      const adminSupabase = createAdminClient();
+      const { data: byAuth } = await adminSupabase
         .from('users')
         .select('*')
         .eq('auth_id', authData.user.id)
         .maybeSingle();
-      profile = p;
+
+      if (byAuth) {
+        profile = byAuth;
+      } else {
+        const { data: byEmail } = await adminSupabase
+          .from('users')
+          .select('*')
+          .ilike('email', cleanEmail)
+          .maybeSingle();
+
+        if (byEmail) {
+          profile = byEmail;
+          if (!byEmail.auth_id) {
+            await adminSupabase
+              .from('users')
+              .update({ auth_id: authData.user.id, updated_at: new Date().toISOString() })
+              .eq('id', byEmail.id);
+          }
+        }
+      }
     } catch {}
 
     const authorizedAdmins = getAuthorizedAdminEmails();

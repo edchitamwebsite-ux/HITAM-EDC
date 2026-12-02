@@ -224,6 +224,7 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
               src={announcement.image_url}
               alt={announcement.title}
               fill
+              unoptimized
               className="object-cover"
             />
           </div>
