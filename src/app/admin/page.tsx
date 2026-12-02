@@ -67,6 +67,7 @@ import {
   savePitch,
   updatePitchStatus,
   graduatePitchToIncubatedStartup,
+  graduatePitchToIncubatedStartupAsync,
   StudentPitch,
   getMakerspaceBays,
   updateMakerspaceBay,
@@ -600,9 +601,14 @@ export default function AdminConsolePage() {
   // =========================================================================
   // ACTIONS: PITCHES & FOUNDRY INTAKE
   // =========================================================================
-  const handleGraduatePitch = (pitch: StudentPitch) => {
+  const handleGraduatePitch = async (pitch: StudentPitch) => {
     if (confirm(`Graduate "${pitch.name}" into an officially incubated venture? This will publish it to the public directory and assign Cohort V.`)) {
-      graduatePitchToIncubatedStartup(pitch.id);
+      const res = await graduatePitchToIncubatedStartupAsync(pitch.id);
+      if (!res.success) {
+        alert(res.error || 'Could not graduate startup to Supabase.');
+        return;
+      }
+      reloadAllData();
       setIsPitchDetailModalOpen(false);
     }
   };
@@ -715,6 +721,17 @@ export default function AdminConsolePage() {
   // =========================================================================
   // ACTIONS: EVENTS & CONCLAVES
   // =========================================================================
+  const getDefaultEventDates = () => {
+    const start = new Date(Date.now() + 7 * 86400000);
+    const end = new Date(Date.now() + 9 * 86400000);
+    const deadline = new Date(Date.now() + 6 * 86400000);
+    return {
+      start_time: start.toISOString(),
+      end_time: end.toISOString(),
+      registration_deadline: deadline.toISOString(),
+    };
+  };
+
   const handleOpenEventModal = (evt?: EventItem) => {
     setEventSaveErrorMsg(null);
     if (evt) {
@@ -722,6 +739,7 @@ export default function AdminConsolePage() {
     } else {
       const slug = `event-${Date.now()}`;
       const newId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : slug;
+      const defaultDates = getDefaultEventDates();
       setEditingEvent({
         id: newId,
         title: '',
@@ -732,8 +750,8 @@ export default function AdminConsolePage() {
         about: '',
         banner_url: '/images/events/ConceptFusion-headerbanner.png',
         poster_url: '/images/events/ConceptFusion-Poster.jpeg',
-        start_time: '2026-12-01T09:00:00+05:30',
-        end_time: '2026-12-02T18:00:00+05:30',
+        start_time: defaultDates.start_time,
+        end_time: defaultDates.end_time,
         venue: 'HITAM Green Campus Arena',
         location: 'Medchal, Hyderabad',
         max_registrations: 100,
@@ -745,7 +763,7 @@ export default function AdminConsolePage() {
         registration_fee_inr: 0,
         status: 'Published',
         registration_open: true,
-        registration_deadline: '2026-11-30T23:59:00+05:30',
+        registration_deadline: defaultDates.registration_deadline,
         waitlist_enabled: true,
         require_approval: false,
         is_featured: false,
@@ -764,14 +782,14 @@ export default function AdminConsolePage() {
     setEventSaveSuccessMsg(null);
     try {
       const res = await saveEventAsync(editingEvent);
-      setIsEventModalOpen(false);
-      setEditingEvent(null);
       reloadAllData();
       if (res.success) {
+        setIsEventModalOpen(false);
+        setEditingEvent(null);
         setEventSaveSuccessMsg('Event saved and synced to Supabase Cloud');
         setTimeout(() => setEventSaveSuccessMsg(null), 4000);
       } else {
-        setEventSaveErrorMsg(res.error || 'Saved locally, but Supabase database sync failed.');
+        setEventSaveErrorMsg(res.error || 'Failed to save event to Supabase Cloud. Please review your inputs and retry.');
       }
     } finally {
       setIsSavingEvent(false);
@@ -840,6 +858,7 @@ export default function AdminConsolePage() {
     const initialDraft = createEventFromTemplate(template);
     const slug = `event-${Date.now()}`;
     const newId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : slug;
+    const defaultDates = getDefaultEventDates();
     const fullDraft: EventItem = {
       id: newId,
       title: '',
@@ -850,8 +869,8 @@ export default function AdminConsolePage() {
       about: initialDraft.about || '',
       banner_url: '/images/events/ConceptFusion-headerbanner.png',
       poster_url: '/images/events/ConceptFusion-Poster.jpeg',
-      start_time: '2026-12-01T09:00:00+05:30',
-      end_time: '2026-12-02T18:00:00+05:30',
+      start_time: defaultDates.start_time,
+      end_time: defaultDates.end_time,
       venue: initialDraft.venue || 'HITAM Green Campus Arena',
       location: 'Medchal, Hyderabad',
       max_registrations: initialDraft.max_registrations || 100,
@@ -864,7 +883,7 @@ export default function AdminConsolePage() {
       status: 'Draft',
       publication_status: 'Draft',
       registration_open: true,
-      registration_deadline: '2026-11-30T23:59:00+05:30',
+      registration_deadline: defaultDates.registration_deadline,
       waitlist_enabled: true,
       require_approval: false,
       is_featured: false,
@@ -3752,26 +3771,6 @@ export default function AdminConsolePage() {
                             brand: {
                               ...siteContent.brand,
                               accreditations: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
-                            },
-                          });
-                        }}
-                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">
-                        Ecosystem Partners (Comma-separated)
-                      </label>
-                      <input
-                        type="text"
-                        value={(siteContent.brand.ecosystemPartners || []).join(', ')}
-                        onChange={(e) => {
-                          isContentFormDirty.current = true;
-                          setSiteContentState({
-                            ...siteContent,
-                            brand: {
-                              ...siteContent.brand,
-                              ecosystemPartners: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
                             },
                           });
                         }}

@@ -35,15 +35,14 @@ interface Post {
 const INITIAL_POSTS: Post[] = [];
 
 export default function CommunityPage() {
-  const [posts, setPosts] = React.useState<Post[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('edc_community_posts');
-        if (saved) return JSON.parse(saved);
-      } catch {}
-    }
-    return INITIAL_POSTS;
-  });
+  const [posts, setPosts] = React.useState<Post[]>(INITIAL_POSTS);
+
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem('edc_community_posts');
+      if (saved) setPosts(JSON.parse(saved));
+    } catch {}
+  }, []);
   const [selectedCat, setSelectedCat] = React.useState<string>('All');
   const [searchQuery, setSearchQuery] = React.useState<string>('');
   

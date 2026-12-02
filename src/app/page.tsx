@@ -601,30 +601,8 @@ export default function HomePage() {
       </section>
 
       {/* =========================================================================
-          7. INSTITUTIONAL ECOSYSTEM STRIP & CONVERSION BANNER
+          7. CONVERSION BANNER
       ========================================================================= */}
-      <section className="bg-[#F8FAFC] border-b border-[#E2E8F0] py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-slate-500">
-            <span className="font-bold text-[#1D3461]">Institutional Ecosystem Partners:</span>
-            {(siteContent?.brand.ecosystemPartners && siteContent.brand.ecosystemPartners.length > 0
-              ? siteContent.brand.ecosystemPartners
-              : [
-                  'Telangana State Innovation Cell (TSIC)',
-                  'State Innovation Ecosystem',
-                  'HITAM Prototyping Labs',
-                  'Ministry of Education Innovation Cell (MIC) Recognized',
-                ]
-            ).map((partner, idx, arr) => (
-              <React.Fragment key={idx}>
-                <span className={idx === arr.length - 1 ? 'text-[#174581] font-bold' : ''}>{partner}</span>
-                {idx < arr.length - 1 && <span className="text-slate-300 hidden sm:inline">·</span>}
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="bg-[#174581] text-white py-12 border-b border-[#376996]/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-2xl">

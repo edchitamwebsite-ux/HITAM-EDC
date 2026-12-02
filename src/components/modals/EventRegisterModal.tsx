@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { X, AlertCircle, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { getSystemControls, getEvents, getHeroConfig, EventTeam } from '@/lib/data-store';
+import { getSystemControls, getEvents, getHeroConfig, EventTeam, SystemControls } from '@/lib/data-store';
+import { computeEventLifecycle } from '@/lib/event-manager';
 
 export function EventRegisterModal() {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -24,14 +25,29 @@ export function EventRegisterModal() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [confirmedPass, setConfirmedPass] = React.useState<any | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [controls, setControls] = React.useState<SystemControls | null>(null);
 
-  const controls = typeof window !== 'undefined' ? getSystemControls() : null;
+  React.useEffect(() => {
+    setControls(getSystemControls());
+    const syncControls = () => setControls(getSystemControls());
+    window.addEventListener('edc_store_updated', syncControls);
+    return () => window.removeEventListener('edc_store_updated', syncControls);
+  }, []);
 
   React.useEffect(() => {
     const handleOpen = (e: any) => {
+      setControls(getSystemControls());
       const events = getEvents();
       const hero = getHeroConfig();
+      const now = new Date();
+      const openPublished = events.filter((ev) => {
+        if (ev.publication_status !== 'Published' || ev.hide_from_public) return false;
+        const lc = computeEventLifecycle(ev, now);
+        return lc.can_register && lc.lifecycle_status !== 'Completed' && lc.lifecycle_status !== 'Cancelled';
+      });
       const featured =
+        openPublished.find((ev) => ev.show_on_homepage || ev.is_featured) ||
+        openPublished[0] ||
         events.find((ev) => (ev.show_on_homepage || ev.is_featured) && ev.publication_status === 'Published') ||
         events.find((ev) => ev.publication_status === 'Published');
 

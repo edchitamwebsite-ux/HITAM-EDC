@@ -126,13 +126,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       'Autonomous Institution',
       'Innovation & Incubation Hub',
     ],
-    ecosystemPartners: [
-      'Telangana State Innovation Cell (TSIC)',
-      'State Innovation Ecosystem',
-      'HITAM Prototyping Labs',
-      'Institution Innovation Council (IIC)',
-      'Ministry of Education Innovation Cell (MIC) Recognized',
-    ],
+    ecosystemPartners: [],
   },
   homepage: {
     methodology: {

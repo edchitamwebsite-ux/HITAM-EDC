@@ -60,10 +60,13 @@ export function CommandPalette() {
   // Build searchable index dynamically from live store
   const allItems: SearchItem[] = React.useMemo(() => {
     void storeTick;
-    const isAdmin = typeof window !== 'undefined' && (
-      document.cookie.includes('edc_admin_auth') || 
-      localStorage.getItem('edc_admin_auth') === 'true'
-    );
+    let isAdmin = false;
+    if (typeof window !== 'undefined') {
+      try {
+        const u = JSON.parse(localStorage.getItem('edc_current_user') || 'null');
+        isAdmin = u?.role === 'admin' || localStorage.getItem('edc_admin_auth') === 'true';
+      } catch {}
+    }
 
     const pages: SearchItem[] = [
       { id: 'p-home', title: 'Home', subtitle: 'Official EDC HITAM homepage & overview', category: 'Pages', url: '/' },

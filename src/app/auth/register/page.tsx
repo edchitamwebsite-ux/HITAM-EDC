@@ -72,18 +72,21 @@ export default function RegisterPage() {
 
       if (authError) throw authError;
 
-      // 2. Insert or sync profile into public.users
+      // 2. Insert or sync profile into public.users via verified server endpoint
       if (authData.user) {
-        await supabase.from('users').upsert({
-          auth_id: authData.user.id,
-          email: email,
-          full_name: fullName,
-          college_name: collegeName,
-          department: department,
-          graduation_year: parseInt(graduationYear),
-          role: role,
-          is_hitam_student: collegeName.toLowerCase().includes('hitam'),
-        });
+        await fetch('/api/auth/register-profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            auth_id: authData.user.id,
+            email: email.trim().toLowerCase(),
+            full_name: fullName.trim(),
+            college_name: collegeName.trim(),
+            department: department.trim(),
+            graduation_year: parseInt(graduationYear, 10) || 2026,
+            role,
+          }),
+        }).catch(() => {});
       }
 
       setIsSuccess(true);

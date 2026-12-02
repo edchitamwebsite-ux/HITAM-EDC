@@ -109,6 +109,12 @@ export default function EventDetailPage() {
 
   // Form Fields
   const [regType, setRegType] = React.useState<'team' | 'join' | 'individual'>('team');
+
+  React.useEffect(() => {
+    if (event && event.is_team_event === false) {
+      setRegType('individual');
+    }
+  }, [event]);
   const [track, setTrack] = React.useState<EventTeam['track']>('AI/ML & Edge Computing');
   const [leadRollNo, setLeadRollNo] = React.useState('');
   const [joinCode, setJoinCode] = React.useState('');
@@ -401,6 +407,7 @@ export default function EventDetailPage() {
                 fill
                 className="object-cover"
                 priority
+                unoptimized
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1D3461]/85 via-[#1D3461]/25 to-transparent" />
               
@@ -571,7 +578,7 @@ export default function EventDetailPage() {
                       <div key={idx} className="p-4 rounded-md bg-white border border-[#E2E8F0] text-center space-y-2 shadow-xs">
                         <div className="w-16 h-16 rounded-full bg-slate-100 mx-auto overflow-hidden border border-[#E2E8F0] flex items-center justify-center relative">
                           {spk.photo_url || spk.avatar ? (
-                            <Image src={spk.photo_url || spk.avatar} alt={spk.name} width={64} height={64} className="w-full h-full object-cover" />
+                            <Image src={spk.photo_url || spk.avatar} alt={spk.name} width={64} height={64} className="w-full h-full object-cover" unoptimized />
                           ) : (
                             <Users className="h-7 w-7 text-slate-400" />
                           )}
@@ -685,7 +692,7 @@ export default function EventDetailPage() {
                   <div className="flex flex-wrap items-center gap-4 p-5 rounded-md bg-white border border-[#E2E8F0] shadow-xs">
                     {event.sponsors.map((sp: any, idx: number) => (
                       <div key={idx} className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-slate-700">
-                        {sp.logo_url && <Image src={sp.logo_url} alt={sp.name || 'Sponsor'} width={24} height={20} className="h-5 w-auto object-contain" />}
+                        {sp.logo_url && <Image src={sp.logo_url} alt={sp.name || 'Sponsor'} width={24} height={20} className="h-5 w-auto object-contain" unoptimized />}
                         <span>{sp.name || sp.organization}</span>
                       </div>
                     ))}

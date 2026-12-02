@@ -34,27 +34,44 @@ export function Navbar() {
   }, []);
 
   React.useEffect(() => {
-    if (typeof document !== 'undefined') {
-      const hasAdminCookie = document.cookie.includes('edc_admin_auth=') && !document.cookie.includes('edc_admin_auth=;');
-      const hasStudentCookie = document.cookie.includes('edc_student_auth=') && !document.cookie.includes('edc_student_auth=;');
-      const savedUserStr = localStorage.getItem('edc_current_user');
-      let parsedUser = null;
-      if (savedUserStr) {
-        try {
-          parsedUser = JSON.parse(savedUserStr);
-        } catch {}
+    const syncAuthUi = () => {
+      if (typeof window === 'undefined') return;
+      try {
+        const savedUserStr = localStorage.getItem('edc_current_user');
+        const parsedUser = savedUserStr ? JSON.parse(savedUserStr) : null;
+        const adminActive = parsedUser?.role === 'admin';
+        const studentActive = Boolean(parsedUser?.email || parsedUser?.id);
+        setIsAdminLoggedIn(adminActive);
+        setIsStudentLoggedIn(studentActive || adminActive);
+        setCurrentUserName(parsedUser?.fullName || null);
+      } catch {
+        setIsAdminLoggedIn(false);
+        setIsStudentLoggedIn(false);
+        setCurrentUserName(null);
       }
+    };
 
-      const adminActive = hasAdminCookie || parsedUser?.role === 'admin';
-      const studentActive = hasStudentCookie || Boolean(parsedUser);
+    syncAuthUi();
 
-      setIsAdminLoggedIn(adminActive);
-      setIsStudentLoggedIn(studentActive || adminActive);
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((me) => {
+        if (!me) return;
+        if (me.authenticated && me.user) {
+          localStorage.setItem('edc_current_user', JSON.stringify(me.user));
+          setIsAdminLoggedIn(me.role === 'admin');
+          setIsStudentLoggedIn(true);
+          setCurrentUserName(me.user.fullName || null);
+        } else {
+          setIsAdminLoggedIn(false);
+          setIsStudentLoggedIn(false);
+          setCurrentUserName(null);
+        }
+      })
+      .catch(() => {});
 
-      if (parsedUser?.fullName) {
-        setCurrentUserName(parsedUser.fullName);
-      }
-    }
+    window.addEventListener('edc_store_updated', syncAuthUi);
+    return () => window.removeEventListener('edc_store_updated', syncAuthUi);
   }, [pathname]);
 
   const handleSignOut = async () => {

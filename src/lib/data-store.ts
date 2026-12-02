@@ -363,15 +363,31 @@ export async function syncFromSupabase(force = false) {
 
   isSyncing = true;
   try {
-    let currentUser: any = null;
+    // Authoritatively determine verified session state (works with HttpOnly cookies & Google OAuth)
+    let isVerifiedAdmin = false;
+    let isAuthenticated = false;
     try {
-      const uRaw = localStorage.getItem('edc_current_user');
-      if (uRaw) currentUser = JSON.parse(uRaw);
+      const meRes = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (meRes.ok) {
+        const meJson = await meRes.json().catch(() => null);
+        if (meJson?.authenticated && meJson?.user) {
+          isAuthenticated = true;
+          isVerifiedAdmin = meJson.role === 'admin';
+          localStorage.setItem('edc_current_user', JSON.stringify(meJson.user));
+        } else {
+          // Clear stale unverified admin claim if server session no longer exists
+          try {
+            const rawUser = localStorage.getItem('edc_current_user');
+            if (rawUser && JSON.parse(rawUser)?.role === 'admin') {
+              localStorage.removeItem('edc_current_user');
+            }
+          } catch {}
+        }
+      }
     } catch {}
-    const isAdminContext =
-      document.cookie.includes('edc_admin_auth=') || currentUser?.role === 'admin';
 
-    if (isAdminContext) {
+    let adminSynced = false;
+    if (isVerifiedAdmin) {
       try {
         const [eventsRes, storeRes] = await Promise.all([
           fetch('/api/admin/events'),
@@ -387,6 +403,7 @@ export async function syncFromSupabase(force = false) {
           const stJson = await storeRes.json().catch(() => null);
           const d = stJson?.data;
           if (d) {
+            adminSynced = true;
             if (Array.isArray(d.startups)) localStorage.setItem('edc_startups_registry', JSON.stringify(d.startups));
             if (Array.isArray(d.pitches)) localStorage.setItem('edc_pitches_registry', JSON.stringify(d.pitches));
             if (Array.isArray(d.mentors)) localStorage.setItem('edc_mentors_registry', JSON.stringify(d.mentors));
@@ -525,7 +542,7 @@ export async function syncFromSupabase(force = false) {
       }
     }
 
-    if (!isAdminContext) {
+    if (!adminSynced) {
       // 2. Startups
       const { data: startupsData } = await supabase.from('startups').select('*').order('created_at', { ascending: false });
       if (startupsData) {
@@ -581,10 +598,10 @@ export async function syncFromSupabase(force = false) {
 
     // Check if active auth session exists before requesting protected RLS tables
     const { data: sessionData } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
-    const hasActiveSession = Boolean(sessionData?.session);
+    const hasActiveSession = isAuthenticated || Boolean(sessionData?.session);
 
     // 4. Student Pitches (Protected by RLS - query only if non-admin session exists)
-    if (!isAdminContext && hasActiveSession) {
+    if (!adminSynced && hasActiveSession) {
       const { data: pitchesData } = await supabase.from('student_pitches').select('*').order('created_at', { ascending: false });
       if (pitchesData) {
         localStorage.setItem('edc_pitches_registry', JSON.stringify(pitchesData));
@@ -592,7 +609,7 @@ export async function syncFromSupabase(force = false) {
     }
 
     // 7. Event Teams — Protected: Role-scoped fetch via server API to protect student PII
-    if (typeof window !== 'undefined' && (hasActiveSession || isAdminContext || document.cookie.includes('edc_student_auth='))) {
+    if (typeof window !== 'undefined' && (hasActiveSession || isVerifiedAdmin)) {
       try {
         const teamRes = await fetch('/api/events/teams/my');
         if (teamRes.ok) {
@@ -609,23 +626,25 @@ export async function syncFromSupabase(force = false) {
       localStorage.removeItem('edc_event_teams');
     }
 
-    // 9. Makerspace Bookings
-    const { data: bookingsData } = await supabase.from('makerspace_bookings').select('*').order('date', { ascending: false });
-    if (bookingsData) {
-      const formattedBookings: MakerspaceBooking[] = bookingsData.map((b: any) => ({
-        id: b.id,
-        userId: b.user_id,
-        userName: b.user_name,
-        userEmail: b.user_email,
-        bayId: b.bay_id,
-        bayName: b.bay_name || '',
-        date: b.date,
-        timeSlot: b.time_slot,
-        purpose: b.purpose,
-        status: b.status,
-        createdAt: b.created_at,
-      }));
-      localStorage.setItem('edc_makerspace_bookings', JSON.stringify(formattedBookings));
+    // 9. Makerspace Bookings (Authenticated users only)
+    if (hasActiveSession) {
+      const { data: bookingsData } = await supabase.from('makerspace_bookings').select('*').order('date', { ascending: false });
+      if (bookingsData) {
+        const formattedBookings: MakerspaceBooking[] = bookingsData.map((b: any) => ({
+          id: b.id,
+          userId: b.user_id,
+          userName: b.user_name,
+          userEmail: b.user_email,
+          bayId: b.bay_id,
+          bayName: b.bay_name || '',
+          date: b.date,
+          timeSlot: b.time_slot,
+          purpose: b.purpose,
+          status: b.status,
+          createdAt: b.created_at,
+        }));
+        localStorage.setItem('edc_makerspace_bookings', JSON.stringify(formattedBookings));
+      }
     }
 
     // 10. Builder Profiles
@@ -648,11 +667,6 @@ export async function syncFromSupabase(force = false) {
         isOpenToCollaborate: bp.is_open_to_collaborate ?? true,
       }));
       localStorage.setItem('edc_builder_profiles', JSON.stringify(formattedBuilders));
-    }
-
-    // 11. Audit Logs & 12. Inquiries (Admin only via /api/admin/store above; skip anon/student queries)
-    if (!isAdminContext && hasActiveSession) {
-      // Students only see their own workspace data synced above
     }
 
     notifyStoreUpdate('supabase_sync_complete');
@@ -1211,6 +1225,36 @@ export function graduatePitchToIncubatedStartup(pitchId: string, cohortName = 'C
   saveStartup(newStartup);
   updatePitchStatus(pitchId, 'Approved_Incubation', `Graduated into ${cohortName}`);
   return getStartups().find(s => s.name === pitch.name) || null;
+}
+
+export async function graduatePitchToIncubatedStartupAsync(
+  pitchId: string,
+  cohortName = 'Catalyst Cohort V'
+): Promise<{ success: boolean; startup?: Startup | null; error?: string }> {
+  const pitches = getPitches();
+  const pitch = pitches.find(p => p.id === pitchId);
+  if (!pitch) return { success: false, error: 'Pitch record not found' };
+
+  const newStartup: Partial<Startup> & { name: string } = {
+    name: pitch.name,
+    tagline: pitch.tagline,
+    description: `${pitch.problem} \n\nSolution: ${pitch.solution}`,
+    sector: pitch.sector as any,
+    stage: 'MVP_Built',
+    founder_names: [pitch.lead_email.split('@')[0]],
+    is_incubated: true,
+    incubation_cohort: cohortName,
+    lab_allocated: pitch.allocated_bay || 'HITAM Maker Lab Bay',
+    status: 'Published',
+  };
+
+  const res = await saveStartupAsync(newStartup);
+  if (!res.success) {
+    return { success: false, error: res.error || 'Could not graduate startup to Supabase' };
+  }
+  updatePitchStatus(pitchId, 'Approved_Incubation', `Graduated into ${cohortName}`);
+  const created = getStartups().find(s => s.name === pitch.name) || null;
+  return { success: true, startup: created };
 }
 
 // 5.5 MENTORS & GOVERNANCE

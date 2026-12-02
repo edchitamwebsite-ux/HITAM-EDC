@@ -4,6 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Announcement } from '@/types';
 import { BellRing, ArrowRight, X } from 'lucide-react';
+import { computeEventLifecycle } from '@/lib/event-manager';
+import { sanitizeExternalUrl } from '@/lib/utils';
 
 interface AnnouncementBannerProps {
   announcements?: Announcement[];
@@ -32,11 +34,22 @@ export function AnnouncementBanner({ announcements }: AnnouncementBannerProps) {
       }
     }
 
-    // 2. Fallback to API
+    // 2. Fallback to API (suppress concluded/cancelled/archived event banners)
     fetch('/api/announcements/active')
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
         if (data && data.is_active) {
+          if (data.event) {
+            const lc = computeEventLifecycle(data.event, new Date());
+            if (
+              lc.lifecycle_status === 'Completed' ||
+              lc.lifecycle_status === 'Cancelled' ||
+              lc.lifecycle_status === 'Archived'
+            ) {
+              setCurrent(null);
+              return;
+            }
+          }
           setCurrent(data);
           setIsVisible(true);
         }
@@ -62,6 +75,8 @@ export function AnnouncementBanner({ announcements }: AnnouncementBannerProps) {
 
   if (!isVisible || !current || !current.is_active) return null;
 
+  const safeCtaUrl = sanitizeExternalUrl(current.cta_url);
+
   return (
     <div className={`announcement-banner relative px-4 py-2.5 text-xs text-center border-b transition-all ${
       current.is_urgent 
@@ -84,9 +99,9 @@ export function AnnouncementBanner({ announcements }: AnnouncementBannerProps) {
           {current.title} — {current.message}
         </span>
 
-        {current.cta_url && (
+        {safeCtaUrl && (
           <Link
-            href={current.cta_url}
+            href={safeCtaUrl}
             className={`inline-flex items-center gap-1 font-bold underline underline-offset-2 shrink-0 ml-1 ${
               current.is_urgent ? 'text-amber-900 hover:text-black' : 'text-teal-400 hover:text-white'
             }`}
