@@ -47,6 +47,24 @@
     @apply bg-white text-slate-700 antialiased selection:bg-[#437BC1]/20 selection:text-[#1D3461];
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #437BC1;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Institutional Architectural Subtle Grid Pattern */

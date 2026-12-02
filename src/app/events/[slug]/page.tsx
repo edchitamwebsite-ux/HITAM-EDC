@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { SensitiveWatermark } from '@/components/security/SensitiveWatermark';
+import { ProtectedImage } from '@/components/security/ProtectedImage';
 import { DigitalEntryPass } from '@/components/events/DigitalEntryPass';
 import { 
   getEvents,
@@ -207,6 +208,8 @@ export default function EventDetailPage() {
 
   const isFull = (event.current_registrations || 0) >= (event.max_registrations || 100);
   const lifecycle = computeEventLifecycle(event, new Date());
+  const isCompleted =
+    lifecycle.lifecycle_status === 'Completed' || lifecycle.lifecycle_status === 'Archived';
   const canRegister = lifecycle.can_register && !isFull;
 
   const handleAddMember = () => {
@@ -399,15 +402,20 @@ export default function EventDetailPage() {
                 className="object-cover"
                 priority
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-navy-950/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1D3461]/85 via-[#1D3461]/25 to-transparent" />
               
               {/* Event Floating Badges */}
               <div className="absolute top-5 left-5 flex flex-wrap gap-2">
-                <Badge variant="navy" className="bg-white/95 backdrop-blur-md shadow-subtle">
+                <Badge variant="navy" className="bg-white/95 backdrop-blur-md shadow-xs">
                   {event.category.replace('_', ' ')}
                 </Badge>
+                {isCompleted && (
+                  <Badge variant="teal" className="bg-emerald-700 text-white border-emerald-800 shadow-xs">
+                    Concluded Event Archive
+                  </Badge>
+                )}
                 {event.prize_pool_inr > 0 && (
-                  <Badge variant="amber" className="bg-amber-500 text-white shadow-subtle border-amber-600">
+                  <Badge variant="amber" className="bg-amber-500 text-white shadow-xs border-amber-600">
                     ₹{event.prize_pool_inr.toLocaleString('en-IN')} Prize Pool
                   </Badge>
                 )}
@@ -435,7 +443,59 @@ export default function EventDetailPage() {
             
             {/* Left 8 Columns: Description, Guidelines, Rules, FAQ */}
             <div className="lg:col-span-8 space-y-8">
-              
+
+              {/* Concluded Event Archive Summary (Dynamic, non-fabricated) */}
+              {isCompleted && (
+                <div className="p-6 rounded-md bg-white border border-[#E2E8F0] shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+                    <div>
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-700 font-semibold block">
+                        Completed Program Record
+                      </span>
+                      <h2 className="text-lg font-bold text-[#1D3461] font-heading">
+                        Concluded Event Archive — Highlights & Documentation
+                      </h2>
+                    </div>
+                    <Badge variant="teal" className="text-[10px]">
+                      {lifecycle.lifecycle_status}
+                    </Badge>
+                  </div>
+
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    This event has concluded. Verified schedule milestones, prizes, and captured photographs preserved by EDC HITAM are archived below.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <span className="text-[10px] font-mono uppercase text-slate-500 block">
+                        Recorded Participants
+                      </span>
+                      <strong className="text-sm text-[#1D3461] font-mono">
+                        {event.current_registrations || 0} Registered
+                      </strong>
+                    </div>
+                    <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <span className="text-[10px] font-mono uppercase text-slate-500 block">
+                        Media Documentation
+                      </span>
+                      <strong className="text-sm text-[#1D3461] font-mono">
+                        {eventGalleryPhotos.length} Gallery Item{eventGalleryPhotos.length === 1 ? '' : 's'}
+                      </strong>
+                    </div>
+                    <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <span className="text-[10px] font-mono uppercase text-slate-500 block">
+                        Awards & Tracks
+                      </span>
+                      <strong className="text-sm text-[#1D3461] font-mono">
+                        {event.prizes && event.prizes.length > 0
+                          ? `${event.prizes.length} Listed Awards`
+                          : 'Institutional Showcase'}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* About the Event */}
               <div className="space-y-3">
                 <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">About the Event</h2>
@@ -480,19 +540,19 @@ export default function EventDetailPage() {
               {/* Event Agenda & Schedule */}
               {event.agenda && event.agenda.length > 0 && (
                 <div className="space-y-3">
-                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Event Schedule & Sessions</h2>
+                  <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">Event Schedule & Sessions</h2>
                   <div className="space-y-3">
                     {event.agenda.map((slot: any, idx: number) => (
-                      <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-subtle">
+                      <div key={idx} className="p-4 rounded-md bg-white border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                         <div className="space-y-1">
                           <span className="text-xs font-mono font-bold text-[#174581] bg-blue-50 px-2 py-0.5 rounded">
                             {slot.time || slot.time_slot || slot.session_time || 'Session ' + (idx + 1)}
                           </span>
-                          <h4 className="font-bold text-sm text-navy-900">{slot.title || slot.session_title}</h4>
+                          <h3 className="font-bold text-sm text-[#1D3461]">{slot.title || slot.session_title}</h3>
                           {slot.description && <p className="text-xs text-slate-500">{slot.description}</p>}
                         </div>
                         {slot.speaker && (
-                          <span className="text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200 self-start sm:self-center font-medium">
+                          <span className="text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-[#E2E8F0] self-start sm:self-center font-medium">
                             Speaker: {slot.speaker}
                           </span>
                         )}
@@ -505,11 +565,11 @@ export default function EventDetailPage() {
               {/* Speakers, Judges & Mentors */}
               {event.speakers && event.speakers.length > 0 && (
                 <div className="space-y-3">
-                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Distinguished Speakers & Mentors</h2>
+                  <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">Distinguished Speakers & Mentors</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     {event.speakers.map((spk: any, idx: number) => (
-                      <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 text-center space-y-2 shadow-subtle">
-                        <div className="w-16 h-16 rounded-full bg-slate-100 mx-auto overflow-hidden border border-slate-200 flex items-center justify-center relative">
+                      <div key={idx} className="p-4 rounded-md bg-white border border-[#E2E8F0] text-center space-y-2 shadow-xs">
+                        <div className="w-16 h-16 rounded-full bg-slate-100 mx-auto overflow-hidden border border-[#E2E8F0] flex items-center justify-center relative">
                           {spk.photo_url || spk.avatar ? (
                             <Image src={spk.photo_url || spk.avatar} alt={spk.name} width={64} height={64} className="w-full h-full object-cover" />
                           ) : (
@@ -517,7 +577,7 @@ export default function EventDetailPage() {
                           )}
                         </div>
                         <div>
-                          <h4 className="font-bold text-sm text-navy-900">{spk.name}</h4>
+                          <h3 className="font-bold text-sm text-[#1D3461]">{spk.name}</h3>
                           <p className="text-[11px] text-[#437BC1] font-medium">{spk.role || spk.designation || 'Keynote Speaker'}</p>
                           {spk.organization && <p className="text-[10px] text-slate-500">{spk.organization}</p>}
                         </div>
@@ -530,13 +590,13 @@ export default function EventDetailPage() {
               {/* Prizes & Grant Rewards */}
               {event.prizes && event.prizes.length > 0 && (
                 <div className="space-y-3">
-                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Prizes & Grants</h2>
+                  <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">Prizes & Grants</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {event.prizes.map((prz: any, idx: number) => (
-                      <div key={idx} className="p-4 rounded-xl bg-amber-50/50 border border-amber-200/80 text-center space-y-1.5 shadow-subtle">
+                      <div key={idx} className="p-4 rounded-md bg-amber-50/50 border border-amber-200/80 text-center space-y-1.5 shadow-xs">
                         <Trophy className="h-6 w-6 text-amber-600 mx-auto" />
-                        <h4 className="font-bold text-xs uppercase text-amber-900 tracking-wider font-heading">{prz.title || prz.position || 'Prize'}</h4>
-                        <p className="text-lg font-black text-navy-900">{prz.amount || prz.reward}</p>
+                        <h3 className="font-bold text-xs uppercase text-amber-900 tracking-wider font-heading">{prz.title || prz.position || 'Prize'}</h3>
+                        <p className="text-lg font-black text-[#1D3461]">{prz.amount || prz.reward}</p>
                         {prz.description && <p className="text-[11px] text-slate-600">{prz.description}</p>}
                       </div>
                     ))}
@@ -549,8 +609,8 @@ export default function EventDetailPage() {
                 <div className="space-y-6">
                   {event.custom_sections.map((sec: any) => (
                     <div key={sec.id} className="space-y-3">
-                      <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">{sec.title}</h2>
-                      <div className="p-6 rounded-2xl bg-white border border-slate-200 text-sm text-slate-600 leading-relaxed shadow-card whitespace-pre-line">
+                      <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">{sec.title}</h2>
+                      <div className="p-6 rounded-md bg-white border border-[#E2E8F0] text-sm text-slate-600 leading-relaxed shadow-xs whitespace-pre-line">
                         {sec.content}
                       </div>
                     </div>
@@ -563,7 +623,7 @@ export default function EventDetailPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">
+                      <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">
                         Event Photographs & Media Gallery
                       </h2>
                       <p className="text-xs text-slate-500">
@@ -583,17 +643,15 @@ export default function EventDetailPage() {
                           setGalleryLightboxIndex(idx);
                           setGalleryLightboxOpen(true);
                         }}
-                        className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-[4/3] relative group cursor-pointer shadow-subtle hover:shadow-md transition-all"
+                        className="rounded-md overflow-hidden border border-[#E2E8F0] bg-slate-100 aspect-[4/3] relative group cursor-pointer shadow-xs hover:shadow-md transition-all"
                       >
-                        <Image
+                        <ProtectedImage
                           src={img.url}
                           alt={img.caption || img.title || 'Event photograph'}
-                          fill
-                          className="object-cover group-hover:scale-105 transition-transform duration-300"
-                          sizes="(max-width: 768px) 100vw, 33vw"
-                          unoptimized
+                          className="w-full h-full object-cover"
+                          showWatermark={true}
                         />
-                        <div className="absolute top-2 left-2 z-10">
+                        <div className="absolute top-2 left-2 z-20 pointer-events-none">
                           {img.mediaType === 'promotional_asset' ? (
                             <span className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-200 border border-sky-600/50 backdrop-blur-xs font-semibold shadow-xs">
                               Poster / Asset
@@ -604,13 +662,13 @@ export default function EventDetailPage() {
                             </span>
                           )}
                         </div>
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2.5 z-10">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2.5 z-20 pointer-events-none">
                           <span className="inline-flex items-center gap-1 text-[10px] font-mono text-white bg-black/60 px-2 py-0.5 rounded backdrop-blur-xs">
                             <Maximize2 className="h-3 w-3" /> Expand
                           </span>
                         </div>
                         {img.caption && (
-                          <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-1.5 text-white text-[10px] text-center truncate group-hover:opacity-0 transition-opacity">
+                          <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-1.5 text-white text-[10px] text-center truncate group-hover:opacity-0 transition-opacity z-20 pointer-events-none">
                             {img.caption}
                           </div>
                         )}
@@ -623,10 +681,10 @@ export default function EventDetailPage() {
               {/* Ecosystem Sponsors & Partners */}
               {event.sponsors && event.sponsors.length > 0 && (
                 <div className="space-y-3">
-                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Ecosystem Sponsors & Partners</h2>
-                  <div className="flex flex-wrap items-center gap-4 p-5 rounded-2xl bg-white border border-slate-200">
+                  <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">Ecosystem Sponsors & Partners</h2>
+                  <div className="flex flex-wrap items-center gap-4 p-5 rounded-md bg-white border border-[#E2E8F0] shadow-xs">
                     {event.sponsors.map((sp: any, idx: number) => (
-                      <div key={idx} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+                      <div key={idx} className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-slate-700">
                         {sp.logo_url && <Image src={sp.logo_url} alt={sp.name || 'Sponsor'} width={24} height={20} className="h-5 w-auto object-contain" />}
                         <span>{sp.name || sp.organization}</span>
                       </div>
@@ -638,12 +696,12 @@ export default function EventDetailPage() {
               {/* FAQs */}
               {event.faqs && event.faqs.length > 0 && (
                 <div className="space-y-3">
-                  <h2 className="text-xl font-bold text-navy-900 tracking-tight font-heading">Frequently Asked Questions</h2>
+                  <h2 className="text-xl font-bold text-[#1D3461] tracking-tight font-heading">Frequently Asked Questions</h2>
                   <div className="space-y-3">
                     {event.faqs.map((faq: any, i: number) => (
-                      <div key={i} className="p-5 rounded-xl bg-white border border-slate-200 space-y-1.5 shadow-subtle">
-                        <span className="text-sm font-bold text-navy-900 flex items-center gap-2 font-heading">
-                          <HelpCircle className="h-4 w-4 text-teal-600 shrink-0" />
+                      <div key={i} className="p-5 rounded-md bg-white border border-[#E2E8F0] space-y-1.5 shadow-xs">
+                        <span className="text-sm font-bold text-[#1D3461] flex items-center gap-2 font-heading">
+                          <HelpCircle className="h-4 w-4 text-[#437BC1] shrink-0" />
                           {faq.question}
                         </span>
                         <p className="text-xs text-slate-600 leading-relaxed pl-6">
@@ -657,18 +715,18 @@ export default function EventDetailPage() {
 
               {/* Coordinators Contact */}
               {event.coordinators && (
-                <div className="p-5 rounded-xl bg-slate-100 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="p-5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div className="text-xs">
                     <span className="text-slate-500 block font-semibold uppercase tracking-wider text-[10px]">
                       Organizing Committee
                     </span>
-                    <span className="font-bold text-navy-900 text-sm mt-0.5 block font-heading">
+                    <span className="font-bold text-[#1D3461] text-sm mt-0.5 block font-heading">
                       {event.coordinators}
                     </span>
                   </div>
                   <Link 
                     href="/contact"
-                    className="inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs transition-colors"
+                    className="inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50 text-xs transition-colors"
                   >
                     Contact Desk
                   </Link>
@@ -681,8 +739,8 @@ export default function EventDetailPage() {
             <div className="lg:col-span-4">
               <div className="sticky top-28 space-y-6">
                 
-                <Card className="border-slate-200 bg-white shadow-card overflow-hidden">
-                  <CardHeader className="bg-slate-50 border-b border-slate-200">
+                <Card className="border-[#E2E8F0] bg-white shadow-xs overflow-hidden">
+                  <CardHeader className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                         Registration Status
@@ -695,7 +753,7 @@ export default function EventDetailPage() {
                         <Badge variant="danger" className="text-[10px]">Closed</Badge>
                       )}
                     </div>
-                    <CardTitle className="text-2xl font-black text-navy-900 pt-1">
+                    <CardTitle className="text-2xl font-black text-[#1D3461] pt-1">
                       {event.registration_fee_inr === 0 ? 'Free Entry' : `₹${event.registration_fee_inr}`}
                     </CardTitle>
                   </CardHeader>
@@ -703,9 +761,9 @@ export default function EventDetailPage() {
                   <CardContent className="space-y-4 pt-6">
                     <div className="space-y-3 text-xs text-slate-600">
                       <div className="flex items-start gap-2.5">
-                        <Calendar className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" />
+                        <Calendar className="h-4 w-4 text-[#437BC1] shrink-0 mt-0.5" />
                         <div>
-                          <span className="block font-bold text-navy-900">Event Date</span>
+                          <span className="block font-bold text-[#1D3461]">Event Date</span>
                           <span>{new Date(event.start_time).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
                         </div>
                       </div>
@@ -713,15 +771,15 @@ export default function EventDetailPage() {
                       <div className="flex items-start gap-2.5">
                         <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                         <div>
-                          <span className="block font-bold text-navy-900">Registration Deadline</span>
+                          <span className="block font-bold text-[#1D3461]">Registration Deadline</span>
                           <span>{new Date(event.registration_deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
                       </div>
 
                       <div className="flex items-start gap-2.5">
-                        <MapPin className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" />
+                        <MapPin className="h-4 w-4 text-[#437BC1] shrink-0 mt-0.5" />
                         <div>
-                          <span className="block font-bold text-navy-900">Venue</span>
+                          <span className="block font-bold text-[#1D3461]">Venue</span>
                           <span>{event.venue}</span>
                         </div>
                       </div>
@@ -729,7 +787,7 @@ export default function EventDetailPage() {
                       <div className="flex items-start gap-2.5">
                         <Trophy className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                         <div>
-                          <span className="block font-bold text-navy-900">Prize Pool</span>
+                          <span className="block font-bold text-[#1D3461]">Prize Pool</span>
                           <span className="font-semibold text-amber-700">₹{event.prize_pool_inr.toLocaleString('en-IN')} Cash & Grants</span>
                         </div>
                       </div>
@@ -739,16 +797,16 @@ export default function EventDetailPage() {
                     <div className="pt-3 border-t border-slate-100 space-y-1.5">
                       <div className="flex justify-between text-xs text-slate-500 font-medium">
                         <span>Participants Enrolled</span>
-                        <span className="font-semibold text-navy-900">{event.current_registrations} / {event.max_registrations}</span>
+                        <span className="font-semibold text-[#1D3461]">{event.current_registrations} / {event.max_registrations}</span>
                       </div>
                       <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                         <div 
-                          className="h-full bg-teal-600 rounded-full"
+                          className="h-full bg-[#1D3461] rounded-full"
                           style={{ width: `${Math.min(100, (event.current_registrations / event.max_registrations) * 100)}%` }}
                         />
                       </div>
-                      <span className="text-[11px] text-teal-700 font-semibold block text-right">
-                        {event.max_registrations - event.current_registrations} spots left
+                      <span className="text-[11px] text-[#437BC1] font-semibold block text-right">
+                        {Math.max(0, (event.max_registrations || 0) - (event.current_registrations || 0))} spots left
                       </span>
                     </div>
 
@@ -759,7 +817,7 @@ export default function EventDetailPage() {
                           variant="primary" 
                           size="lg" 
                           onClick={() => setIsRegisterModalOpen(true)}
-                          className="w-full justify-center text-sm py-3 shadow-card"
+                          className="w-full justify-center text-sm py-3 shadow-xs"
                         >
                           Register for {event.title}
                         </Button>

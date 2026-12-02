@@ -68,6 +68,69 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Vision, Mission & Institutional Objectives */}
+      <section className="py-12 border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="border-b border-[#E2E8F0] pb-3">
+            <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider">
+              Institutional Mandate
+            </span>
+            <h2 className="text-2xl font-bold text-[#1D3461] font-heading">
+              Vision, Mission &amp; Objectives
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
+              <span className="text-[10px] font-mono uppercase font-bold text-[#437BC1] tracking-wider block">
+                Our Vision
+              </span>
+              <h3 className="text-base font-bold text-[#1D3461] font-heading">
+                Student-Led DeepTech &amp; Venture Creation
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                To cultivate an engineering-first entrepreneurial culture at HITAM where students identify practical regional and industrial problems and build sustainable technology ventures.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
+              <span className="text-[10px] font-mono uppercase font-bold text-[#437BC1] tracking-wider block">
+                Our Mission
+              </span>
+              <h3 className="text-base font-bold text-[#1D3461] font-heading">
+                Structured Foundry &amp; Makerspace Access
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                To bridge classroom theory and product commercialization by providing open laboratory bays, faculty and industry mentorship, peer co-founder networks, and patent support.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
+              <span className="text-[10px] font-mono uppercase font-bold text-[#437BC1] tracking-wider block">
+                Core Objectives
+              </span>
+              <h3 className="text-base font-bold text-[#1D3461] font-heading">
+                Campus-Wide Innovation Outcomes
+              </h3>
+              <ul className="space-y-1.5 text-xs text-slate-600">
+                <li className="flex items-start gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#437BC1] shrink-0 mt-0.5" />
+                  <span>Foster interdisciplinary student teams across branches.</span>
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#437BC1] shrink-0 mt-0.5" />
+                  <span>Support prototype validation through makerspace bays.</span>
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#437BC1] shrink-0 mt-0.5" />
+                  <span>Connect teams with state ecosystem grants and conclaves.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 4 Pillars Grid */}
       <section id="catalyst" className="py-12 border-b border-[#E2E8F0] scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
