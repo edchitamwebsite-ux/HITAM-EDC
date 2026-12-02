@@ -101,6 +101,17 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
       if (res.ok) {
         const data = await res.json();
         if (data && data.id) {
+          if (data.event) {
+            const lc = computeEventLifecycle(data.event, new Date());
+            if (
+              lc.lifecycle_status === 'Completed' ||
+              lc.lifecycle_status === 'Cancelled' ||
+              lc.lifecycle_status === 'Archived'
+            ) {
+              setAnnouncement(null);
+              return;
+            }
+          }
           setAnnouncement(data);
           checkDismissal(data);
         }
@@ -155,6 +166,8 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
   };
 
   if (!isOpen || !announcement) return null;
+
+  const safeCtaUrl = sanitizeExternalUrl(announcement.cta_url);
 
   return (
     <div className="announcement-popup fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
@@ -259,9 +272,9 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
               Dismiss
             </Button>
 
-            {announcement.cta_url && (
+            {safeCtaUrl && (
               <Link 
-                href={announcement.cta_url}
+                href={safeCtaUrl}
                 onClick={() => handleDismiss(false)}
                 className="flex-1 sm:flex-initial inline-flex items-center justify-center font-semibold rounded-md bg-[#437BC1] hover:bg-[#174581] text-white border border-[#174581] shadow-sm text-xs py-2 px-3 gap-1.5 transition-colors"
               >
