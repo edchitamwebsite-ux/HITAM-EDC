@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { getEvents } from '@/lib/data-store';
 import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { Button } from '@/components/ui/Button';
@@ -23,6 +22,7 @@ import { EventItem } from '@/types';
 import { computeEventLifecycle } from '@/lib/event-manager';
 import { EventGalleryLightbox, GalleryItem } from '@/components/events/EventGalleryLightbox';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ProtectedImage } from '@/components/security/ProtectedImage';
 
 export default function EventsDirectoryPage() {
   const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
@@ -80,14 +80,20 @@ export default function EventsDirectoryPage() {
     ? pastEvents 
     : publishedEvents
   ).filter((event) => {
-    const matchesCat = 
-      selectedCategory === 'All' || 
-      (selectedCategory === 'Conclaves' && (event.category === 'Flagship_Conclave' || event.category === 'Networking')) ||
-      (selectedCategory === 'Hackathons' && event.category === 'Hackathon') ||
-      (selectedCategory === 'Workshops' && event.category === 'Workshop') ||
-      (selectedCategory === 'Seminars' && (event.category === 'Seminar' || event.category === 'Webinar' || event.category === 'Guest_Lecture')) ||
-      (selectedCategory === 'Bootcamps' && (event.category === 'Bootcamp' || event.category === 'Workshop_Bootcamp')) ||
-      (selectedCategory === 'Competitions' && (event.category === 'Competition' || event.category === 'Pitch_Showdown'));
+    const rawCat = String(event.category || '');
+    const normalizedCat = rawCat.replace(/_/g, ' ').toLowerCase();
+    const selLower = selectedCategory.replace(/_/g, ' ').toLowerCase();
+
+    const matchesCat =
+      selectedCategory === 'All' ||
+      (selectedCategory === 'Conclaves' && (rawCat === 'Flagship_Conclave' || rawCat === 'Networking')) ||
+      (selectedCategory === 'Hackathons' && (rawCat === 'Hackathon' || rawCat === 'Ideathon')) ||
+      (selectedCategory === 'Workshops' && rawCat === 'Workshop') ||
+      (selectedCategory === 'Seminars' && (rawCat === 'Seminar' || rawCat === 'Webinar' || rawCat === 'Guest_Lecture' || rawCat === 'Fireside_Chat' || rawCat === 'Panel_Discussion')) ||
+      (selectedCategory === 'Bootcamps' && (rawCat === 'Bootcamp' || rawCat === 'Workshop_Bootcamp' || rawCat === 'Design_Sprint')) ||
+      (selectedCategory === 'Competitions' && (rawCat === 'Competition' || rawCat === 'Pitch_Showdown' || rawCat === 'Demo_Day')) ||
+      rawCat === selectedCategory ||
+      normalizedCat === selLower;
     
     const matchesSearch = 
       event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -392,17 +398,17 @@ export default function EventsDirectoryPage() {
                 onClick={() => handleOpenLightbox(idx)}
                 className="group relative rounded-md border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#376996]/60 transition-colors cursor-pointer flex flex-col"
               >
-                {/* Photo Preview Container */}
+                {/* Photo Preview Container (Canvas Protected) */}
                 <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
-                  <Image
+                  <ProtectedImage
                     src={item.url}
                     alt={item.title || 'Event Photograph'}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-                    unoptimized
+                    objectFit="cover"
+                    aspectRatioClass="w-full h-full"
+                    showWatermark={true}
+                    enableAntiCapture={true}
                   />
-                  <div className="absolute inset-0 bg-[#1D3461]/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                  <div className="absolute inset-0 z-10 bg-[#1D3461]/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3 pointer-events-none">
                     <span className="inline-flex items-center gap-1 text-[10px] font-mono text-white bg-[#1D3461]/90 px-2 py-0.5 rounded">
                       <Maximize2 className="h-3 w-3" /> Expand
                     </span>

@@ -14,6 +14,8 @@ import { EventPreviewModal } from '@/components/events/EventPreviewModal';
 import { EventStatusOverrideModal } from '@/components/events/EventStatusOverrideModal';
 import { ImageSelectorModal } from '@/components/ui/ImageSelectorModal';
 import { REPOSITORY_IMAGE_ASSETS, RepositoryAsset } from '@/lib/asset-registry';
+import { STARTUP_SECTORS, STARTUP_STAGES, DEFAULT_EVENT_CATEGORIES, MENTOR_CATEGORIES } from '@/lib/constants';
+import { ProtectedImage } from '@/components/security/ProtectedImage';
 import { 
   computeEventLifecycle, 
   createTemplateFromEvent, 
@@ -39,9 +41,11 @@ import {
   HeroConfig,
   getStartups, 
   saveStartup, 
+  saveStartupAsync,
   deleteStartup,
   getMentors, 
   saveMentor, 
+  saveMentorAsync,
   deleteMentor, 
   MentorMember,
   getEvents, 
@@ -200,13 +204,92 @@ export default function AdminConsolePage() {
   
   // Media Assets & Image Selector State
   const [isImageSelectorOpen, setIsImageSelectorOpen] = React.useState(false);
-  const [imageSelectorTarget, setImageSelectorTarget] = React.useState<'poster' | 'banner' | 'gallery'>('poster');
-  const [imageSelectorTitle, setImageSelectorTitle] = React.useState('Select Image from Repository');
+  const [imageSelectorTarget, setImageSelectorTarget] = React.useState<'poster' | 'banner' | 'gallery' | 'mentor_image' | 'startup_logo'>('poster');
+  const [imageSelectorTitle, setImageSelectorTitle] = React.useState('Select or Upload Image');
   const [mediaAssetCategoryFilter, setMediaAssetCategoryFilter] = React.useState('all');
   const [mediaAssetSearchQuery, setMediaAssetSearchQuery] = React.useState('');
   const [copiedAssetPath, setCopiedAssetPath] = React.useState<string | null>(null);
+  const [allMediaAssets, setAllMediaAssets] = React.useState<RepositoryAsset[]>(REPOSITORY_IMAGE_ASSETS);
+  const [cloudUploadFolder, setCloudUploadFolder] = React.useState<'events' | 'team' | 'startups' | 'brand' | 'gallery'>('events');
+  const [isUploadingCloudAsset, setIsUploadingCloudAsset] = React.useState(false);
+  const [cloudUploadMessage, setCloudUploadMessage] = React.useState<string | null>(null);
   const [isUploadingGalleryImage, setIsUploadingGalleryImage] = React.useState(false);
   const [galleryUploadError, setGalleryUploadError] = React.useState<string | null>(null);
+  const [isSavingStartup, setIsSavingStartup] = React.useState(false);
+  const [startupSaveError, setStartupSaveError] = React.useState<string | null>(null);
+  const [isSavingMentor, setIsSavingMentor] = React.useState(false);
+  const [mentorSaveError, setMentorSaveError] = React.useState<string | null>(null);
+  const [isUploadingMentorImage, setIsUploadingMentorImage] = React.useState(false);
+
+  const toLocalDatetimeInput = (isoVal?: string) => {
+    if (!isoVal) return '';
+    const d = new Date(isoVal);
+    if (isNaN(d.getTime())) return isoVal.slice(0, 16);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const refreshCloudAssets = React.useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/assets');
+      if (res.ok) {
+        const json = await res.json().catch(() => null);
+        if (json?.success && Array.isArray(json.assets)) {
+          setAllMediaAssets(json.assets);
+        }
+      }
+    } catch {}
+  }, []);
+
+  const handleStandaloneCloudUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingCloudAsset(true);
+    setCloudUploadMessage(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', cloudUploadFolder);
+      formData.append('media_type', cloudUploadFolder === 'events' ? 'promotional_asset' : 'event_photograph');
+      const res = await fetch('/api/admin/gallery/upload', { method: 'POST', body: formData });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Upload failed');
+      }
+      setCloudUploadMessage(`Uploaded "${file.name}" cleanly to Cloud Storage (${cloudUploadFolder}/).`);
+      await refreshCloudAssets();
+    } catch (err: any) {
+      setCloudUploadMessage(`Error: ${err?.message || 'Upload failed'}`);
+    } finally {
+      setIsUploadingCloudAsset(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleMentorImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingMentor) return;
+    setIsUploadingMentorImage(true);
+    setMentorSaveError(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', 'team');
+      formData.append('media_type', 'event_photograph');
+      const res = await fetch('/api/admin/gallery/upload', { method: 'POST', body: formData });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success || !data?.asset?.url) {
+        throw new Error(data?.error || 'Photo upload failed');
+      }
+      setEditingMentor({ ...editingMentor, image: data.asset.url });
+      refreshCloudAssets();
+    } catch (err: any) {
+      setMentorSaveError(err?.message || 'Failed to upload photo');
+    } finally {
+      setIsUploadingMentorImage(false);
+      e.target.value = '';
+    }
+  };
 
   const handleGalleryFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -216,6 +299,7 @@ export default function AdminConsolePage() {
     try {
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('folder', 'gallery');
       formData.append('media_type', 'event_photograph');
       formData.append('caption', file.name.replace(/\.[^/.]+$/, ''));
       if (editingEvent.id) {
@@ -244,6 +328,7 @@ export default function AdminConsolePage() {
         ...editingEvent,
         gallery_images: [...(editingEvent.gallery_images || []), newPhoto as any],
       });
+      refreshCloudAssets();
     } catch (err: any) {
       setGalleryUploadError(err.message || 'Failed to upload image');
     } finally {
@@ -256,9 +341,7 @@ export default function AdminConsolePage() {
   const [eventModalSubTab, setEventModalSubTab] = React.useState<'general' | 'schedule' | 'registration' | 'placement' | 'gallery_sections'>('general');
   const [newCustomCategoryInput, setNewCustomCategoryInput] = React.useState('');
   const [isAddingCustomCategory, setIsAddingCustomCategory] = React.useState(false);
-  const [customCategoriesList, setCustomCategoriesList] = React.useState<string[]>([
-    'Workshop', 'Hackathon', 'Seminar', 'Webinar', 'Bootcamp', 'Competition', 'Guest_Lecture', 'Networking', 'Flagship_Conclave'
-  ]);
+  const [customCategoriesList, setCustomCategoriesList] = React.useState<string[]>(DEFAULT_EVENT_CATEGORIES);
 
   // Event List Filters
   const [eventSearchQuery, setEventSearchQuery] = React.useState('');
@@ -349,10 +432,11 @@ export default function AdminConsolePage() {
     setIsMounted(true);
     reloadAllData();
     syncFromSupabase(true);
+    refreshCloudAssets();
     const handleUpdate = () => reloadAllData();
     window.addEventListener('edc_store_updated', handleUpdate);
     return () => window.removeEventListener('edc_store_updated', handleUpdate);
-  }, [reloadAllData]);
+  }, [reloadAllData, refreshCloudAssets]);
 
   // =========================================================================
   // ACTIONS: HERO & BROADCAST
@@ -450,15 +534,19 @@ export default function AdminConsolePage() {
   // ACTIONS: STARTUPS
   // =========================================================================
   const handleOpenStartupModal = (st?: Startup) => {
+    setStartupSaveError(null);
     if (st) {
       setEditingStartup(st);
     } else {
       setEditingStartup({
-        id: `st-${Date.now()}`,
+        id: typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `st-${Date.now()}`,
         user_id: 'master-admin',
         name: '',
         tagline: '',
         description: '',
+        problem: '',
+        solution: '',
+        target_audience: '',
         sector: 'AgriTech',
         stage: 'MVP_Built',
         founded_year: 2026,
@@ -466,6 +554,13 @@ export default function AdminConsolePage() {
         co_founders_count: 1,
         traction_metric: 'Campus Prototype Tested',
         funding_raised_inr: 0,
+        logo_url: '',
+        website_url: '',
+        github_url: '',
+        deck_url: '',
+        trl_level: 3,
+        patents_filed: 0,
+        pilots_deployed: 0,
         is_incubated: true,
         incubation_cohort: 'Catalyst Cohort V',
         lab_allocated: 'Green Campus Makerspace Bay 3',
@@ -478,12 +573,22 @@ export default function AdminConsolePage() {
     setIsStartupModalOpen(true);
   };
 
-  const handleSaveStartupModal = (e: React.FormEvent) => {
+  const handleSaveStartupModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStartup || !editingStartup.name) return;
-    saveStartup(editingStartup);
-    setIsStartupModalOpen(false);
-    setEditingStartup(null);
+    setIsSavingStartup(true);
+    setStartupSaveError(null);
+    try {
+      const res = await saveStartupAsync(editingStartup);
+      if (!res.success) {
+        setStartupSaveError(res.error || 'Failed to save venture to Supabase.');
+        return;
+      }
+      setIsStartupModalOpen(false);
+      setEditingStartup(null);
+    } finally {
+      setIsSavingStartup(false);
+    }
   };
 
   const handleDeleteStartup = (id: string, name: string) => {
@@ -563,6 +668,7 @@ export default function AdminConsolePage() {
   // ACTIONS: MENTORS & GOVERNANCE
   // =========================================================================
   const handleOpenMentorModal = (mentor?: MentorMember) => {
+    setMentorSaveError(null);
     if (mentor) {
       setEditingMentor(mentor);
     } else {
@@ -574,18 +680,30 @@ export default function AdminConsolePage() {
         department: 'HITAM Hyderabad',
         affiliation: 'Faculty Advisory Board',
         responsibility: '',
+        bio: '',
+        image: '',
         email: '',
       });
     }
     setIsMentorModalOpen(true);
   };
 
-  const handleSaveMentorModal = (e: React.FormEvent) => {
+  const handleSaveMentorModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMentor || !editingMentor.name || !editingMentor.role) return;
-    saveMentor(editingMentor);
-    setIsMentorModalOpen(false);
-    setEditingMentor(null);
+    setIsSavingMentor(true);
+    setMentorSaveError(null);
+    try {
+      const res = await saveMentorAsync(editingMentor);
+      if (!res.success) {
+        setMentorSaveError(res.error || 'Failed to save member profile to Supabase.');
+        return;
+      }
+      setIsMentorModalOpen(false);
+      setEditingMentor(null);
+    } finally {
+      setIsSavingMentor(false);
+    }
   };
 
   const handleDeleteMentor = (id: string, name: string) => {
@@ -1737,7 +1855,7 @@ export default function AdminConsolePage() {
           )}
 
           {/* =====================================================================
-              TAB 14: MEDIA ASSETS & GITHUB IMAGE DIRECTORY
+              TAB 14: MEDIA ASSETS & CLOUD UPLOAD DIRECTORY
           ===================================================================== */}
           {activeTab === 'media_assets' && (
             <div className="space-y-6 max-w-6xl">
@@ -1747,68 +1865,86 @@ export default function AdminConsolePage() {
                     Asset Management
                   </span>
                   <h2 className="text-xl font-bold text-[#1D3461] font-heading">
-                    Media Assets & GitHub Image Directory ({REPOSITORY_IMAGE_ASSETS.length})
+                    Media Library & Cloud Storage ({allMediaAssets.length})
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Committed repository assets in public/images/. Add new image files to the repository to make them available across all events and pages.
+                    Upload new images directly to Supabase Cloud Storage or browse repository assets for Events, Team Portraits, and Startups.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="steel-primary"
-                    size="sm"
-                    onClick={() => {
-                      setImageSelectorTitle('Repository Image Explorer');
-                      setIsImageSelectorOpen(true);
-                    }}
-                    className="text-xs font-bold gap-1.5 shadow-xs"
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={cloudUploadFolder}
+                    onChange={(e) => setCloudUploadFolder(e.target.value as any)}
+                    className="p-1.5 bg-white border border-[#E2E8F0] rounded-md text-xs font-mono text-[#1D3461]"
                   >
-                    <ImageIcon className="h-4 w-4" />
-                    <span>Open Image Selector</span>
-                  </Button>
+                    <option value="events">events/</option>
+                    <option value="team">team/</option>
+                    <option value="startups">startups/</option>
+                    <option value="brand">brand/</option>
+                    <option value="gallery">gallery/</option>
+                  </select>
+
+                  <label className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer transition-colors ${isUploadingCloudAsset ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-[#1D3461] hover:bg-[#174581] text-white'}`}>
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{isUploadingCloudAsset ? 'Uploading...' : 'Upload Image'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      className="hidden"
+                      disabled={isUploadingCloudAsset}
+                      onChange={handleStandaloneCloudUpload}
+                    />
+                  </label>
                 </div>
               </div>
+
+              {cloudUploadMessage && (
+                <div className={`p-3 rounded-md border text-xs font-medium ${cloudUploadMessage.startsWith('Error:') ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}`}>
+                  {cloudUploadMessage}
+                </div>
+              )}
 
               {/* GitHub Image Directory Conventions Guide */}
               <Card className="p-5 border-blue-200 bg-blue-50/40 space-y-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#174581] font-heading">
                   <Folder className="h-4 w-4 text-[#174581]" />
-                  <span>GitHub Repository Image Directory Conventions</span>
+                  <span>Media Folders & Repository Paths</span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-700">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-slate-700">
                   <div className="p-3 bg-white rounded border border-blue-200 space-y-1">
-                    <span className="font-bold text-[#174581] block font-mono text-[11px]">public/images/events/</span>
-                    <p className="text-slate-600 text-[11px]">Store event posters, cover banners, and hackathon highlights. Web path: <code>/images/events/filename.png</code></p>
+                    <span className="font-bold text-[#174581] block font-mono text-[11px]">events/ &amp; gallery/</span>
+                    <p className="text-slate-600 text-[11px]">Event posters, banners, and retrospective photography.</p>
                   </div>
                   <div className="p-3 bg-white rounded border border-blue-200 space-y-1">
-                    <span className="font-bold text-[#174581] block font-mono text-[11px]">public/images/brand/</span>
-                    <p className="text-slate-600 text-[11px]">Store institutional logos, crests, and emblems. Web path: <code>/images/brand/filename.png</code></p>
+                    <span className="font-bold text-[#174581] block font-mono text-[11px]">team/</span>
+                    <p className="text-slate-600 text-[11px]">Faculty advisory, council, and mentor portraits.</p>
                   </div>
                   <div className="p-3 bg-white rounded border border-blue-200 space-y-1">
-                    <span className="font-bold text-[#174581] block font-mono text-[11px]">public/images/team/</span>
-                    <p className="text-slate-600 text-[11px]">Store faculty advisors, student presidents, and mentor portraits. Web path: <code>/images/team/filename.png</code></p>
+                    <span className="font-bold text-[#174581] block font-mono text-[11px]">startups/</span>
+                    <p className="text-slate-600 text-[11px]">Incubated startup logos and product hardware shots.</p>
+                  </div>
+                  <div className="p-3 bg-white rounded border border-blue-200 space-y-1">
+                    <span className="font-bold text-[#174581] block font-mono text-[11px]">brand/</span>
+                    <p className="text-slate-600 text-[11px]">Institutional crests, seals, and partner badges.</p>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-500 font-mono">
-                  Tip: When pushing new images to GitHub, they become immediately accessible by entering or selecting their relative web path (/images/...).
-                </p>
               </Card>
 
               {/* Filter and Search Bar */}
-              <div className="p-4 bg-white border border-slate-200 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
+              <div className="p-4 bg-white border border-[#E2E8F0] rounded-md flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  {['all', 'events', 'brand', 'team'].map((cat) => (
+                  {['all', 'events', 'team', 'brand', 'other'].map((cat) => (
                     <button
                       key={cat}
                       onClick={() => setMediaAssetCategoryFilter(cat)}
                       className={`px-3 py-1.5 rounded-md text-xs font-bold uppercase font-mono transition-colors ${
                         mediaAssetCategoryFilter === cat
-                          ? 'bg-[#174581] text-white shadow-xs'
+                          ? 'bg-[#174581] text-white'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
-                      {cat === 'all' ? 'All Assets' : cat}
+                      {cat === 'all' ? 'All Assets' : cat === 'other' ? 'Startups / Uploads' : cat}
                     </button>
                   ))}
                 </div>
@@ -1820,14 +1956,14 @@ export default function AdminConsolePage() {
                     placeholder="Search asset filename or path..."
                     value={mediaAssetSearchQuery}
                     onChange={(e) => setMediaAssetSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#437BC1] focus:bg-white font-mono"
+                    className="w-full pl-9 pr-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-slate-800 focus:outline-none focus:border-[#437BC1] focus:bg-white font-mono"
                   />
                 </div>
               </div>
 
               {/* Assets Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                {REPOSITORY_IMAGE_ASSETS
+                {allMediaAssets
                   .filter(a => {
                     const matchesCat = mediaAssetCategoryFilter === 'all' || a.category === mediaAssetCategoryFilter;
                     const matchesSearch = 
@@ -1836,13 +1972,14 @@ export default function AdminConsolePage() {
                     return matchesCat && matchesSearch;
                   })
                   .map((asset) => (
-                    <Card key={asset.id} className="p-3 border-slate-200 flex flex-col justify-between hover:shadow-md transition-shadow group">
+                    <Card key={asset.id} className="p-3 border-[#E2E8F0] flex flex-col justify-between group">
                       <div className="relative w-full h-28 bg-slate-100 rounded overflow-hidden flex items-center justify-center p-1.5 mb-2">
                         <NextImage
                           src={asset.path}
                           alt={asset.name}
                           fill
-                          className="object-contain p-1.5 group-hover:scale-105 transition-transform"
+                          unoptimized
+                          className="object-contain p-1.5"
                           sizes="(max-width: 768px) 50vw, 25vw"
                         />
                       </div>
@@ -2245,9 +2382,9 @@ export default function AdminConsolePage() {
                     className="p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
                   >
                     <option value="All">All Categories</option>
-                    <option value="Faculty Advisory">Faculty Advisory</option>
-                    <option value="Student Steering Committee">Student Steering Committee</option>
-                    <option value="Industry Mentor">Industry Mentor</option>
+                    {MENTOR_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
                   </select>
 
                   <Button
@@ -2268,27 +2405,43 @@ export default function AdminConsolePage() {
                   .filter(m => mentorCategoryFilter === 'All' || m.category === mentorCategoryFilter)
                   .map((m) => (
                     <div key={m.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC]">
-                      <div className="space-y-1 max-w-xl">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono font-bold text-[#437BC1] uppercase">
-                            {m.role}
-                          </span>
-                          <Badge variant="teal" className="text-[10px]">{m.category}</Badge>
+                      <div className="flex items-start gap-3.5 max-w-2xl">
+                        <div className="h-12 w-12 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+                          {m.image ? (
+                            <NextImage
+                              src={m.image}
+                              alt={m.name}
+                              width={48}
+                              height={48}
+                              unoptimized
+                              className="w-12 h-12 object-cover"
+                            />
+                          ) : (
+                            <span>{m.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span>
+                          )}
                         </div>
-                        <h4 className="text-base font-bold text-[#1D3461] font-heading">
-                          {m.name}
-                        </h4>
-                        <p className="text-xs text-slate-500 font-mono">
-                          {m.department} · {m.affiliation}
-                        </p>
-                        <p className="text-xs text-slate-600">
-                          {m.responsibility || m.bio}
-                        </p>
-                        {m.email && (
-                          <span className="text-[11px] font-mono text-[#174581]">
-                            {m.email}
-                          </span>
-                        )}
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[10px] font-mono font-bold text-[#437BC1] uppercase">
+                              {m.role}
+                            </span>
+                            <Badge variant="steel" className="text-[10px]">{m.category}</Badge>
+                          </div>
+                          <h4 className="text-base font-bold text-[#1D3461] font-heading">
+                            {m.name}
+                          </h4>
+                          <p className="text-xs text-slate-500 font-mono">
+                            {[m.department, m.affiliation].filter(Boolean).join(' · ')}
+                          </p>
+                          <p className="text-xs text-slate-600">
+                            {m.responsibility || m.bio}
+                          </p>
+                          {m.email && (
+                            <span className="text-[11px] font-mono text-[#174581]">
+                              {m.email}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
@@ -2363,7 +2516,7 @@ export default function AdminConsolePage() {
 
                   <div className="flex items-center gap-2">
                     <Button
-                      variant="outline-dark"
+                      variant="outline-light"
                       size="sm"
                       onClick={() => setIsTemplateStudioOpen(true)}
                       className="text-xs font-bold gap-1.5"
@@ -4567,7 +4720,7 @@ export default function AdminConsolePage() {
       <Modal
         isOpen={isStartupModalOpen}
         onClose={() => setIsStartupModalOpen(false)}
-        maxWidth="lg"
+        maxWidth="xl"
       >
         <div className="space-y-4">
           <div className="border-b border-[#E2E8F0] pb-2">
@@ -4579,8 +4732,51 @@ export default function AdminConsolePage() {
             </h3>
           </div>
 
+          {startupSaveError && (
+            <div className="p-2.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+              {startupSaveError}
+            </div>
+          )}
+
           {editingStartup && (
             <form onSubmit={handleSaveStartupModal} className="space-y-3 text-xs">
+              {/* Brand Logo / Emblem Upload */}
+              <div className="p-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="h-14 w-14 rounded-md border border-[#E2E8F0] bg-white flex items-center justify-center shrink-0 overflow-hidden">
+                  {editingStartup.logo_url ? (
+                    <NextImage src={editingStartup.logo_url} alt={editingStartup.name || 'Startup Logo'} width={56} height={56} unoptimized className="w-14 h-14 object-contain p-1" />
+                  ) : (
+                    <Rocket className="h-5 w-5 text-[#437BC1]" />
+                  )}
+                </div>
+                <div className="flex-1 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="font-bold text-slate-700">Venture Logo / Visual Asset</label>
+                    <Button
+                      type="button"
+                      variant="outline-light"
+                      size="sm"
+                      onClick={() => {
+                        setImageSelectorTarget('startup_logo');
+                        setImageSelectorTitle('Upload or Pick Venture Logo');
+                        setIsImageSelectorOpen(true);
+                      }}
+                      className="text-[11px] font-bold gap-1 py-1"
+                    >
+                      <ImageIcon className="h-3 w-3 text-[#174581]" />
+                      <span>Upload / Select Image</span>
+                    </Button>
+                  </div>
+                  <input
+                    type="text"
+                    value={editingStartup.logo_url || ''}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, logo_url: e.target.value })}
+                    placeholder="Optional image URL or upload via picker"
+                    className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded font-mono text-[11px]"
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Venture Name *</label>
@@ -4600,20 +4796,14 @@ export default function AdminConsolePage() {
                     onChange={(e) => setEditingStartup({ ...editingStartup, sector: e.target.value as any })}
                     className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
                   >
-                    <option value="AgriTech">AgriTech</option>
-                    <option value="CleanTech_Hardware">CleanTech Hardware</option>
-                    <option value="AI_SaaS">AI & SaaS</option>
-                    <option value="Consumer_D2C">Consumer D2C</option>
-                    <option value="DeepTech">DeepTech</option>
-                    <option value="HealthTech">HealthTech</option>
-                    <option value="EdTech">EdTech</option>
-                    <option value="FinTech">FinTech</option>
-                    <option value="BioTech_Robotics">BioTech & Robotics</option>
+                    {STARTUP_SECTORS.map((s) => (
+                      <option key={s.value} value={s.value}>{s.label}</option>
+                    ))}
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Stage</label>
                   <select
@@ -4621,13 +4811,9 @@ export default function AdminConsolePage() {
                     onChange={(e) => setEditingStartup({ ...editingStartup, stage: e.target.value as any })}
                     className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
                   >
-                    <option value="Ideation">Ideation</option>
-                    <option value="Problem_Validated">Problem Validated</option>
-                    <option value="MVP_Built">MVP Built</option>
-                    <option value="Pre_Seed">Pre-Seed</option>
-                    <option value="Early_Traction">Early Traction</option>
-                    <option value="Seed_Funded">Seed Funded</option>
-                    <option value="Series_A_Plus">Series A+</option>
+                    {STARTUP_STAGES.map((st) => (
+                      <option key={st.value} value={st.value}>{st.label}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -4637,43 +4823,102 @@ export default function AdminConsolePage() {
                     type="text"
                     value={editingStartup.incubation_cohort || ''}
                     onChange={(e) => setEditingStartup({ ...editingStartup, incubation_cohort: e.target.value })}
-                    placeholder="e.g. Catalyst Cohort IV"
+                    placeholder="e.g. Catalyst Cohort V"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Assigned Makerspace Lab</label>
+                  <input
+                    type="text"
+                    value={editingStartup.lab_allocated || ''}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, lab_allocated: e.target.value })}
+                    placeholder="e.g. Bay 03 · Edge AI Rig"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Founders (Names &amp; Batch)</label>
+                  <input
+                    type="text"
+                    value={Array.isArray(editingStartup.founder_names) ? editingStartup.founder_names.join(', ') : editingStartup.founder_names}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, founder_names: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+                    placeholder="Founder 1 (CSE 2026), Founder 2 (ECE 2026)"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Tech Stack / Open Skills Needed</label>
+                  <input
+                    type="text"
+                    value={Array.isArray(editingStartup.skills_needed) ? editingStartup.skills_needed.join(', ') : ''}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, skills_needed: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+                    placeholder="Firmware, React, CAD, Embedded IoT"
                     className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Founders (Names & Batch)</label>
-                <input
-                  type="text"
-                  value={Array.isArray(editingStartup.founder_names) ? editingStartup.founder_names.join(', ') : editingStartup.founder_names}
-                  onChange={(e) => setEditingStartup({ ...editingStartup, founder_names: e.target.value.split(',').map(s => s.trim()) })}
-                  placeholder="Sai Kiran Reddy (ECE 2026), Manoj Varma (CSE 2026)"
-                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Tagline / One-Liner</label>
+                  <input
+                    type="text"
+                    value={editingStartup.tagline || ''}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, tagline: e.target.value })}
+                    placeholder="Concise summary of the venture..."
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Traction Metric</label>
+                  <input
+                    type="text"
+                    value={editingStartup.traction_metric || ''}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, traction_metric: e.target.value })}
+                    placeholder="e.g. Campus Pilot Tested · Prototype Active"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Tagline / One-Liner</label>
-                <input
-                  type="text"
-                  value={editingStartup.tagline || ''}
-                  onChange={(e) => setEditingStartup({ ...editingStartup, tagline: e.target.value })}
-                  placeholder="Autonomous IoT soil nutrient telemetry..."
-                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Traction Metric</label>
-                <input
-                  type="text"
-                  value={editingStartup.traction_metric || ''}
-                  onChange={(e) => setEditingStartup({ ...editingStartup, traction_metric: e.target.value })}
-                  placeholder="e.g. ₹18.4L ARR • 14 Pilot Villages in Medchal"
-                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Website / Demo URL</label>
+                  <input
+                    type="url"
+                    value={editingStartup.website_url || ''}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, website_url: e.target.value })}
+                    placeholder="https://..."
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Pitch Deck URL</label>
+                  <input
+                    type="url"
+                    value={editingStartup.deck_url || ''}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, deck_url: e.target.value })}
+                    placeholder="https://drive.google.com/..."
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Funding Facilitated (INR)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editingStartup.funding_raised_inr || 0}
+                    onChange={(e) => setEditingStartup({ ...editingStartup, funding_raised_inr: Number(e.target.value) })}
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
+                  />
+                </div>
               </div>
 
               <div>
@@ -4690,8 +4935,8 @@ export default function AdminConsolePage() {
                 <Button type="button" variant="outline" size="sm" onClick={() => setIsStartupModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
-                  Save Venture
+                <Button type="submit" variant="steel-primary" size="sm" disabled={isSavingStartup} className="font-bold">
+                  {isSavingStartup ? 'Saving to Supabase...' : 'Save Venture'}
                 </Button>
               </div>
             </form>
@@ -4797,60 +5042,128 @@ export default function AdminConsolePage() {
       </Modal>
 
       {/* =========================================================================
-          MODAL: CREATE / EDIT MENTOR
+          MODAL: CREATE / EDIT TEAM & GOVERNANCE MEMBER
       ========================================================================= */}
       <Modal
         isOpen={isMentorModalOpen}
         onClose={() => setIsMentorModalOpen(false)}
-        maxWidth="md"
+        maxWidth="lg"
       >
         <div className="space-y-4">
           <div className="border-b border-[#E2E8F0] pb-2">
             <span className="text-[10px] font-mono uppercase text-[#437BC1] font-bold">
-              Governance Profile
+              Governance &amp; Team Profile
             </span>
             <h3 className="text-lg font-bold text-[#1D3461] font-heading">
-              {editingMentor?.name ? `Edit: ${editingMentor.name}` : 'Add Governance Member'}
+              {editingMentor?.name ? `Edit: ${editingMentor.name}` : 'Add Team / Governance Member'}
             </h3>
           </div>
 
+          {mentorSaveError && (
+            <div className="p-2.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+              {mentorSaveError}
+            </div>
+          )}
+
           {editingMentor && (
             <form onSubmit={handleSaveMentorModal} className="space-y-3 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={editingMentor.name}
-                  onChange={(e) => setEditingMentor({ ...editingMentor, name: e.target.value })}
-                  placeholder="e.g. Dr. J. Shiva Kumar"
-                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
-                />
-              </div>
+              {/* Portrait Upload / Picker + Protected Preview */}
+              <div className="p-3.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="h-20 w-20 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-lg flex items-center justify-center shrink-0 overflow-hidden">
+                  {editingMentor.image ? (
+                    <ProtectedImage
+                      src={editingMentor.image}
+                      alt={editingMentor.name || 'Team Member'}
+                      objectFit="cover"
+                      aspectRatioClass="w-20 h-20"
+                      showWatermark={false}
+                      enableAntiCapture={false}
+                    />
+                  ) : (
+                    <span>
+                      {(editingMentor.name || 'TM').split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}
+                    </span>
+                  )}
+                </div>
 
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Role / Designation *</label>
-                <input
-                  type="text"
-                  required
-                  value={editingMentor.role}
-                  onChange={(e) => setEditingMentor({ ...editingMentor, role: e.target.value })}
-                  placeholder="e.g. Dean — Innovation, Incubation & Entrepreneurship"
-                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
-                />
+                <div className="flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="font-bold text-slate-700">Member Portrait Photo</label>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <label className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer transition-colors ${isUploadingMentorImage ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-[#1D3461] hover:bg-[#174581] text-white'}`}>
+                        <Upload className="h-3 w-3" />
+                        <span>{isUploadingMentorImage ? 'Uploading...' : 'Upload Photo'}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          className="hidden"
+                          disabled={isUploadingMentorImage}
+                          onChange={handleMentorImageUpload}
+                        />
+                      </label>
+                      <Button
+                        type="button"
+                        variant="outline-light"
+                        size="sm"
+                        onClick={() => {
+                          setImageSelectorTarget('mentor_image');
+                          setImageSelectorTitle('Select or Upload Member Portrait');
+                          setIsImageSelectorOpen(true);
+                        }}
+                        className="text-[11px] font-bold gap-1 py-1"
+                      >
+                        <ImageIcon className="h-3 w-3 text-[#174581]" />
+                        <span>Browse Library</span>
+                      </Button>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={editingMentor.image || ''}
+                    onChange={(e) => setEditingMentor({ ...editingMentor, image: e.target.value })}
+                    placeholder="/images/team/member.png or upload photo"
+                    className="w-full p-1.5 bg-white border border-[#E2E8F0] rounded font-mono text-[11px]"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Category</label>
+                  <label className="font-bold text-slate-700 block mb-1">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingMentor.name}
+                    onChange={(e) => setEditingMentor({ ...editingMentor, name: e.target.value })}
+                    placeholder="e.g. Dr. J. Shiva Kumar"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Role / Designation *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingMentor.role}
+                    onChange={(e) => setEditingMentor({ ...editingMentor, role: e.target.value })}
+                    placeholder="e.g. President / Faculty Coordinator / Venture Mentor"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Board Category *</label>
                   <select
                     value={editingMentor.category}
                     onChange={(e) => setEditingMentor({ ...editingMentor, category: e.target.value as any })}
                     className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
                   >
-                    <option value="Faculty Advisory">Faculty Advisory</option>
-                    <option value="Student Steering Committee">Student Steering Committee</option>
-                    <option value="Industry Mentor">Industry Mentor</option>
+                    {MENTOR_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -4860,7 +5173,18 @@ export default function AdminConsolePage() {
                     type="text"
                     value={editingMentor.department}
                     onChange={(e) => setEditingMentor({ ...editingMentor, department: e.target.value })}
-                    placeholder="e.g. Department of ECE"
+                    placeholder="e.g. Department of CSE"
+                    className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Affiliation / Wing</label>
+                  <input
+                    type="text"
+                    value={editingMentor.affiliation || ''}
+                    onChange={(e) => setEditingMentor({ ...editingMentor, affiliation: e.target.value })}
+                    placeholder="e.g. HITAM Academic Senate / Batch 2026"
                     className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
                   />
                 </div>
@@ -4872,7 +5196,7 @@ export default function AdminConsolePage() {
                   type="email"
                   value={editingMentor.email || ''}
                   onChange={(e) => setEditingMentor({ ...editingMentor, email: e.target.value })}
-                  placeholder="mentor@hitam.org"
+                  placeholder="member@hitam.org"
                   className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono"
                 />
               </div>
@@ -4883,7 +5207,18 @@ export default function AdminConsolePage() {
                   rows={2}
                   value={editingMentor.responsibility || ''}
                   onChange={(e) => setEditingMentor({ ...editingMentor, responsibility: e.target.value })}
-                  placeholder="Overall institutional incubation strategy..."
+                  placeholder="Core portfolio, committee ownership, or mentorship domain..."
+                  className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded leading-relaxed"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Profile Bio / Background</label>
+                <textarea
+                  rows={3}
+                  value={editingMentor.bio || ''}
+                  onChange={(e) => setEditingMentor({ ...editingMentor, bio: e.target.value })}
+                  placeholder="Experience, research areas, startup focus, or achievements..."
                   className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded leading-relaxed"
                 />
               </div>
@@ -4892,8 +5227,8 @@ export default function AdminConsolePage() {
                 <Button type="button" variant="outline" size="sm" onClick={() => setIsMentorModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" variant="steel-primary" size="sm" className="font-bold">
-                  Save Member
+                <Button type="submit" variant="steel-primary" size="sm" disabled={isSavingMentor} className="font-bold">
+                  {isSavingMentor ? 'Saving to Supabase...' : 'Save Member'}
                 </Button>
               </div>
             </form>
@@ -5228,7 +5563,7 @@ export default function AdminConsolePage() {
                       <label className="font-bold text-slate-700 block mb-1">Start Time *</label>
                       <input
                         type="datetime-local"
-                        value={editingEvent.start_time ? editingEvent.start_time.slice(0, 16) : ''}
+                        value={toLocalDatetimeInput(editingEvent.start_time)}
                         onChange={(e) => setEditingEvent({ ...editingEvent, start_time: e.target.value ? new Date(e.target.value).toISOString() : '' })}
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono text-[11px]"
                       />
@@ -5238,7 +5573,7 @@ export default function AdminConsolePage() {
                       <label className="font-bold text-slate-700 block mb-1">End Time *</label>
                       <input
                         type="datetime-local"
-                        value={editingEvent.end_time ? editingEvent.end_time.slice(0, 16) : ''}
+                        value={toLocalDatetimeInput(editingEvent.end_time)}
                         onChange={(e) => setEditingEvent({ ...editingEvent, end_time: e.target.value ? new Date(e.target.value).toISOString() : '' })}
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono text-[11px]"
                       />
@@ -5248,7 +5583,7 @@ export default function AdminConsolePage() {
                       <label className="font-bold text-slate-700 block mb-1">Registration Cutoff</label>
                       <input
                         type="datetime-local"
-                        value={editingEvent.registration_deadline ? editingEvent.registration_deadline.slice(0, 16) : ''}
+                        value={toLocalDatetimeInput(editingEvent.registration_deadline)}
                         onChange={(e) => setEditingEvent({ ...editingEvent, registration_deadline: e.target.value ? new Date(e.target.value).toISOString() : '' })}
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded font-mono text-[11px]"
                       />
@@ -5673,7 +6008,7 @@ export default function AdminConsolePage() {
                       </div>
                       <Button
                         type="button"
-                        variant="outline-dark"
+                        variant="outline-light"
                         size="sm"
                         onClick={() => {
                           const existingSections = editingEvent.custom_sections || [];
@@ -5891,7 +6226,28 @@ export default function AdminConsolePage() {
         isOpen={isImageSelectorOpen}
         onClose={() => setIsImageSelectorOpen(false)}
         title={imageSelectorTitle}
+        uploadFolder={
+          imageSelectorTarget === 'mentor_image'
+            ? 'team'
+            : imageSelectorTarget === 'startup_logo'
+            ? 'startups'
+            : imageSelectorTarget === 'gallery'
+            ? 'gallery'
+            : 'events'
+        }
         onSelectImage={(selectedPath) => {
+          if (imageSelectorTarget === 'mentor_image') {
+            if (editingMentor) {
+              setEditingMentor({ ...editingMentor, image: selectedPath });
+            }
+            return;
+          }
+          if (imageSelectorTarget === 'startup_logo') {
+            if (editingStartup) {
+              setEditingStartup({ ...editingStartup, logo_url: selectedPath });
+            }
+            return;
+          }
           if (!editingEvent) return;
           if (imageSelectorTarget === 'poster') {
             setEditingEvent({ ...editingEvent, poster_url: selectedPath });

@@ -150,7 +150,7 @@ export function EventStatusOverrideModal({
 
             {event.is_manual_override && (
               <Button
-                variant="outline-dark"
+                variant="outline-light"
                 size="sm"
                 onClick={handleResumeAuto}
                 disabled={isSubmitting}

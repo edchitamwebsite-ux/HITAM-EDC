@@ -156,7 +156,7 @@ export function EventPreviewModal({
         <div className="flex items-center gap-2">
           {onSaveDraft && (
             <Button
-              variant="outline-dark"
+              variant="outline-light"
               size="sm"
               onClick={onSaveDraft}
               className="text-xs font-semibold hidden sm:inline-flex"

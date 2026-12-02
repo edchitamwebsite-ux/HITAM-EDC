@@ -53,6 +53,24 @@ export function RoleApplyModal() {
         submittedAt: new Date().toISOString(),
       };
 
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: applicantName.trim(),
+          email: applicantEmail.trim(),
+          subject: `Role Application: ${roleTitle} (${startupName})`,
+          category: 'role_application',
+          message: `Role: ${roleTitle}\nStartup: ${startupName}\nPortfolio/GitHub: ${portfolioUrl || 'Not provided'}\nPitch Note: ${note || 'Student applicant via EDC Opportunities'}`,
+        }),
+      });
+
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        setError(json?.error || 'Could not submit application. Check your name and email.');
+        return;
+      }
+
       let existing: any[] = [];
       try {
         existing = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');

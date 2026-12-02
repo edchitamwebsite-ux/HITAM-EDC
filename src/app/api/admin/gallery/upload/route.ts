@@ -4,8 +4,9 @@ import { createAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_FILE_SIZE = 8 * 1024 * 1024; // 8 MB
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+const ALLOWED_FOLDERS = new Set(['events', 'team', 'startups', 'brand', 'gallery']);
 
 export async function POST(request: Request) {
   try {
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
     const mediaType = (formData.get('media_type') as string) || 'event_photograph';
     const caption = (formData.get('caption') as string) || '';
     const eventId = (formData.get('event_id') as string) || '';
+    const requestedFolder = String(formData.get('folder') || 'gallery').toLowerCase().trim();
+    const folder = ALLOWED_FOLDERS.has(requestedFolder) ? requestedFolder : 'gallery';
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided in form data' }, { status: 400 });
@@ -34,7 +37,7 @@ export async function POST(request: Request) {
     // 1. Validate File Size
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: `File size exceeds 5MB limit (${(file.size / (1024 * 1024)).toFixed(2)} MB uploaded).` },
+        { error: `File size exceeds 8MB limit (${(file.size / (1024 * 1024)).toFixed(2)} MB uploaded).` },
         { status: 400 }
       );
     }
@@ -42,32 +45,36 @@ export async function POST(request: Request) {
     // 2. Validate MIME Type
     if (!ALLOWED_MIME_TYPES.has(file.type)) {
       return NextResponse.json(
-        { error: `Unsupported file type: ${file.type}. Only JPEG, PNG, and WebP are permitted.` },
+        { error: `Unsupported file type: ${file.type}. Only JPEG, PNG, WebP, and AVIF images are permitted.` },
         { status: 400 }
       );
     }
 
     // 3. Ensure Storage Bucket 'event-media' exists and upload file
     const supabase = createAdminClient();
-    try {
-      const { error: bucketErr } = await supabase.storage.getBucket('event-media');
-      if (bucketErr) {
-        await supabase.storage.createBucket('event-media', {
-          public: true,
-          fileSizeLimit: MAX_FILE_SIZE,
-          allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-        });
+    const { error: bucketErr } = await supabase.storage.getBucket('event-media');
+    if (bucketErr) {
+      const { error: createErr } = await supabase.storage.createBucket('event-media', {
+        public: true,
+        fileSizeLimit: MAX_FILE_SIZE,
+        allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
+      });
+      if (createErr && !String(createErr.message || '').toLowerCase().includes('already exists')) {
+        return NextResponse.json(
+          { error: `Could not initialize storage bucket 'event-media': ${createErr.message}` },
+          { status: 502 }
+        );
       }
-    } catch {}
+    }
 
     const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_').toLowerCase();
-    const uniqueFileName = `${Date.now()}-${sanitizedName}`;
+    const objectPath = `${folder}/${Date.now()}-${sanitizedName}`;
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
     const { error: uploadError } = await supabase.storage
       .from('event-media')
-      .upload(uniqueFileName, buffer, {
+      .upload(objectPath, buffer, {
         contentType: file.type,
         upsert: true,
       });
@@ -76,7 +83,7 @@ export async function POST(request: Request) {
       console.warn('Supabase storage upload error:', uploadError);
       return NextResponse.json(
         {
-          error: `Storage bucket upload failed: ${uploadError.message}. Please verify the 'event-media' bucket exists in Supabase Storage.`,
+          error: `Storage upload failed: ${uploadError.message}`,
           details: uploadError,
         },
         { status: 502 }
@@ -85,7 +92,7 @@ export async function POST(request: Request) {
 
     const { data: publicUrlData } = supabase.storage
       .from('event-media')
-      .getPublicUrl(uniqueFileName);
+      .getPublicUrl(objectPath);
 
     const publicUrl = publicUrlData.publicUrl;
 
@@ -94,8 +101,10 @@ export async function POST(request: Request) {
       asset: {
         id: `upload-${Date.now()}`,
         url: publicUrl,
+        path: publicUrl,
         name: file.name,
-        fileName: uniqueFileName,
+        fileName: objectPath,
+        category: folder,
         size: file.size,
         mimeType: file.type,
         mediaType: mediaType === 'promotional_asset' ? 'promotional_asset' : 'event_photograph',

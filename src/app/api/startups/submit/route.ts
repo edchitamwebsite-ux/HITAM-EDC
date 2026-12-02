@@ -25,10 +25,14 @@ export async function POST(request: Request) {
 
     const parseResult = StartupSubmitSchema.safeParse(rawBody);
     if (!parseResult.success) {
+      const flattened = parseResult.error.flatten().fieldErrors;
+      const firstErr = Object.entries(flattened)
+        .map(([field, msgs]) => `${field}: ${(msgs || []).join(', ')}`)
+        .join(' | ');
       return NextResponse.json(
         {
-          error: 'Validation failed',
-          details: parseResult.error.flatten().fieldErrors,
+          error: firstErr || 'Validation failed — check required fields',
+          details: flattened,
         },
         { status: 422 }
       );

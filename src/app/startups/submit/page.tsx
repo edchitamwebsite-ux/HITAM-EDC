@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { savePitch } from '@/lib/data-store';
+import { STARTUP_SECTORS, STARTUP_STAGES } from '@/lib/constants';
 import { 
   Sparkles, 
   ArrowLeft, 
@@ -202,13 +203,9 @@ export default function SubmitStartupIdeaPage() {
                         onChange={(e) => setSector(e.target.value)}
                         className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
                       >
-                        <option value="AgriTech">AgriTech</option>
-                        <option value="CleanTech_Hardware">CleanTech & Hardware</option>
-                        <option value="AI_SaaS">AI & Enterprise SaaS</option>
-                        <option value="DeepTech">DeepTech & Robotics</option>
-                        <option value="HealthTech">HealthTech & BioTech</option>
-                        <option value="EdTech">EdTech</option>
-                        <option value="Consumer_D2C">Consumer Products & D2C</option>
+                        {STARTUP_SECTORS.map((s) => (
+                          <option key={s.value} value={s.value}>{s.label}</option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -285,10 +282,9 @@ export default function SubmitStartupIdeaPage() {
                         onChange={(e) => setStage(e.target.value)}
                         className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
                       >
-                        <option value="Ideation">Ideation (Research & Concept)</option>
-                        <option value="Problem_Validated">Problem Validated (Customer Interviews done)</option>
-                        <option value="MVP_Built">MVP Built (Functioning Prototype)</option>
-                        <option value="Early_Traction">Early Traction (Pilot Customers / Pilots)</option>
+                        {STARTUP_STAGES.map((st) => (
+                          <option key={st.value} value={st.value}>{st.label}</option>
+                        ))}
                       </select>
                     </div>
                   </div>

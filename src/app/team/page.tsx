@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { getMentors, MentorMember } from '@/lib/data-store';
 import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ProtectedImage } from '@/components/security/ProtectedImage';
 
 export default function TeamPage() {
   const [mentors, setMentors] = React.useState<MentorMember[]>([]);
@@ -68,19 +69,42 @@ export default function TeamPage() {
             ) : (
               facultyList.map((item) => (
               <div key={item.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors">
-                <div className="space-y-1 max-w-xl">
-                  <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1] block">
-                    {item.role}
-                  </span>
-                  <h3 className="text-base font-bold text-[#1D3461] font-heading">
-                    {item.name}
-                  </h3>
-                  <p className="text-xs text-slate-500 font-mono">
-                    {item.affiliation || item.department}
-                  </p>
-                  <p className="text-xs text-slate-600 leading-relaxed pt-1">
-                    {item.responsibility || item.bio}
-                  </p>
+                <div className="flex items-start gap-4 max-w-2xl">
+                  <div className="h-16 w-16 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-base flex items-center justify-center shrink-0 overflow-hidden">
+                    {item.image ? (
+                      <ProtectedImage
+                        src={item.image}
+                        alt={item.name}
+                        objectFit="cover"
+                        aspectRatioClass="w-16 h-16"
+                        showWatermark={false}
+                        enableAntiCapture={true}
+                      />
+                    ) : (
+                      <span>{item.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1] block">
+                      {item.role} · {item.category}
+                    </span>
+                    <h3 className="text-base font-bold text-[#1D3461] font-heading">
+                      {item.name}
+                    </h3>
+                    <p className="text-xs text-slate-500 font-mono">
+                      {[item.department, item.affiliation].filter(Boolean).join(' · ')}
+                    </p>
+                    {(item.responsibility || item.bio) && (
+                      <p className="text-xs text-slate-600 leading-relaxed pt-1">
+                        {item.responsibility || item.bio}
+                      </p>
+                    )}
+                    {item.responsibility && item.bio && item.bio !== item.responsibility && (
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        {item.bio}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 {item.email && (
                   <div className="shrink-0 text-left sm:text-right">
@@ -109,10 +133,10 @@ export default function TeamPage() {
                 Board Section 02
               </span>
               <h2 className="text-xl font-bold text-[#1D3461] font-heading">
-                Student Steering Committee (2025–2026)
+                Executive Council & Student Steering Committee
               </h2>
             </div>
-            <span className="text-xs font-mono text-slate-400">Elected Student Body</span>
+            <span className="text-xs font-mono text-slate-400">Student Leadership</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -124,32 +148,52 @@ export default function TeamPage() {
               studentList.map((member) => (
               <div
                 key={member.id}
-                className="p-5 rounded-md border border-[#E2E8F0] bg-white shadow-xs space-y-2 hover:border-[#376996]/50 transition-colors"
+                className="p-5 rounded-md border border-[#E2E8F0] bg-white shadow-xs flex items-start gap-4 hover:border-[#376996]/50 transition-colors"
               >
-                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-                  <span className="text-[10px] font-mono font-bold text-[#174581] uppercase">
-                    {member.role}
-                  </span>
-                  <span className="text-[10px] font-mono text-slate-400">
-                    {member.department}
-                  </span>
+                <div className="h-16 w-16 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-base flex items-center justify-center shrink-0 overflow-hidden">
+                  {member.image ? (
+                    <ProtectedImage
+                      src={member.image}
+                      alt={member.name}
+                      objectFit="cover"
+                      aspectRatioClass="w-16 h-16"
+                      showWatermark={false}
+                      enableAntiCapture={true}
+                    />
+                  ) : (
+                    <span>{member.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span>
+                  )}
                 </div>
-                <h4 className="text-base font-bold text-[#1D3461] font-heading">
-                  {member.name}
-                </h4>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {member.responsibility || member.bio || 'Steering committee operations & leadership.'}
-                </p>
-                {member.email && (
-                  <div className="pt-2">
-                    <a
-                      href={`mailto:${member.email}`}
-                      className="text-[11px] font-mono text-[#437BC1] hover:underline"
-                    >
-                      {member.email}
-                    </a>
+
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-1.5">
+                    <span className="text-[10px] font-mono font-bold text-[#174581] uppercase">
+                      {member.role}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-400">
+                      {member.department}
+                    </span>
                   </div>
-                )}
+                  <h4 className="text-base font-bold text-[#1D3461] font-heading">
+                    {member.name}
+                  </h4>
+                  {member.affiliation && (
+                    <p className="text-[11px] font-mono text-slate-500">{member.affiliation}</p>
+                  )}
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {member.responsibility || member.bio || 'Steering committee operations & leadership.'}
+                  </p>
+                  {member.email && (
+                    <div className="pt-1">
+                      <a
+                        href={`mailto:${member.email}`}
+                        className="text-[11px] font-mono text-[#437BC1] hover:underline"
+                      >
+                        {member.email}
+                      </a>
+                    </div>
+                  )}
+                </div>
               </div>
             ))
           )}

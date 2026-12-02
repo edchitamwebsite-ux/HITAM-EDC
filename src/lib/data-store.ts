@@ -753,6 +753,9 @@ export function saveStartup(startup: Partial<Startup> & { name: string }): Start
     name: startup.name,
     tagline: startup.tagline || '',
     description: startup.description || '',
+    problem: startup.problem || '',
+    solution: startup.solution || '',
+    target_audience: startup.target_audience || '',
     sector: startup.sector || 'DeepTech',
     stage: startup.stage || 'MVP_Built',
     founded_year: startup.founded_year || new Date().getFullYear(),
@@ -760,6 +763,14 @@ export function saveStartup(startup: Partial<Startup> & { name: string }): Start
     co_founders_count: startup.co_founders_count || 1,
     traction_metric: startup.traction_metric || '',
     funding_raised_inr: startup.funding_raised_inr || 0,
+    deck_url: startup.deck_url || '',
+    bmc_url: startup.bmc_url || '',
+    logo_url: startup.logo_url || '',
+    website_url: startup.website_url || '',
+    github_url: startup.github_url || '',
+    trl_level: startup.trl_level || 1,
+    patents_filed: startup.patents_filed || 0,
+    pilots_deployed: startup.pilots_deployed || 0,
     is_incubated: startup.is_incubated ?? true,
     incubation_cohort: startup.incubation_cohort || 'Catalyst Cohort',
     lab_allocated: startup.lab_allocated || '',
@@ -786,6 +797,61 @@ export function saveStartup(startup: Partial<Startup> & { name: string }): Start
     });
   }
   return updated;
+}
+
+export async function saveStartupAsync(
+  startup: Partial<Startup> & { name: string }
+): Promise<{ success: boolean; startups: Startup[]; error?: string }> {
+  const list = getStartups();
+  const id = isUUID(startup.id) ? (startup.id as string) : generateUUID();
+  const existingIdx = list.findIndex(s => s.id === id || s.id === startup.id || s.name.toLowerCase() === startup.name.toLowerCase());
+
+  const fullStartup: Startup = {
+    id,
+    user_id: startup.user_id || 'master-admin',
+    name: startup.name,
+    tagline: startup.tagline || '',
+    description: startup.description || '',
+    problem: startup.problem || '',
+    solution: startup.solution || '',
+    target_audience: startup.target_audience || '',
+    sector: startup.sector || 'DeepTech',
+    stage: startup.stage || 'MVP_Built',
+    founded_year: startup.founded_year || new Date().getFullYear(),
+    founder_names: Array.isArray(startup.founder_names) ? startup.founder_names : [startup.founder_names || 'Student Founder'],
+    co_founders_count: startup.co_founders_count || 1,
+    traction_metric: startup.traction_metric || '',
+    funding_raised_inr: startup.funding_raised_inr || 0,
+    deck_url: startup.deck_url || '',
+    bmc_url: startup.bmc_url || '',
+    logo_url: startup.logo_url || '',
+    website_url: startup.website_url || '',
+    github_url: startup.github_url || '',
+    trl_level: startup.trl_level || 1,
+    patents_filed: startup.patents_filed || 0,
+    pilots_deployed: startup.pilots_deployed || 0,
+    is_incubated: startup.is_incubated ?? true,
+    incubation_cohort: startup.incubation_cohort || 'Catalyst Cohort',
+    lab_allocated: startup.lab_allocated || '',
+    skills_needed: startup.skills_needed || [],
+    status: startup.status || 'Published',
+    created_at: startup.created_at || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+
+  const updated = existingIdx >= 0
+    ? list.map((s, idx) => (idx === existingIdx ? { ...s, ...fullStartup } : s))
+    : [fullStartup, ...list];
+
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_startups_registry', JSON.stringify(updated));
+    logAdminAction('STARTUP_SAVE', fullStartup.name, `Updated venture parameters (${fullStartup.sector}, ${fullStartup.stage})`);
+    notifyStoreUpdate('startups');
+
+    const res = await postAdminStore('startup', 'upsert', fullStartup);
+    return { success: res.success, startups: updated, error: res.error };
+  }
+  return { success: true, startups: updated };
 }
 
 export function deleteStartup(id: string): Startup[] {
@@ -1196,6 +1262,41 @@ export function saveMentor(mentor: Partial<MentorMember> & { name: string }): Me
     });
   }
   return updated;
+}
+
+export async function saveMentorAsync(
+  mentor: Partial<MentorMember> & { name: string }
+): Promise<{ success: boolean; mentors: MentorMember[]; error?: string }> {
+  const list = getMentors();
+  const id = mentor.id || `mentor-${Date.now()}`;
+  const existingIdx = list.findIndex(m => m.id === id);
+
+  const fullMentor: MentorMember = {
+    id,
+    name: mentor.name,
+    role: mentor.role || 'Venture Mentor',
+    category: mentor.category || 'Industry Mentor',
+    department: mentor.department || 'General',
+    affiliation: mentor.affiliation || '',
+    responsibility: mentor.responsibility || '',
+    email: mentor.email || '',
+    bio: mentor.bio || '',
+    image: mentor.image || '',
+  };
+
+  const updated = existingIdx >= 0
+    ? list.map((m, idx) => (idx === existingIdx ? { ...m, ...fullMentor } : m))
+    : [fullMentor, ...list];
+
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('edc_mentors_registry', JSON.stringify(updated));
+    logAdminAction('MENTOR_SAVE', fullMentor.name, `Updated governance role (${fullMentor.category})`);
+    notifyStoreUpdate('mentors');
+
+    const res = await postAdminStore('mentor', 'upsert', fullMentor);
+    return { success: res.success, mentors: updated, error: res.error };
+  }
+  return { success: true, mentors: updated };
 }
 
 export function deleteMentor(id: string): MentorMember[] {

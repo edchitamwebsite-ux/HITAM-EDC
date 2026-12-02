@@ -33,6 +33,7 @@ import {
 import { getSiteContent, DEFAULT_SITE_CONTENT, SiteContent } from '@/lib/site-content';
 import { EventItem } from '@/types';
 import { computeEventLifecycle } from '@/lib/event-manager';
+import { ProtectedImage } from '@/components/security/ProtectedImage';
 
 export default function HomePage() {
   const [heroConfig, setHeroConfig] = React.useState<HeroConfig>(DEFAULT_HERO_CONFIG);
@@ -537,20 +538,40 @@ export default function HomePage() {
               {mentors.slice(0, 4).map((member) => (
                 <div
                   key={member.id}
-                  className="p-5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-2"
+                  className="p-5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-3"
                 >
-                  <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1] block">
-                    {member.category}
-                  </span>
-                  <h3 className="text-sm font-bold text-[#1D3461] font-heading">
-                    {member.name}
-                  </h3>
-                  <p className="text-xs font-medium text-slate-700">
-                    {member.role}
-                  </p>
-                  <p className="text-[11px] font-mono text-slate-500">
-                    {member.affiliation || member.department}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <div className="h-11 w-11 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+                      {member.image ? (
+                        <ProtectedImage
+                          src={member.image}
+                          alt={member.name}
+                          objectFit="cover"
+                          aspectRatioClass="w-11 h-11"
+                          showWatermark={false}
+                          enableAntiCapture={true}
+                        />
+                      ) : (
+                        <span>{member.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1] block truncate">
+                        {member.category}
+                      </span>
+                      <h3 className="text-sm font-bold text-[#1D3461] font-heading truncate">
+                        {member.name}
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-medium text-slate-700">
+                      {member.role}
+                    </p>
+                    <p className="text-[11px] font-mono text-slate-500 truncate">
+                      {member.affiliation || member.department}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>

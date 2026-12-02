@@ -4,6 +4,7 @@ import * as React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { getStartups } from '@/lib/data-store';
 import { Startup } from '@/types';
+import { ProtectedImage } from '@/components/security/ProtectedImage';
 
 export function VentureShowcaseGrid() {
   const [startups, setStartups] = React.useState<Startup[]>([]);
@@ -78,17 +79,31 @@ export function VentureShowcaseGrid() {
                 </span>
               </div>
 
-              <div className="space-y-1">
-                <h4 className="text-base font-bold text-[#1D3461] font-heading tracking-tight">
-                  {venture.name}
-                </h4>
-                <p className="text-[11px] text-slate-500">
-                  Founders: {foundersStr}
-                </p>
-                <p className="text-xs text-slate-600 leading-relaxed pt-1.5">
-                  {venture.tagline || venture.description}
-                </p>
+              <div className="flex items-start gap-3">
+                {venture.logo_url && (
+                  <div className="h-11 w-11 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] shrink-0 overflow-hidden">
+                    <ProtectedImage
+                      src={venture.logo_url}
+                      alt={venture.name}
+                      objectFit="contain"
+                      aspectRatioClass="w-11 h-11"
+                      showWatermark={false}
+                      enableAntiCapture={true}
+                    />
+                  </div>
+                )}
+                <div className="space-y-1 min-w-0">
+                  <h4 className="text-base font-bold text-[#1D3461] font-heading tracking-tight">
+                    {venture.name}
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Founders: {foundersStr}
+                  </p>
+                </div>
               </div>
+              <p className="text-xs text-slate-600 leading-relaxed pt-1.5">
+                {venture.tagline || venture.description}
+              </p>
             </div>
 
             {/* Bottom Traction & Drawer Trigger */}

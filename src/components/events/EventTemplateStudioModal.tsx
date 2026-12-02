@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { EventTemplate, EventCategory } from '@/types';
+import { DEFAULT_EVENT_CATEGORIES } from '@/lib/constants';
 import { 
   getEventTemplates, 
   saveEventTemplate, 
@@ -99,14 +100,7 @@ export function EventTemplateStudioModal({
 
   const categories: Array<{ label: string; value: string }> = [
     { label: 'All Categories', value: 'all' },
-    { label: 'Workshop', value: 'Workshop' },
-    { label: 'Hackathon', value: 'Hackathon' },
-    { label: 'Seminar', value: 'Seminar' },
-    { label: 'Webinar', value: 'Webinar' },
-    { label: 'Bootcamp', value: 'Bootcamp' },
-    { label: 'Competition', value: 'Competition' },
-    { label: 'Guest Lecture', value: 'Guest_Lecture' },
-    { label: 'Networking', value: 'Networking' },
+    ...DEFAULT_EVENT_CATEGORIES.map((c) => ({ label: c.replace(/_/g, ' '), value: c })),
   ];
 
   return (

@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import Image from 'next/image';
-import { X, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ProtectedImage } from '@/components/security/ProtectedImage';
 
 export interface GalleryItem {
   id: string;
@@ -124,16 +124,15 @@ export function EventGalleryLightbox({
           </button>
         )}
 
-        {/* The Image */}
+        {/* The Image (Protected View) */}
         <div className="relative w-full h-full max-w-5xl max-h-[75vh] flex items-center justify-center">
-          <Image
+          <ProtectedImage
             src={currentItem.url}
             alt={currentItem.caption || currentItem.title || 'Event Photograph'}
-            fill
-            className="object-contain"
-            sizes="(max-width: 1200px) 100vw, 1200px"
-            priority
-            unoptimized
+            objectFit="contain"
+            aspectRatioClass="w-full h-full min-h-[320px] rounded-md"
+            showWatermark={true}
+            enableAntiCapture={true}
           />
         </div>
 

@@ -400,7 +400,14 @@ export type StartupSector =
   | 'FinTech'
   | 'HealthTech'
   | 'BioTech_Robotics'
-  | 'Consumer_D2C';
+  | 'Consumer_D2C'
+  | 'IoT_Embedded'
+  | 'Mobility_EV'
+  | 'CyberSecurity'
+  | 'Social_Impact'
+  | 'Space_Defence'
+  | 'Other'
+  | (string & {});
 
 export type StartupStage = 
   | 'Ideation'
@@ -417,6 +424,9 @@ export interface Startup {
   name: string;
   tagline: string;
   description: string;
+  problem?: string;
+  solution?: string;
+  target_audience?: string;
   sector: StartupSector;
   stage: StartupStage;
   founded_year: number;
@@ -429,6 +439,9 @@ export interface Startup {
   logo_url?: string;
   website_url?: string;
   github_url?: string;
+  trl_level?: number;
+  patents_filed?: number;
+  pilots_deployed?: number;
   is_incubated: boolean;
   incubation_cohort?: string;
   lab_allocated?: string;
