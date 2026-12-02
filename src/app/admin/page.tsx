@@ -3758,26 +3758,6 @@ export default function AdminConsolePage() {
                         className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
                       />
                     </div>
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">
-                        Ecosystem Partners (Comma-separated)
-                      </label>
-                      <input
-                        type="text"
-                        value={(siteContent.brand.ecosystemPartners || []).join(', ')}
-                        onChange={(e) => {
-                          isContentFormDirty.current = true;
-                          setSiteContentState({
-                            ...siteContent,
-                            brand: {
-                              ...siteContent.brand,
-                              ecosystemPartners: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
-                            },
-                          });
-                        }}
-                        className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded text-xs font-mono"
-                      />
-                    </div>
                   </div>
                 </Card>
 
