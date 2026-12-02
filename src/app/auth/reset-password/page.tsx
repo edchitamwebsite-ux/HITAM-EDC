@@ -19,6 +19,27 @@ export default function ResetPasswordPage() {
 
   const supabase = createClient();
 
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const tokenHash = params.get('token_hash');
+    const type = params.get('type');
+
+    if (code) {
+      supabase.auth.exchangeCodeForSession(code).then(({ error: exchangeErr }) => {
+        if (exchangeErr) {
+          setError('Password recovery link is invalid or expired. Please request a new reset email.');
+        }
+      });
+    } else if (tokenHash && type === 'recovery') {
+      supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' }).then(({ error: otpErr }) => {
+        if (otpErr) {
+          setError('Password recovery link is invalid or expired. Please request a new reset email.');
+        }
+      });
+    }
+  }, [supabase]);
+
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);

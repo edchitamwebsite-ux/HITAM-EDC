@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     }
 
     const cleanEmail = String(email).trim().toLowerCase();
-    const cleanPassword = String(password).trim();
+    const cleanPassword = String(password);
 
     // Real Supabase Authentication: No bypasses or hardcoded passwords
     const supabaseUrl = getSafeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
@@ -49,6 +49,33 @@ export async function POST(request: Request) {
     });
 
     if (authError || !authData?.user) {
+      const errMsg = String(authError?.message || '').toLowerCase();
+      if (errMsg.includes('email not confirmed')) {
+        return NextResponse.json(
+          { error: 'Please confirm your email address using the verification link sent to your inbox before signing in.' },
+          { status: 401 }
+        );
+      }
+
+      // Check whether this account is a Google-OAuth-only account lacking an Email/Password identity
+      try {
+        const adminSupabase = createAdminClient();
+        const { data: listData } = await adminSupabase.auth.admin.listUsers({ perPage: 1000 });
+        const matchedUser = listData?.users?.find((u) => (u.email || '').toLowerCase().trim() === cleanEmail);
+        const providers: string[] = Array.isArray(matchedUser?.app_metadata?.providers)
+          ? matchedUser!.app_metadata.providers
+          : [];
+        if (matchedUser && providers.includes('google') && !providers.includes('email')) {
+          return NextResponse.json(
+            {
+              error:
+                'This account was created with Google Sign-In and does not have a linked Email/Password login method. Please click "Continue with Google" to sign in.',
+            },
+            { status: 401 }
+          );
+        }
+      } catch {}
+
       return NextResponse.json(
         { error: 'Invalid login credentials. Please check your official email and password.' },
         { status: 401 }
