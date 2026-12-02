@@ -63,9 +63,15 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body suppressHydrationWarning className="min-h-screen flex flex-col bg-white text-slate-700 font-sans selection:bg-[#437BC1]/20 selection:text-[#1D3461]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-md focus:bg-[#1D3461] focus:text-white focus:text-xs focus:font-semibold"
+        >
+          Skip to main content
+        </a>
         <InnovationTicker />
         <Navbar />
-        <main className="flex-1">
+        <main id="main-content" className="flex-1">
           {children}
         </main>
         <Footer />

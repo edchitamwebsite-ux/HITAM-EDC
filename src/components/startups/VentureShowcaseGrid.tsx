@@ -93,9 +93,9 @@ export function VentureShowcaseGrid() {
                   </div>
                 )}
                 <div className="space-y-1 min-w-0">
-                  <h4 className="text-base font-bold text-[#1D3461] font-heading tracking-tight">
+                  <h3 className="text-base font-bold text-[#1D3461] font-heading tracking-tight">
                     {venture.name}
-                  </h4>
+                  </h3>
                   <p className="text-[11px] text-slate-500">
                     Founders: {foundersStr}
                   </p>

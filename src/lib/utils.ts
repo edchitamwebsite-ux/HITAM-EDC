@@ -33,3 +33,23 @@ export function formatDateTime(dateString: string | Date): string {
     hour12: true,
   }).format(date);
 }
+
+/**
+ * Sanitizes external or user-provided URLs to prevent javascript:/data: XSS injection.
+ * Permits relative paths starting with '/' or safe http(s) URLs.
+ */
+export function sanitizeExternalUrl(url?: string | null): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

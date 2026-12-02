@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Announcement } from '@/types';
+import { computeEventLifecycle } from '@/lib/event-manager';
+import { sanitizeExternalUrl } from '@/lib/utils';
 import { 
   X, 
   Calendar, 
@@ -61,16 +63,20 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
         }
       }
 
-      // 2. Check if any published event is configured to show as a popup
+      // 2. Check if any published non-expired event is configured to show as a popup
       const eventsRaw = localStorage.getItem('edc_events_registry');
       if (eventsRaw) {
         try {
           const evts = JSON.parse(eventsRaw);
-          const popupEvt = evts.find((e: any) => 
-            (e.show_in_popup || e.popup_config?.enabled || e.popup_config?.is_enabled) && 
-            e.publication_status === 'Published'
-          );
+          const now = new Date();
+          const popupEvt = evts.find((e: any) => {
+            if (!(e.show_in_popup || e.popup_config?.enabled || e.popup_config?.is_enabled)) return false;
+            if (e.publication_status !== 'Published') return false;
+            const lc = computeEventLifecycle(e, now);
+            return lc.lifecycle_status !== 'Completed' && lc.lifecycle_status !== 'Cancelled' && lc.lifecycle_status !== 'Archived';
+          });
           if (popupEvt) {
+            const lc = computeEventLifecycle(popupEvt, now);
             const mapped: any = {
               id: `event-popup-${popupEvt.id}`,
               title: popupEvt.popup_config?.banner_title || popupEvt.title,
@@ -78,8 +84,8 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
               badge_text: popupEvt.popup_config?.badge_text || popupEvt.category || 'Conclave Announcement',
               image_url: popupEvt.poster_url || popupEvt.banner_url || '/images/events/ConceptFusion-headerbanner.png',
               banner_image: popupEvt.banner_url || popupEvt.poster_url || '/images/events/ConceptFusion-headerbanner.png',
-              cta_label: popupEvt.popup_config?.cta_label || 'Register Now',
-              cta_url: `/events/${popupEvt.slug}`,
+              cta_label: popupEvt.popup_config?.cta_label || (lc.can_register ? 'Register Now' : 'View Details'),
+              cta_url: sanitizeExternalUrl(`/events/${popupEvt.slug}`) || '/events',
               version: 1,
               repeat_policy: 'always_until_dismissed',
               is_active: true,
@@ -95,6 +101,17 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
       if (res.ok) {
         const data = await res.json();
         if (data && data.id) {
+          if (data.event) {
+            const lc = computeEventLifecycle(data.event, new Date());
+            if (
+              lc.lifecycle_status === 'Completed' ||
+              lc.lifecycle_status === 'Cancelled' ||
+              lc.lifecycle_status === 'Archived'
+            ) {
+              setAnnouncement(null);
+              return;
+            }
+          }
           setAnnouncement(data);
           checkDismissal(data);
         }
@@ -149,6 +166,8 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
   };
 
   if (!isOpen || !announcement) return null;
+
+  const safeCtaUrl = sanitizeExternalUrl(announcement.cta_url);
 
   return (
     <div className="announcement-popup fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
@@ -253,9 +272,9 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
               Dismiss
             </Button>
 
-            {announcement.cta_url && (
+            {safeCtaUrl && (
               <Link 
-                href={announcement.cta_url}
+                href={safeCtaUrl}
                 onClick={() => handleDismiss(false)}
                 className="flex-1 sm:flex-initial inline-flex items-center justify-center font-semibold rounded-md bg-[#437BC1] hover:bg-[#174581] text-white border border-[#174581] shadow-sm text-xs py-2 px-3 gap-1.5 transition-colors"
               >
