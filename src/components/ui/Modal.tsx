@@ -59,7 +59,7 @@ export function Modal({
       {/* Modal Dialog Content */}
       <div
         className={cn(
-          "relative w-full rounded-2xl border border-white/15 bg-[#0C1519] shadow-2xl p-6 z-10 text-[#E4ECEF]",
+          "relative w-full rounded-2xl border border-white/15 bg-[#102F35] shadow-2xl p-6 z-10 text-white",
           maxWidths[maxWidth]
         )}
         role="dialog"
@@ -69,7 +69,7 @@ export function Modal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 p-2 rounded-full text-white/55 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          className="absolute right-4 top-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#65A88A]"
           aria-label="Close dialog"
         >
           <X className="h-5 w-5" />
@@ -78,11 +78,11 @@ export function Modal({
         {(title || description) && (
           <div className="mb-5 pr-8">
             {title && (
-              <h3 id={headingId} className="text-xl font-semibold text-[#F3F6F7] font-heading">
+              <h3 id={headingId} className="text-xl font-semibold text-white font-heading">
                 {title}
               </h3>
             )}
-            {description && <p className="text-sm text-[#9CB0B8] mt-1">{description}</p>}
+            {description && <p className="text-sm text-[#F5F2E9]/75 mt-1">{description}</p>}
           </div>
         )}
 

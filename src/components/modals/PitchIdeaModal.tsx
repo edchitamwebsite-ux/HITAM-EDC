@@ -125,7 +125,7 @@ export function PitchIdeaModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
       <div
-        className="w-full max-w-2xl bg-[#0C1519] rounded-2xl border border-white/15 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col text-[#E4ECEF]"
+        className="w-full max-w-2xl bg-[#102F35] rounded-2xl border border-white/15 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col text-white"
         role="dialog"
         aria-modal="true"
       >

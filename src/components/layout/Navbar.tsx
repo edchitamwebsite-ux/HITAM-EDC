@@ -115,7 +115,6 @@ export function Navbar() {
     }
   };
 
-  // Preserves all existing public destinations with clean editorial pacing matching reference layout
   const navLinks = [
     { href: '/about', label: 'Incubation' },
     { href: '/events', label: 'Events' },
@@ -136,15 +135,15 @@ export function Navbar() {
     <header
       className={`${
         isHome ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
-      } z-50 w-full transition-colors duration-300 ${
+      } z-50 w-full transition-all duration-300 ${
         isTransparentHero
           ? 'bg-transparent border-b border-transparent'
-          : 'bg-[#070D10]/90 backdrop-blur-md border-b border-white/[0.08]'
+          : 'bg-[#102F35]/92 backdrop-blur-md border-b border-white/10 shadow-lg'
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14">
         <div className="flex items-center justify-between h-20">
-          {/* Left Group: Logo + Direct Navigation Links (Exact Aurora Arrangement) */}
+          {/* Left Cluster: Pure White Logo + Left-Aligned Links Matching Aurora Reference */}
           <div className="flex items-center gap-9 lg:gap-10">
             <Link
               href="/"
@@ -156,11 +155,11 @@ export function Navbar() {
                 alt="EDC HITAM Logo"
                 width={32}
                 height={32}
-                className="h-8 w-8 object-contain brightness-0 invert transition-opacity group-hover:opacity-85"
+                className="h-8 w-8 object-contain brightness-0 invert transition-transform duration-300 group-hover:scale-105"
                 priority
               />
               {!isHome && (
-                <span className="font-semibold text-sm tracking-tight text-white/95 font-heading hidden sm:inline">
+                <span className="font-semibold text-sm tracking-tight text-white font-heading hidden sm:inline">
                   {siteContent?.brand.siteName || 'EDCHITAM'}
                 </span>
               )}
@@ -175,8 +174,8 @@ export function Navbar() {
                     href={link.href}
                     className={`text-[13.5px] font-medium tracking-tight transition-colors py-1 relative ${
                       active
-                        ? 'text-white after:absolute after:-bottom-0.5 after:left-0 after:right-0 after:h-[1.5px] after:bg-emerald-400'
-                        : 'text-white/75 hover:text-white'
+                        ? 'text-white after:absolute after:-bottom-0.5 after:left-0 after:right-0 after:h-[1.5px] after:bg-[#65A88A]'
+                        : 'text-white/85 hover:text-white'
                     }`}
                   >
                     {link.label}
@@ -186,35 +185,33 @@ export function Navbar() {
             </nav>
           </div>
 
-          {/* Right Group: Subtle Utilities + Top-Right White Pill Button */}
+          {/* Right Cluster: Subtle Search/Auth + White Pill-Shaped CTA */}
           <div className="hidden md:flex items-center gap-3">
-            {/* Search Command Trigger */}
             <button
               type="button"
               onClick={handleOpenCommandPalette}
               className={`flex items-center justify-center rounded-full text-xs transition-colors cursor-pointer ${
                 isTransparentHero
-                  ? 'h-9 w-9 text-white/70 hover:text-white hover:bg-white/10'
-                  : 'gap-2 px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] text-white/75 hover:text-white border border-white/10'
+                  ? 'h-9 w-9 text-white/80 hover:text-white hover:bg-white/10'
+                  : 'gap-2 px-3 py-1.5 bg-white/[0.08] hover:bg-white/[0.15] text-white/85 hover:text-white border border-white/15'
               }`}
               title="Global search (Ctrl+K)"
               aria-label="Open Search"
             >
               <Search className="h-3.5 w-3.5" />
               {!isTransparentHero && (
-                <kbd className="text-[9px] font-mono text-white/50 hidden xl:inline">⌘K</kbd>
+                <kbd className="text-[9px] font-mono text-white/60 hidden xl:inline">⌘K</kbd>
               )}
             </button>
 
-            {/* Auth / Account Entry */}
             <div suppressHydrationWarning className="flex items-center">
               {isAdminLoggedIn ? (
                 <div className="flex items-center gap-1.5">
                   <Link
                     href="/admin"
-                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white bg-white/[0.08] hover:bg-white/[0.16] border border-white/15 backdrop-blur-md transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-colors"
                   >
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#65A88A]" />
                     Admin
                   </Link>
                   <button
@@ -222,7 +219,7 @@ export function Navbar() {
                     onClick={handleSignOut}
                     title="Sign Out"
                     aria-label="Sign Out"
-                    className="p-2 rounded-full text-white/60 hover:text-rose-300 hover:bg-white/10 transition-colors cursor-pointer"
+                    className="p-2 rounded-full text-white/65 hover:text-rose-300 hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                   </button>
@@ -231,9 +228,9 @@ export function Navbar() {
                 <div className="flex items-center gap-1.5">
                   <Link
                     href="/dashboard"
-                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white bg-white/[0.08] hover:bg-white/[0.16] border border-white/15 backdrop-blur-md transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-colors"
                   >
-                    <UserCircle className="h-3.5 w-3.5 text-emerald-400" />
+                    <UserCircle className="h-3.5 w-3.5 text-[#65A88A]" />
                     {currentUserName ? currentUserName.split(' ')[0] : 'Portal'}
                   </Link>
                   <button
@@ -241,7 +238,7 @@ export function Navbar() {
                     onClick={handleSignOut}
                     title="Sign Out"
                     aria-label="Sign Out"
-                    className="p-2 rounded-full text-white/60 hover:text-rose-300 hover:bg-white/10 transition-colors cursor-pointer"
+                    className="p-2 rounded-full text-white/65 hover:text-rose-300 hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                   </button>
@@ -249,42 +246,42 @@ export function Navbar() {
               ) : (
                 <Link
                   href="/auth/login"
-                  className="text-[13px] font-medium text-white/75 hover:text-white transition-colors px-3 py-1.5"
+                  className="text-[13px] font-medium text-white/85 hover:text-white transition-colors px-3 py-1.5"
                 >
                   Sign In
                 </Link>
               )}
             </div>
 
-            {/* Top-Right White Pill Button (Matches Aurora Reference Screenshot) */}
+            {/* White Pill-Shaped CTA Button matching Aurora Top-Right Reference */}
             <Link
               href="/contact"
-              className="rounded-full bg-white hover:bg-white/90 text-[#0B0F12] px-5 py-2.5 text-[13px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.985]"
+              className="rounded-full bg-white hover:bg-[#F5F2E9] text-[#15191A] px-5 py-2.5 text-[13px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.985]"
             >
               Contact Us
             </Link>
           </div>
 
-          {/* Mobile & Tablet Controls */}
+          {/* Mobile & Tablet Menu Controls */}
           <div className="flex lg:hidden items-center gap-2">
             <button
               type="button"
               onClick={handleOpenCommandPalette}
-              className="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/10 md:hidden cursor-pointer"
+              className="p-2 rounded-full text-white/85 hover:text-white hover:bg-white/10 md:hidden cursor-pointer"
               aria-label="Open Global Search"
             >
               <Search className="h-4 w-4" />
             </button>
             <Link
               href="/contact"
-              className="rounded-full bg-white text-[#0B0F12] px-3.5 py-1.5 text-xs font-semibold md:hidden"
+              className="rounded-full bg-white text-[#15191A] px-3.5 py-1.5 text-xs font-semibold md:hidden"
             >
               Contact Us
             </Link>
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-full text-white/85 hover:text-white hover:bg-white/10 cursor-pointer"
+              className="p-2 rounded-full text-white/90 hover:text-white hover:bg-white/10 cursor-pointer"
               aria-label="Toggle Navigation Menu"
               aria-expanded={isOpen}
             >
@@ -294,48 +291,48 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile & Tablet Drawer */}
+      {/* Mobile Drawer */}
       {isOpen && (
-        <div className="lg:hidden border-t border-white/10 bg-[#081014]/95 backdrop-blur-xl px-6 pt-4 pb-7 space-y-4">
+        <div className="lg:hidden border-t border-white/10 bg-[#102F35]/96 backdrop-blur-xl px-6 pt-4 pb-7 space-y-4">
           <div className="space-y-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setIsOpen(false)}
-                className={`flex items-center justify-between py-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${
+                className={`flex items-center justify-between py-2.5 px-3.5 rounded-xl text-sm font-medium transition-colors ${
                   isActive(link.href)
-                    ? 'text-white bg-white/[0.08]'
-                    : 'text-white/75 hover:text-white hover:bg-white/[0.05]'
+                    ? 'text-white bg-white/10'
+                    : 'text-white/80 hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
                 <span>{link.label}</span>
-                <ChevronRight className="h-4 w-4 text-emerald-400/70" />
+                <ChevronRight className="h-4 w-4 text-[#65A88A]" />
               </Link>
             ))}
             <Link
               href="/community"
               onClick={() => setIsOpen(false)}
-              className={`flex items-center justify-between py-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${
+              className={`flex items-center justify-between py-2.5 px-3.5 rounded-xl text-sm font-medium transition-colors ${
                 isActive('/community')
-                  ? 'text-white bg-white/[0.08]'
-                  : 'text-white/75 hover:text-white hover:bg-white/[0.05]'
+                  ? 'text-white bg-white/10'
+                  : 'text-white/80 hover:text-white hover:bg-white/[0.06]'
               }`}
             >
               <span>Founder Community</span>
-              <ChevronRight className="h-4 w-4 text-emerald-400/70" />
+              <ChevronRight className="h-4 w-4 text-[#65A88A]" />
             </Link>
             <Link
               href="/contact"
               onClick={() => setIsOpen(false)}
-              className={`flex items-center justify-between py-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${
+              className={`flex items-center justify-between py-2.5 px-3.5 rounded-xl text-sm font-medium transition-colors ${
                 isActive('/contact')
-                  ? 'text-white bg-white/[0.08]'
-                  : 'text-white/75 hover:text-white hover:bg-white/[0.05]'
+                  ? 'text-white bg-white/10'
+                  : 'text-white/80 hover:text-white hover:bg-white/[0.06]'
               }`}
             >
               <span>Contact Us</span>
-              <ChevronRight className="h-4 w-4 text-emerald-400/70" />
+              <ChevronRight className="h-4 w-4 text-[#65A88A]" />
             </Link>
           </div>
 
@@ -346,15 +343,15 @@ export function Navbar() {
                 setIsOpen(false);
                 handleOpenPitchModal();
               }}
-              className="w-full py-2.5 text-center text-xs font-semibold bg-white text-[#0B0F12] hover:bg-white/90 rounded-full cursor-pointer"
+              className="w-full py-2.5 text-center text-xs font-semibold bg-white text-[#15191A] hover:bg-[#F5F2E9] rounded-full cursor-pointer"
             >
-              Join EDC · Pitch Idea
+              JOIN EDC · Submit Idea
             </button>
             <div className="flex gap-2">
               <Link
                 href={isAdminLoggedIn ? '/admin' : isStudentLoggedIn ? '/dashboard' : '/auth/login'}
                 onClick={() => setIsOpen(false)}
-                className="flex-1 py-2 text-center text-xs font-medium text-white bg-white/[0.06] border border-white/15 rounded-full hover:bg-white/10"
+                className="flex-1 py-2 text-center text-xs font-medium text-white bg-white/[0.08] border border-white/15 rounded-full hover:bg-white/15"
               >
                 {isAdminLoggedIn ? 'Admin Console' : isStudentLoggedIn ? 'Student Portal' : 'Sign In'}
               </Link>
@@ -362,7 +359,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="px-4 py-2 text-xs font-medium text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-full"
+                  className="px-4 py-2 text-xs font-medium text-rose-200 bg-rose-500/15 border border-rose-400/30 rounded-full"
                 >
                   Sign Out
                 </button>

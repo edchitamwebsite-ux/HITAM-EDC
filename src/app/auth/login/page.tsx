@@ -109,7 +109,7 @@ function LoginFormContent() {
   };
 
   return (
-    <Card className="border-white/10 bg-[#0C1519] shadow-2xl rounded-2xl p-6 sm:p-8">
+    <Card className="border-white/15 bg-[#102F35] shadow-2xl rounded-2xl p-6 sm:p-8 text-white">
       {error && (
         <div className="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-start gap-2">
           <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
@@ -203,7 +203,7 @@ function LoginFormContent() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-[#070D10] bg-grid-pattern flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-[#E4ECEF]">
+    <div className="min-h-screen bg-[#15191A] bg-grid-pattern flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-white">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-flex items-center gap-3 group mb-4">
           <div className="h-12 w-12 rounded-2xl bg-[#0C1519] border border-white/15 p-2 flex items-center justify-center shadow-sm group-hover:border-emerald-400/50 transition-all">

@@ -7,18 +7,18 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function Badge({ className, variant = "default", ...props }: BadgeProps) {
   const variants = {
-    default: "bg-white/[0.06] text-[#B4C3CA] border-white/15",
-    navy: "bg-white/[0.08] text-[#F3F6F7] border-white/15",
-    teal: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
-    hitam: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
-    amber: "bg-amber-500/10 text-amber-300 border-amber-500/25",
-    danger: "bg-rose-500/10 text-rose-300 border-rose-500/25",
-    outline: "bg-transparent text-[#B4C3CA] border-white/20",
-    glaucous: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
-    baltic: "bg-white/[0.07] text-[#E4ECEF] border-white/15",
-    steel: "bg-emerald-500/12 text-emerald-300 border-emerald-400/30",
-    azure: "bg-[#102026] text-white border-white/15",
-    indigo: "bg-[#0B1418] text-white border-white/15",
+    default: "bg-[#15191A]/5 text-[#15191A] border-[#15191A]/15",
+    navy: "bg-[#15191A] text-white border-[#15191A]",
+    teal: "bg-[#65A88A]/15 text-[#102F35] border-[#65A88A]/35",
+    hitam: "bg-[#65A88A]/15 text-[#102F35] border-[#65A88A]/35",
+    amber: "bg-[#D5A45D]/15 text-[#69441D] border-[#D5A45D]/40",
+    danger: "bg-rose-500/15 text-rose-700 border-rose-500/30",
+    outline: "bg-transparent text-[#15191A] border-[#15191A]/20",
+    glaucous: "bg-[#65A88A]/15 text-[#102F35] border-[#65A88A]/35",
+    baltic: "bg-[#102F35]/10 text-[#102F35] border-[#102F35]/20",
+    steel: "bg-[#65A88A]/15 text-[#102F35] border-[#65A88A]/35",
+    azure: "bg-[#102F35] text-white border-[#102F35]",
+    indigo: "bg-[#15191A] text-white border-[#15191A]",
   };
 
   return (

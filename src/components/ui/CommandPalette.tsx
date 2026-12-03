@@ -151,7 +151,7 @@ export function CommandPalette() {
       onClick={() => setIsOpen(false)}
     >
       <div
-        className="relative w-full max-w-2xl bg-[#0C1519] rounded-2xl shadow-2xl border border-white/15 overflow-hidden text-[#E4ECEF]"
+        className="relative w-full max-w-2xl bg-[#102F35] rounded-2xl shadow-2xl border border-white/15 overflow-hidden text-white"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center px-4 py-3.5 border-b border-white/10 bg-[#091115]">

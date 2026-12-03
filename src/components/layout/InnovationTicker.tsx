@@ -44,24 +44,20 @@ export function InnovationTicker({ forceInline = false }: InnovationTickerProps)
     }
   };
 
-  // Keep full-screen Aurora hero unobstructed above the fold on homepage unless emergency/maintenance overrides
   if (!forceInline && pathname === '/' && !controls?.emergencyAlertActive && !controls?.maintenanceMode) {
     return null;
   }
 
-  // 1. Emergency Red Alert Override
   if (controls?.emergencyAlertActive) {
     return (
-      <aside aria-label="Emergency Notice" className="w-full bg-rose-950/95 text-white text-xs border-b border-rose-500/40 py-2">
+      <aside aria-label="Emergency Notice" className="w-full bg-rose-950 text-white text-xs border-b border-rose-500/40 py-2">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 text-[11px] sm:text-xs">
           <div className="flex items-center gap-2 overflow-hidden">
             <AlertTriangle className="h-4 w-4 shrink-0 text-rose-300" />
             <span className="font-mono font-bold uppercase tracking-wider text-rose-200 shrink-0">
               {controls.emergencyAlertTitle}:
             </span>
-            <span className="truncate text-white font-medium">
-              {controls.emergencyAlertMessage}
-            </span>
+            <span className="truncate text-white font-medium">{controls.emergencyAlertMessage}</span>
           </div>
           <span className="font-mono text-[10px] text-rose-300 hidden md:inline shrink-0">
             Official Broadcast
@@ -71,16 +67,15 @@ export function InnovationTicker({ forceInline = false }: InnovationTickerProps)
     );
   }
 
-  // 2. Maintenance Mode Override
   if (controls?.maintenanceMode) {
     return (
-      <aside aria-label="Maintenance Notice" className="w-full bg-amber-950/95 text-white text-xs border-b border-amber-500/30 py-2">
+      <aside aria-label="Maintenance Notice" className="w-full bg-amber-950 text-white text-xs border-b border-[#D5A45D]/40 py-2">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 text-[11px] sm:text-xs">
           <div className="flex items-center gap-2">
-            <span className="font-mono font-bold uppercase tracking-wider text-amber-300">
+            <span className="font-mono font-bold uppercase tracking-wider text-[#D5A45D]">
               CAMPUS NOTICE:
             </span>
-            <span className="text-amber-100 font-medium">
+            <span className="text-[#F5F2E9] font-medium">
               Scheduled infrastructure maintenance in progress. Portals remain accessible in read-only mode.
             </span>
           </div>
@@ -106,25 +101,22 @@ export function InnovationTicker({ forceInline = false }: InnovationTickerProps)
   return (
     <aside
       aria-label="Announcement"
-      className={`w-full text-[#E4ECEF] text-xs border-b ${
-        isUrgent
-          ? 'bg-rose-950/90 border-rose-500/30'
-          : 'bg-[#0A1318] border-white/[0.08]'
+      className={`w-full text-white text-xs border-b ${
+        isUrgent ? 'bg-rose-950 border-rose-500/40' : 'bg-[#102F35] border-white/10'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3 text-[11px] sm:text-xs">
-        {/* Single Line Announcement */}
         <div className="flex items-center gap-2.5 overflow-hidden">
           <span className="relative flex h-1.5 w-1.5 shrink-0">
             <span
               className={`relative inline-flex rounded-full h-1.5 w-1.5 ${
-                isUrgent ? 'bg-rose-400' : 'bg-emerald-400'
+                isUrgent ? 'bg-rose-400' : 'bg-[#65A88A]'
               }`}
             />
           </span>
           <span
             className={`font-mono font-semibold tracking-wider uppercase shrink-0 ${
-              isUrgent ? 'text-rose-300' : 'text-emerald-400'
+              isUrgent ? 'text-rose-300' : 'text-[#65A88A]'
             }`}
           >
             {isUrgent ? 'URGENT NOTICE' : 'EDC LIVE'}
@@ -134,40 +126,39 @@ export function InnovationTicker({ forceInline = false }: InnovationTickerProps)
             <button
               type="button"
               onClick={handleOpenRegistration}
-              className="truncate font-medium hover:text-emerald-300 transition-colors text-left flex items-center gap-1.5 group cursor-pointer"
+              className="truncate font-medium hover:text-[#65A88A] transition-colors text-left flex items-center gap-1.5 group cursor-pointer"
             >
-              <span suppressHydrationWarning className="text-white/85 group-hover:text-white">
+              <span suppressHydrationWarning className="text-[#F5F2E9] group-hover:text-white">
                 {tickerText}
               </span>
-              <ArrowRight className="h-3 w-3 text-emerald-400 shrink-0 hidden sm:inline transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="h-3 w-3 text-[#D5A45D] shrink-0 hidden sm:inline transition-transform group-hover:translate-x-0.5" />
             </button>
           ) : (
             <Link
               href="/events"
-              className="truncate font-medium hover:text-emerald-300 transition-colors text-left flex items-center gap-1.5 group"
+              className="truncate font-medium hover:text-[#65A88A] transition-colors text-left flex items-center gap-1.5 group"
             >
-              <span suppressHydrationWarning className="text-white/85 group-hover:text-white">
+              <span suppressHydrationWarning className="text-[#F5F2E9] group-hover:text-white">
                 {tickerText}
               </span>
-              <ArrowRight className="h-3 w-3 text-emerald-400 shrink-0 hidden sm:inline transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="h-3 w-3 text-[#D5A45D] shrink-0 hidden sm:inline transition-transform group-hover:translate-x-0.5" />
             </Link>
           )}
         </div>
 
-        {/* Action Link */}
         <div className="shrink-0 flex items-center gap-3">
           {hasActiveOpenReg ? (
             <button
               type="button"
               onClick={handleOpenRegistration}
-              className="text-[11px] font-mono font-semibold text-emerald-300 hover:text-white transition-colors hidden md:inline cursor-pointer"
+              className="text-[11px] font-mono font-semibold text-[#D5A45D] hover:text-white transition-colors hidden md:inline cursor-pointer"
             >
               Register Team →
             </button>
           ) : (
             <Link
               href="/events"
-              className="text-[11px] font-mono font-semibold text-emerald-300 hover:text-white transition-colors hidden md:inline"
+              className="text-[11px] font-mono font-semibold text-[#D5A45D] hover:text-white transition-colors hidden md:inline"
             >
               Events Archive →
             </Link>

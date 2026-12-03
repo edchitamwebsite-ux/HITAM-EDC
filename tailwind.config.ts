@@ -10,96 +10,101 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Official EDC Institutional Palette (from HITAM CDC Design System)
+        // Official Aurora-Adapted EDC HITAM Colour System
+        aurora: {
+          teal: '#102F35',      // Main dark cinematic sections
+          ivory: '#F5F2E9',     // Warm ivory light sections
+          charcoal: '#15191A',  // Dark text & deep surfaces
+          sand: '#D5A45D',      // Golden sand highlights (use sparingly)
+          emerald: '#65A88A',   // Muted emerald identity accents
+          white: '#FFFFFF',     // Pure white hero typography
+        },
         edc: {
-          indigo: '#1D3461',   /* Deep backgrounds, main headings, footer */
-          azure: '#174581',    /* Navbar, primary brand containers, elevated cards */
-          baltic: '#376996',   /* Card borders, secondary elements, active dividers */
-          steel: '#437BC1',    /* Primary CTA buttons on light, active links, tabs */
-          glaucous: '#5A83B5', /* Badges, subtle accents, metadata icons */
+          indigo: '#102F35',
+          azure: '#15191A',
+          baltic: '#1C4850',
+          steel: '#65A88A',
+          glaucous: '#D5A45D',
         },
-        // 70% Neutral Editorial Canvas
         canvas: {
-          DEFAULT: '#FFFFFF',
+          DEFAULT: '#F5F2E9',
           pure: '#FFFFFF',
-          subtle: '#F8FAFC',
+          subtle: '#EDE8DC',
           card: '#FFFFFF',
-          border: '#E2E8F0',
+          border: 'rgba(21, 25, 26, 0.12)',
         },
-        hairline: '#E2E8F0',
+        hairline: 'rgba(21, 25, 26, 0.12)',
         pop: {
           white: '#FFFFFF',
-          amber: '#F59E0B', // Strictly 6px status dot
+          amber: '#D5A45D',
         },
-        // Official Institutional Navy Palette
         navy: {
-          50: '#F0F4F9',
-          100: '#DDE5F0',
-          200: '#BACBE1',
-          300: '#94AED0',
-          400: '#698DBB',
-          500: '#4A72A6',
-          600: '#345785',
-          700: '#254064',
-          800: '#1A2E49',
-          900: '#0B192C', // Primary Institutional Navy
-          950: '#060D17',
+          50: '#F5F2E9',
+          100: '#EBE6D9',
+          200: '#D4CDC0',
+          300: '#9BB2B6',
+          400: '#65A88A',
+          500: '#3C6D73',
+          600: '#214B53',
+          700: '#163B42',
+          800: '#102F35',
+          900: '#15191A',
+          950: '#0B1214',
         },
-        // Innovation Muted Teal Palette
         teal: {
-          50: '#F0FDFA',
-          100: '#CCFBF1',
-          200: '#99F6E4',
-          300: '#5EEAD4',
-          400: '#2DD4BF',
-          500: '#14B8A6',
-          600: '#0D9488', // Innovation Teal Accent
-          700: '#0F766E',
-          800: '#115E59',
-          900: '#134E4A',
-          950: '#042F2E',
+          50: '#F2F9F6',
+          100: '#DCEFE7',
+          200: '#B8DED0',
+          300: '#8AC5B0',
+          400: '#65A88A',
+          500: '#4B8E71',
+          600: '#357057',
+          700: '#1E4C4E',
+          800: '#102F35',
+          900: '#0B2227',
+          950: '#061518',
         },
-        // Controlled Urgency & Prize Amber Accent
         amber: {
-          50: '#FFFBEB',
-          100: '#FEF3C7',
-          200: '#FDE68A',
-          300: '#FCD34D',
-          400: '#FBBF24',
-          500: '#F59E0B',
-          600: '#D97706',
-          700: '#B45309',
-          800: '#92400E',
-          900: '#78350F',
-          950: '#451A03',
+          50: '#FDF8EF',
+          100: '#F9EEDB',
+          200: '#F0D9B2',
+          300: '#E3BF82',
+          400: '#D5A45D',
+          500: '#C48D3E',
+          600: '#A6712C',
+          700: '#845722',
+          800: '#69441D',
+          900: '#543618',
+          950: '#2E1C0B',
         },
-        // HITAM Brand aliases mapped to institutional colors
         hitam: {
-          50: '#F0FDFA',
-          100: '#CCFBF1',
-          200: '#99F6E4',
-          300: '#5EEAD4',
-          400: '#0D9488',
-          500: '#0F766E',
-          600: '#115E59',
-          700: '#0B192C',
-          800: '#1A2E49',
-          900: '#0B192C',
-          950: '#060D17',
+          50: '#F2F9F6',
+          100: '#DCEFE7',
+          200: '#B8DED0',
+          300: '#65A88A',
+          400: '#65A88A',
+          500: '#4B8E71',
+          600: '#102F35',
+          700: '#102F35',
+          800: '#15191A',
+          900: '#15191A',
+          950: '#0B1214',
         },
       },
       fontFamily: {
         sans: [
+          'var(--font-inter)',
           'Inter',
-          'Plus Jakarta Sans',
+          'var(--font-jakarta)',
           '-apple-system',
           'BlinkMacSystemFont',
           'Segoe UI',
           'sans-serif',
         ],
         heading: [
+          'var(--font-jakarta)',
           'Plus Jakarta Sans',
-          'Inter',
+          'var(--font-inter)',
           '-apple-system',
           'BlinkMacSystemFont',
           'sans-serif',
@@ -107,14 +112,15 @@ const config: Config = {
         mono: [
           'JetBrains Mono',
           'ui-monospace',
+          'SFMono-Regular',
           'monospace',
         ],
       },
       boxShadow: {
-        'subtle': '0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05)',
-        'card': '0 1px 4px 0 rgba(15, 23, 42, 0.06), 0 4px 8px -2px rgba(15, 23, 42, 0.04)',
-        'elevated': '0 4px 12px -2px rgba(11, 25, 44, 0.08), 0 2px 4px -2px rgba(11, 25, 44, 0.04)',
-        'modal': '0 20px 25px -5px rgba(11, 25, 44, 0.15), 0 8px 10px -6px rgba(11, 25, 44, 0.1)',
+        'subtle': '0 1px 3px 0 rgba(21, 25, 26, 0.06), 0 1px 2px -1px rgba(21, 25, 26, 0.04)',
+        'card': '0 8px 24px -8px rgba(16, 47, 53, 0.12), 0 2px 6px -2px rgba(21, 25, 26, 0.06)',
+        'elevated': '0 18px 42px -14px rgba(16, 47, 53, 0.24)',
+        'modal': '0 24px 48px -12px rgba(11, 18, 20, 0.45)',
       },
       animation: {
         'fade-in': 'fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)',

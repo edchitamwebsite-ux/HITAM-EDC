@@ -80,7 +80,7 @@ export function StartupDetailDrawer() {
       onClick={() => setIsOpen(false)}
     >
       <div className="absolute inset-y-0 right-0 max-w-full flex pl-10" onClick={(e) => e.stopPropagation()}>
-        <div className="w-screen max-w-md bg-[#0C1519] border-l border-white/15 shadow-2xl flex flex-col justify-between text-[#E4ECEF]">
+        <div className="w-screen max-w-md bg-[#102F35] border-l border-white/15 shadow-2xl flex flex-col justify-between text-white">
           <div>
             <div className="px-6 py-4 border-b border-white/10 bg-[#091115] flex items-center justify-between">
               <div className="flex items-center gap-2">

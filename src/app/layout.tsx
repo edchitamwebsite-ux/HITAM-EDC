@@ -1,9 +1,23 @@
 import type { Metadata } from 'next';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { InnovationTicker } from '@/components/layout/InnovationTicker';
 import { ClientModals } from '@/components/layout/ClientModals';
+import { MotionSystemProvider } from '@/components/motion/MotionSystemProvider';
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: {
@@ -61,21 +75,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body suppressHydrationWarning className="min-h-screen flex flex-col bg-[#070D10] text-[#E4ECEF] font-sans selection:bg-emerald-400/25 selection:text-white">
+    <html lang="en" className={`${inter.variable} ${plusJakarta.variable}`}>
+      <body
+        suppressHydrationWarning
+        className="min-h-screen flex flex-col bg-[#15191A] text-white font-sans selection:bg-[#65A88A]/30 selection:text-white"
+      >
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-white focus:text-[#0B0F12] focus:text-xs focus:font-semibold"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-white focus:text-[#15191A] focus:text-xs focus:font-semibold"
         >
           Skip to main content
         </a>
-        <InnovationTicker />
-        <Navbar />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
-        <Footer />
-        <ClientModals />
+        <MotionSystemProvider>
+          <InnovationTicker />
+          <Navbar />
+          <main id="main-content" className="flex-1">
+            {children}
+          </main>
+          <Footer />
+          <ClientModals />
+        </MotionSystemProvider>
       </body>
     </html>
   );

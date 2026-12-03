@@ -28,7 +28,6 @@ export function VentureLifecycleStepper() {
 
   return (
     <div className="w-full">
-      {/* 4-Tab Step-Ledger */}
       <div className="grid grid-cols-2 md:grid-cols-4 border-b border-white/10">
         {steps.map((step, idx) => {
           const isActive = idx === activeStep;
@@ -39,23 +38,23 @@ export function VentureLifecycleStepper() {
               onClick={() => setActiveStep(idx)}
               className={`text-left p-4 border-b-2 transition-all relative cursor-pointer ${
                 isActive
-                  ? 'border-emerald-400 bg-white/[0.05]'
+                  ? 'border-[#65A88A] bg-white/[0.06]'
                   : 'border-transparent hover:bg-white/[0.03]'
               }`}
             >
               <div className="flex items-center justify-between mb-1">
                 <span
                   className={`text-[10px] font-mono font-semibold ${
-                    isActive ? 'text-emerald-400' : 'text-[#7F939C]'
+                    isActive ? 'text-[#65A88A]' : 'text-white/50'
                   }`}
                 >
                   Phase {step.id}
                 </span>
-                <span className="text-[10px] font-mono text-[#7F939C]">{step.timeline}</span>
+                <span className="text-[10px] font-mono text-[#D5A45D]">{step.timeline}</span>
               </div>
               <div
                 className={`text-xs font-semibold font-heading truncate ${
-                  isActive ? 'text-[#F3F6F7]' : 'text-[#B4C3CA]'
+                  isActive ? 'text-white' : 'text-white/75'
                 }`}
               >
                 {step.title}
@@ -65,29 +64,27 @@ export function VentureLifecycleStepper() {
         })}
       </div>
 
-      {/* 2-Column Content Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-8">
-        {/* Left Column Narrative */}
         <div className="lg:col-span-7 space-y-4">
           <div className="space-y-1">
-            <span className="text-[11px] font-mono uppercase text-emerald-400 font-semibold">
+            <span className="text-[11px] font-mono uppercase text-[#65A88A] font-semibold">
               Phase {current.id} Focus
             </span>
-            <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F3F6F7] font-heading">
+            <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-white font-heading">
               {current.headline}
             </h3>
           </div>
 
-          <p className="text-xs sm:text-sm text-[#9CB0B8] leading-relaxed">{current.narrative}</p>
+          <p className="text-xs sm:text-sm text-[#F5F2E9]/80 leading-relaxed">{current.narrative}</p>
 
           <div className="pt-2 space-y-2">
-            <span className="text-[11px] font-mono uppercase text-[#7F939C] font-semibold block">
+            <span className="text-[11px] font-mono uppercase text-white/50 font-semibold block">
               Tangible Milestones:
             </span>
-            <ul className="space-y-2 text-xs text-[#E4ECEF]">
+            <ul className="space-y-2 text-xs text-white/90">
               {current.milestones.map((milestone, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="h-4 w-4 text-[#65A88A] shrink-0 mt-0.5" />
                   <span>{milestone}</span>
                 </li>
               ))}
@@ -95,17 +92,16 @@ export function VentureLifecycleStepper() {
           </div>
         </div>
 
-        {/* Right Column Infrastructure Panel */}
-        <div className="lg:col-span-5 p-6 rounded-xl bg-[#070D10] border border-white/10 flex flex-col justify-between space-y-6">
+        <div className="lg:col-span-5 p-6 rounded-2xl bg-[#102F35] border border-white/10 flex flex-col justify-between space-y-6">
           <div className="space-y-3">
-            <span className="text-[11px] font-mono uppercase text-[#7F939C] font-semibold block">
+            <span className="text-[11px] font-mono uppercase text-white/55 font-semibold block">
               Allocated Campus Infrastructure:
             </span>
-            <div className="p-3.5 rounded-xl border border-white/10 bg-[#0C1519] text-xs font-medium text-[#F3F6F7] flex items-start gap-2.5">
-              <Building2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl border border-white/15 bg-[#15191A] text-xs font-medium text-white flex items-start gap-2.5">
+              <Building2 className="h-4 w-4 text-[#D5A45D] shrink-0 mt-0.5" />
               <span>{current.infrastructure}</span>
             </div>
-            <p className="text-[11px] text-[#7F939C] leading-relaxed">
+            <p className="text-[11px] text-white/65 leading-relaxed">
               Fully supervised by HITAM faculty coordinators, technical lab assistants, and visiting industry venture leads.
             </p>
           </div>
@@ -123,7 +119,7 @@ export function VentureLifecycleStepper() {
             ) : (
               <Link
                 href={current.ctaAction === 'startups' ? '/startups' : '/about'}
-                className="w-full inline-flex items-center justify-center font-semibold rounded-full bg-white hover:bg-white/90 text-[#0B0F12] shadow-sm text-xs py-2.5 px-4 gap-1.5 transition-colors"
+                className="w-full inline-flex items-center justify-center font-semibold rounded-full bg-white hover:bg-[#F5F2E9] text-[#15191A] shadow-sm text-xs py-2.5 px-4 gap-1.5 transition-colors"
               >
                 {current.ctaText} →
               </Link>

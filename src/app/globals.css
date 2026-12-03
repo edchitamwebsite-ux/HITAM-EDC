@@ -4,52 +4,40 @@
 
 @layer base {
   :root {
-    /* Aurora Dark Cinematic Canvas Tokens */
-    --bg-canvas: #070D10;          /* Primary deep obsidian-teal canvas */
-    --bg-subtle: #0C1519;          /* Elevated dark surface cards & panels */
-    --bg-elevated: #101C22;        /* Interactive hover surface */
-    --border-hairline: rgba(255, 255, 255, 0.10);
-    --text-primary: #F3F6F7;       /* Crisp off-white headings */
-    --text-body: #B4C3CA;          /* High-readability mist slate body copy */
-    --text-muted: #7F939C;         /* Secondary metadata & captions */
+    /* Official EDC HITAM Aurora Design Tokens */
+    --edc-teal: #102F35;           /* Deep cinematic teal — dark sections */
+    --edc-ivory: #F5F2E9;          /* Warm ivory — light sections */
+    --edc-charcoal: #15191A;       /* Charcoal — dark surfaces & light-section typography */
+    --edc-sand: #D5A45D;           /* Golden sand — cinematic highlights */
+    --edc-white: #FFFFFF;          /* Pure white — hero typography & primary dark-bg copy */
+    --edc-emerald: #65A88A;        /* Muted emerald — EDC identity accents */
 
-    /* Subtle Emerald & Atmospheric Accent Tokens */
-    --accent-emerald: #34D399;     /* Subtle Aurora emerald highlights */
-    --accent-emerald-deep: #10B981;
-    --accent-teal: #1E5A6B;
-    --pop-white: #FFFFFF;
+    --bg-canvas: #15191A;
+    --bg-subtle: #102F35;
+    --border-hairline: rgba(255, 255, 255, 0.12);
 
-    /* Backward-compatible semantic variables */
-    --edc-indigo: #0B1418;
-    --edc-azure: #102026;
-    --edc-baltic: #1E3A44;
-    --edc-steel: #10B981;
-    --edc-glaucous: #6EE7B7;
+    --background: 192 9% 9%;
+    --foreground: 0 0% 100%;
+    --card: 190 54% 14%;
+    --card-foreground: 0 0% 100%;
+    --primary: 153 28% 53%;
+    --primary-foreground: 192 9% 9%;
+    --secondary: 45 35% 94%;
+    --secondary-foreground: 192 9% 9%;
+    --border: 190 30% 20%;
+    --input: 190 30% 20%;
+    --ring: 153 28% 53%;
+  }
 
-    --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
-
-    --background: 195 39% 4%;
-    --foreground: 192 17% 96%;
-
-    --card: 196 35% 7%;
-    --card-foreground: 192 17% 96%;
-
-    --primary: 160 84% 39%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 196 28% 10%;
-    --secondary-foreground: 192 17% 96%;
-
-    --border: 196 20% 16%;
-    --input: 196 20% 16%;
-    --ring: 160 64% 52%;
+  html {
+    background-color: #15191A;
+    scroll-behavior: auto; /* Handled cleanly by Lenis / reduced-motion */
   }
 
   body {
-    @apply bg-[#070D10] text-[#E4ECEF] antialiased selection:bg-emerald-400/25 selection:text-white;
+    @apply bg-[#15191A] text-white antialiased selection:bg-[#65A88A]/30 selection:text-white;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: clip;
   }
 
   a:focus-visible,
@@ -57,7 +45,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #34D399;
+    outline: 2px solid #65A88A;
     outline-offset: 2px;
   }
 }
@@ -71,73 +59,91 @@
   }
 }
 
-/* Dark Cinematic Subtle Grid Pattern */
+/* Dark Architectural Subtle Grid Pattern (#15191A / #102F35) */
 .bg-grid-pattern {
-  background-color: #070D10;
+  background-color: #15191A;
   background-image:
-    linear-gradient(rgba(52, 211, 153, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(52, 211, 153, 0.035) 1px, transparent 1px);
+    linear-gradient(rgba(101, 168, 138, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(101, 168, 138, 0.05) 1px, transparent 1px);
   background-size: 36px 36px;
+}
+
+/* Warm Ivory Architectural Surface Utility */
+.bg-ivory-section {
+  background-color: #F5F2E9;
+  color: #15191A;
+}
+
+/* Deep Cinematic Teal Section Utility */
+.bg-teal-section {
+  background-color: #102F35;
+  color: #FFFFFF;
+}
+
+/* Charcoal Section Utility */
+.bg-charcoal-section {
+  background-color: #15191A;
+  color: #FFFFFF;
 }
 
 /* Refined Dark Glass & Surface Card Styling */
 .institutional-card {
-  background: #0C1519;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.55);
-  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  background: #102F35;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.35s ease;
 }
 
 .institutional-card:hover {
-  border-color: rgba(52, 211, 153, 0.32);
-  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(52, 211, 153, 0.08);
+  border-color: rgba(101, 168, 138, 0.48);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(101, 168, 138, 0.14);
 }
 
-/* Aurora Dark Surface Adapter for complex existing operational views */
+/* Light Ivory Card Adaptation for Complex Existing Operational Views */
 @media screen {
   .edc-aurora-surface {
-    background-color: #070D10 !important;
-    color: #E4ECEF !important;
+    background-color: #F5F2E9 !important;
+    color: #15191A !important;
   }
   .edc-aurora-surface .bg-white:not(button):not([data-keep-light="true"]) {
-    background-color: #0C1519 !important;
-    color: #E4ECEF !important;
+    background-color: #FFFFFF !important;
+    color: #15191A !important;
   }
   .edc-aurora-surface .bg-\[\#F8FAFC\],
   .edc-aurora-surface .bg-slate-50,
   .edc-aurora-surface .bg-slate-100 {
-    background-color: #091216 !important;
+    background-color: #EDE8DC !important;
   }
   .edc-aurora-surface .border-\[\#E2E8F0\],
   .edc-aurora-surface .border-\[\#CBD5E1\],
   .edc-aurora-surface .border-slate-200 {
-    border-color: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(21, 25, 26, 0.12) !important;
   }
   .edc-aurora-surface .text-\[\#1D3461\],
   .edc-aurora-surface .text-navy-900,
   .edc-aurora-surface .text-slate-900,
   .edc-aurora-surface .text-slate-800 {
-    color: #F3F6F7 !important;
+    color: #15191A !important;
   }
   .edc-aurora-surface .text-slate-700,
   .edc-aurora-surface .text-slate-600,
   .edc-aurora-surface .text-slate-500 {
-    color: #9CB0B8 !important;
+    color: #424B4D !important;
   }
   .edc-aurora-surface .text-\[\#437BC1\],
   .edc-aurora-surface .text-\[\#174581\] {
-    color: #34D399 !important;
+    color: #102F35 !important;
   }
   .edc-aurora-surface input:not([type="checkbox"]):not([type="radio"]),
   .edc-aurora-surface select,
   .edc-aurora-surface textarea {
-    background-color: #070D10 !important;
-    color: #F3F6F7 !important;
-    border-color: rgba(255, 255, 255, 0.16) !important;
+    background-color: #FFFFFF !important;
+    color: #15191A !important;
+    border-color: rgba(21, 25, 26, 0.18) !important;
   }
 }
 
-/* Discrete Watermark Overlay for sensitive views */
+/* Discrete Watermark Overlay */
 .watermark-container {
   position: relative;
   overflow: hidden;
@@ -151,10 +157,9 @@
   z-index: 20;
   opacity: 0.045;
   background-repeat: repeat;
-  mix-blend-mode: screen;
+  mix-blend-mode: multiply;
 }
 
-/* Print Protection Stylesheet */
 @media print {
   body {
     background: #FFFFFF !important;
@@ -178,18 +183,17 @@
   }
 }
 
-/* Smooth Dark Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #070D10;
+  background: #15191A;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1B2D35;
+  background: #1F4A52;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2C4652;
+  background: #65A88A;
 }
