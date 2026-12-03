@@ -1,0 +1,159 @@
+/* ==========================================================================
+   HOMEPAGE-SCOPED MOTION & EDITORIAL REFINEMENT STYLES
+   Imported solely by src/app/page.tsx to preserve shared/global styling.
+   Uses GPU-composited properties (transform, opacity) and honors reduced-motion.
+   ========================================================================== */
+
+@keyframes edcHeroRise {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.edc-home-root .edc-hero-reveal {
+  animation-name: edcHeroRise;
+  animation-duration: 540ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.edc-home-root .edc-hero-delay-0 { animation-delay: 0ms; }
+.edc-home-root .edc-hero-delay-1 { animation-delay: 70ms; }
+.edc-home-root .edc-hero-delay-2 { animation-delay: 140ms; }
+.edc-home-root .edc-hero-delay-3 { animation-delay: 210ms; }
+.edc-home-root .edc-hero-delay-4 { animation-delay: 280ms; }
+.edc-home-root .edc-hero-delay-card { animation-delay: 170ms; }
+
+/* Subtle editorial card lift & hairline border highlight */
+.edc-home-root .edc-editorial-card {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms ease;
+}
+
+@media (hover: hover) {
+  .edc-home-root .edc-editorial-card:hover {
+    transform: translate3d(0, -2px, 0);
+    border-color: rgba(55, 105, 150, 0.55);
+    box-shadow: 0 12px 28px -16px rgba(29, 52, 97, 0.16);
+  }
+}
+
+/* Smooth hover zoom for card media containers */
+.edc-home-root .edc-card-image img {
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (hover: hover) {
+  .edc-home-root .edc-editorial-card:hover .edc-card-image img {
+    transform: translate3d(0, 0, 0) scale(1.035);
+  }
+}
+
+/* Scope enhancements for shared VentureShowcaseGrid without modifying shared component */
+.edc-home-root .edc-showcase-scope article {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .edc-home-root .edc-showcase-scope article:hover {
+    transform: translate3d(0, -3px, 0);
+    border-color: rgba(55, 105, 150, 0.55);
+    box-shadow: 0 14px 30px -16px rgba(29, 52, 97, 0.16);
+  }
+}
+
+.edc-home-root .edc-showcase-scope article img {
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .edc-home-root .edc-showcase-scope article:hover img {
+    transform: scale(1.05);
+  }
+}
+
+.edc-home-root .edc-showcase-scope[data-revealed="true"] article {
+  animation: edcHeroRise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.edc-home-root .edc-showcase-scope[data-revealed="true"] article:nth-child(1) { animation-delay: 40ms; }
+.edc-home-root .edc-showcase-scope[data-revealed="true"] article:nth-child(2) { animation-delay: 110ms; }
+.edc-home-root .edc-showcase-scope[data-revealed="true"] article:nth-child(3) { animation-delay: 180ms; }
+.edc-home-root .edc-showcase-scope[data-revealed="true"] article:nth-child(4) { animation-delay: 250ms; }
+
+/* Tactile button & link arrow transitions */
+.edc-home-root .edc-cta-motion {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.edc-home-root .edc-cta-motion:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  .edc-home-root .edc-cta-motion:hover {
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+.edc-home-root .edc-nav-pill {
+  position: relative;
+  transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease;
+}
+
+.edc-home-root .edc-nav-pill::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 4px;
+  height: 1.5px;
+  background-color: #93C5FD;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .edc-home-root .edc-nav-pill:hover::after,
+  .edc-home-root .edc-nav-pill:focus-visible::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Reduced motion strict safeguard */
+@media (prefers-reduced-motion: reduce) {
+  .edc-home-root .edc-hero-reveal,
+  .edc-home-root .edc-showcase-scope[data-revealed="true"] article {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .edc-home-root .edc-editorial-card,
+  .edc-home-root .edc-card-image img,
+  .edc-home-root .edc-showcase-scope article,
+  .edc-home-root .edc-showcase-scope article img,
+  .edc-home-root .edc-cta-motion,
+  .edc-home-root .edc-nav-pill::after {
+    transition: none !important;
+    transform: none !important;
+  }
+}

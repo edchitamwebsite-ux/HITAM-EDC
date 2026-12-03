@@ -12,14 +12,18 @@ interface CampusMakerspaceSpotlightProps {
 }
 
 /**
- * Editorial Campus Makerspace & Prototyping Infrastructure band (Berkeley SkyDeck visual storytelling
- * combined with Berkeley eHub structured grid discipline). Uses verified bay store data and static media.
+ * Editorial Campus Makerspace & Prototyping Infrastructure band.
+ * Bridges light canvas sections with soft tonal shading, card lift hovers,
+ * gently scaled photography, and restrained GPU depth parallax.
  */
 export function CampusMakerspaceSpotlight({ bays }: CampusMakerspaceSpotlightProps) {
   const previewBays = bays.slice(0, 4);
 
   return (
-    <section className="py-16 lg:py-20 bg-[#F8FAFC] border-b border-[#E2E8F0] overflow-hidden">
+    <section
+      id="makerspace"
+      className="scroll-mt-16 py-16 lg:py-20 bg-gradient-to-b from-white via-[#F8FAFC] to-[#F4F7FB] border-b border-[#E2E8F0] overflow-hidden"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Column: Editorial Story + Makerspace Bay Capabilities */}
@@ -40,8 +44,8 @@ export function CampusMakerspaceSpotlight({ bays }: CampusMakerspaceSpotlightPro
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {previewBays.map((bay, idx) => (
-                <RevealSection key={bay.id} delayMs={idx * 70}>
-                  <div className="h-full p-4 rounded-md border border-[#E2E8F0] bg-white hover:border-[#376996]/60 transition-colors space-y-1.5 shadow-2xs">
+                <RevealSection key={bay.id} delayMs={idx * 65}>
+                  <div className="edc-editorial-card h-full p-4 rounded-md border border-[#E2E8F0] bg-white space-y-1.5 shadow-2xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1]">
                         {bay.bayNumber}
@@ -62,21 +66,21 @@ export function CampusMakerspaceSpotlight({ bays }: CampusMakerspaceSpotlightPro
             </div>
 
             <RevealSection delayMs={180}>
-              <div className="pt-2 flex flex-wrap items-center gap-4 border-t border-[#E2E8F0]">
+              <div className="pt-3 flex flex-wrap items-center gap-5 border-t border-[#E2E8F0]">
                 <Link
                   href="/about#makerspace"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#1D3461] hover:text-[#437BC1] transition-colors"
+                  className="group edc-cta-motion inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#1D3461] hover:text-[#437BC1]"
                 >
                   <Wrench className="h-3.5 w-3.5 text-[#437BC1]" />
                   <span>Explore {bays.length || 6} Makerspace Bays</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] transition-colors"
+                  className="group edc-cta-motion inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581]"
                 >
                   <span>Reserve Bay Slot (Students)</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
               </div>
             </RevealSection>
@@ -84,38 +88,40 @@ export function CampusMakerspaceSpotlight({ bays }: CampusMakerspaceSpotlightPro
 
           {/* Right Column: Visual Storytelling Photography with Subtle Depth Parallax */}
           <div className="lg:col-span-6">
-            <div className="relative">
-              {/* Subtle opposing geometric framing layer */}
-              <ParallaxLayer speed={0.05} maxOffset={12} invert className="hidden md:block">
-                <div
-                  aria-hidden="true"
-                  className="absolute -top-4 -right-4 w-full h-full rounded-md border border-[#CBD5E1] bg-white/60 pointer-events-none"
-                />
-              </ParallaxLayer>
+            <RevealSection delayMs={120}>
+              <div className="relative">
+                {/* Subtle opposing geometric framing layer */}
+                <ParallaxLayer speed={0.04} maxOffset={10} invert className="hidden md:block">
+                  <div
+                    aria-hidden="true"
+                    className="absolute -top-3.5 -right-3.5 w-full h-full rounded-md border border-[#CBD5E1]/90 bg-white/70 pointer-events-none"
+                  />
+                </ParallaxLayer>
 
-              <ParallaxLayer speed={0.08} maxOffset={16}>
-                <div className="relative rounded-md border border-[#E2E8F0] bg-white p-2.5 shadow-sm">
-                  <div className="relative aspect-[16/10] w-full rounded overflow-hidden bg-slate-100 border border-[#E2E8F0]">
-                    <ProtectedImage
-                      src="/images/events/11july.png"
-                      alt="HITAM student builders prototyping in the Green Makerspace lab"
-                      objectFit="cover"
-                      aspectRatioClass="w-full h-full"
-                      showWatermark={true}
-                      enableAntiCapture={true}
-                    />
-                  </div>
+                <ParallaxLayer speed={0.06} maxOffset={12}>
+                  <div className="edc-editorial-card relative rounded-md border border-[#E2E8F0] bg-white p-2.5 shadow-sm">
+                    <div className="edc-card-image relative aspect-[16/10] w-full rounded overflow-hidden bg-slate-100 border border-[#E2E8F0]">
+                      <ProtectedImage
+                        src="/images/events/11july.png"
+                        alt="HITAM student builders prototyping in the Green Makerspace lab"
+                        objectFit="cover"
+                        aspectRatioClass="w-full h-full"
+                        showWatermark={true}
+                        enableAntiCapture={true}
+                      />
+                    </div>
 
-                  <div className="mt-3 px-2 pb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-                    <span className="inline-flex items-center gap-1.5 text-[#1D3461] font-semibold">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#437BC1]" />
-                      100% Student-Owned IP Charter
-                    </span>
-                    <span className="text-slate-500">HITAM Green Campus Labs</span>
+                    <div className="mt-3 px-2 pb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                      <span className="inline-flex items-center gap-1.5 text-[#1D3461] font-semibold">
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#437BC1]" />
+                        100% Student-Owned IP Charter
+                      </span>
+                      <span className="text-slate-500">HITAM Green Campus Labs</span>
+                    </div>
                   </div>
-                </div>
-              </ParallaxLayer>
-            </div>
+                </ParallaxLayer>
+              </div>
+            </RevealSection>
           </div>
         </div>
       </div>

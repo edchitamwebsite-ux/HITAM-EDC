@@ -36,8 +36,13 @@ import { getSiteContent, DEFAULT_SITE_CONTENT, SiteContent } from '@/lib/site-co
 import { EventItem } from '@/types';
 import { computeEventLifecycle } from '@/lib/event-manager';
 import { ProtectedImage } from '@/components/security/ProtectedImage';
-import { RevealSection, ParallaxLayer } from '@/components/home/MotionPrimitives';
+import {
+  RevealSection,
+  ParallaxLayer,
+  scrollToHomepageSection,
+} from '@/components/home/MotionPrimitives';
 import { CampusMakerspaceSpotlight } from '@/components/home/CampusMakerspaceSpotlight';
+import '@/components/home/homepageMotion.css';
 
 export default function HomePage() {
   const [heroConfig, setHeroConfig] = React.useState<HeroConfig>(DEFAULT_HERO_CONFIG);
@@ -47,6 +52,7 @@ export default function HomePage() {
   const [bays, setBays] = React.useState<MakerspaceBay[]>([]);
   const [mentors, setMentors] = React.useState<MentorMember[]>([]);
   const [isMounted, setIsMounted] = React.useState(false);
+  const [showcaseRevealed, setShowcaseRevealed] = React.useState(false);
 
   const loadData = React.useCallback(() => {
     setHeroConfig(getHeroConfig());
@@ -143,6 +149,25 @@ export default function HomePage() {
     }
   };
 
+  const handleRegisterSpecificEvent = (evt: EventItem) => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('open_event_register_modal', { detail: { event: evt } }));
+    }
+  };
+
+  const handleShowcaseRevealed = React.useCallback(() => {
+    setShowcaseRevealed(true);
+  }, []);
+
+  const sectionAnchors = [
+    { id: 'pathways', code: '01', label: 'Pathways' },
+    { id: 'makerspace', code: '02', label: 'Makerspace' },
+    { id: 'events', code: '03', label: 'Events' },
+    { id: 'ventures', code: '04', label: 'Ventures' },
+    { id: 'opportunities', code: '05', label: 'Talent' },
+    { id: 'governance', code: '06', label: 'Governance' },
+  ];
+
   const currentHero = isMounted ? heroConfig : DEFAULT_HERO_CONFIG;
   const currentSite = isMounted ? siteContent : DEFAULT_SITE_CONTENT;
   const baysCount = bays.length || 6;
@@ -210,15 +235,15 @@ export default function HomePage() {
     upcomingHomeEvents.length > 0 ? upcomingHomeEvents.slice(0, 4) : publishedEvents.slice(0, 4);
 
   return (
-    <div className="flex flex-col min-h-screen bg-white text-slate-700">
+    <div className="edc-home-root flex flex-col min-h-screen bg-white text-slate-700">
       {/* =========================================================================
           1. ARCHITECTURAL INSTITUTIONAL HERO WITH SUBTLE PARALLAX DEPTH
       ========================================================================= */}
-      <section className="relative overflow-hidden bg-[#1D3461] text-white pt-14 pb-12 md:pt-20 md:pb-16 border-b border-[#376996]/60">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#1D3461] via-[#1D3461] to-[#172B50] text-white pt-14 pb-10 md:pt-20 md:pb-12 border-b border-[#376996]/60">
         {/* Subtle Parallax Architectural Grid Layer */}
         <ParallaxLayer
-          speed={0.07}
-          maxOffset={20}
+          speed={0.05}
+          maxOffset={14}
           className="absolute -inset-6 pointer-events-none opacity-35"
         >
           <div
@@ -226,7 +251,7 @@ export default function HomePage() {
             className="w-full h-full"
             style={{
               backgroundImage:
-                'linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)',
+                'linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px)',
               backgroundSize: '44px 44px',
             }}
           />
@@ -234,8 +259,8 @@ export default function HomePage() {
 
         {/* Subtle Secondary Parallax Glow Accent */}
         <ParallaxLayer
-          speed={0.05}
-          maxOffset={14}
+          speed={0.035}
+          maxOffset={10}
           invert
           className="hidden md:block absolute right-0 top-0 w-1/2 h-full pointer-events-none"
         >
@@ -249,7 +274,7 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Column: Mission, Editorial Typography & Primary CTAs */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#174581]/90 border border-[#376996] text-[11px] font-mono tracking-wider text-slate-200 uppercase">
+              <div className="edc-hero-reveal edc-hero-delay-0 inline-flex items-center gap-2 px-3 py-1 rounded bg-[#174581]/90 border border-[#376996] text-[11px] font-mono tracking-wider text-slate-200 uppercase">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B] shrink-0" />
                 <span suppressHydrationWarning>
                   {currentHero?.eyebrow || 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS'}
@@ -258,24 +283,27 @@ export default function HomePage() {
 
               <h1
                 suppressHydrationWarning
-                className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.1] font-heading"
+                className="edc-hero-reveal edc-hero-delay-1 text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.1] font-heading"
               >
                 {currentHero?.headline || 'Ideas Start Here. Ventures Grow Here.'}
               </h1>
 
-              <p suppressHydrationWarning className="text-sm sm:text-base lg:text-[17px] text-slate-200 max-w-2xl leading-relaxed">
+              <p
+                suppressHydrationWarning
+                className="edc-hero-reveal edc-hero-delay-2 text-sm sm:text-base lg:text-[17px] text-slate-200 max-w-2xl leading-relaxed"
+              >
                 {currentHero?.subheadline ||
                   'EDC HITAM is the student entrepreneurship and innovation hub at HITAM Hyderabad — guiding student builders from early ideas to working prototypes, team formation, and venture incubation.'}
               </p>
 
-              <div className="pt-1 flex flex-wrap items-center gap-3">
+              <div className="edc-hero-reveal edc-hero-delay-3 pt-1 flex flex-wrap items-center gap-3">
                 <Button
                   variant="white-primary"
                   size="lg"
                   onClick={handleOpenPitchModal}
-                  className="text-xs sm:text-sm font-bold gap-2 px-5 py-3"
+                  className="group edc-cta-motion text-xs sm:text-sm font-bold gap-2 px-5 py-3 shadow-sm hover:shadow-md"
                 >
-                  <Sparkles className="h-4 w-4 text-[#174581]" />
+                  <Sparkles className="h-4 w-4 text-[#174581] transition-transform duration-200 group-hover:scale-110" />
                   <span suppressHydrationWarning>{currentHero?.primaryCtaText || 'Pitch Your Idea'}</span>
                 </Button>
 
@@ -283,14 +311,14 @@ export default function HomePage() {
                   variant="outline-dark"
                   size="lg"
                   onClick={handleOpenRegisterModal}
-                  className="text-xs sm:text-sm font-semibold gap-1.5 px-5 py-3"
+                  className="group edc-cta-motion text-xs sm:text-sm font-semibold gap-1.5 px-5 py-3"
                 >
                   <span suppressHydrationWarning>{currentHero?.secondaryCtaText || 'Explore Flagship Conclave'}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Button>
               </div>
 
-              <div className="pt-5 border-t border-[#376996]/60 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-300 font-mono">
+              <div className="edc-hero-reveal edc-hero-delay-4 pt-5 border-t border-[#376996]/60 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-300 font-mono">
                 {(currentHero?.endorsements && currentHero.endorsements.length > 0
                   ? currentHero.endorsements
                   : ['NAAC A+ Accredited', 'Autonomous Institution', '24/7 Green Makerspace']
@@ -303,8 +331,8 @@ export default function HomePage() {
             </div>
 
             {/* Right Column: Framed Conclave Spotlight with Subtle Depth Frame */}
-            <div className="lg:col-span-5 relative">
-              <ParallaxLayer speed={0.04} maxOffset={10} invert className="hidden lg:block">
+            <div className="lg:col-span-5 relative edc-hero-reveal edc-hero-delay-card">
+              <ParallaxLayer speed={0.03} maxOffset={9} invert className="hidden lg:block">
                 <div
                   aria-hidden="true"
                   className="absolute -bottom-3 -right-3 w-full h-full rounded-md border border-[#376996]/70 bg-[#174581]/30 pointer-events-none"
@@ -317,14 +345,18 @@ export default function HomePage() {
           </div>
 
           {/* Bottom Key Institutional Highlights Bar */}
-          <div className="mt-14 pt-8 border-t border-[#376996]/50">
+          <div className="mt-12 pt-8 border-t border-[#376996]/50">
             <div
               className={`grid grid-cols-2 ${
                 heroHighlights.length === 5 ? 'md:grid-cols-5' : 'md:grid-cols-4'
               } gap-6`}
             >
               {heroHighlights.map((stat, idx) => (
-                <div key={idx} className="border-l border-[#376996]/70 pl-4 text-left space-y-1">
+                <div
+                  key={idx}
+                  style={{ animationDelay: `${240 + idx * 55}ms` }}
+                  className="edc-hero-reveal border-l border-[#376996]/70 pl-4 text-left space-y-1"
+                >
                   <span
                     suppressHydrationWarning
                     className="text-xl sm:text-2xl font-extrabold font-mono block text-white tracking-tight"
@@ -345,6 +377,27 @@ export default function HomePage() {
                 </div>
               ))}
             </div>
+
+            {/* Editorial Smooth-Scroll Anchor Index */}
+            <nav
+              aria-label="Homepage sections"
+              className="mt-8 pt-4 border-t border-[#376996]/40 flex flex-wrap items-center gap-x-2 gap-y-2"
+            >
+              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-300/80 mr-2">
+                Index:
+              </span>
+              {sectionAnchors.map((sec) => (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => scrollToHomepageSection(sec.id)}
+                  className="edc-nav-pill px-2.5 py-1.5 rounded text-[11px] font-mono text-slate-200 hover:text-white hover:bg-[#174581]/70 cursor-pointer"
+                >
+                  <span className="text-[#93C5FD] mr-1">{sec.code}</span>
+                  <span>{sec.label}</span>
+                </button>
+              ))}
+            </nav>
           </div>
         </div>
       </section>
@@ -352,7 +405,10 @@ export default function HomePage() {
       {/* =========================================================================
           2. FOUNDRY PATHWAYS & INTERACTIVE METHODOLOGY (MIT TRUST CENTER PACING)
       ========================================================================= */}
-      <section className="py-16 lg:py-20 bg-white border-b border-[#E2E8F0]">
+      <section
+        id="pathways"
+        className="scroll-mt-16 py-16 lg:py-20 bg-gradient-to-b from-[#F4F7FB] via-white to-white border-b border-[#E2E8F0]"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <RevealSection>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
@@ -370,10 +426,10 @@ export default function HomePage() {
               </div>
               <Link
                 href="/about"
-                className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
+                className="group edc-cta-motion text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
               >
                 <span>Explore Incubation Framework</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </div>
           </RevealSection>
@@ -383,8 +439,8 @@ export default function HomePage() {
             {pillarsOverview.map((pillar, idx) => {
               const IconComponent = pillar.icon;
               return (
-                <RevealSection key={pillar.step} delayMs={idx * 80}>
-                  <div className="h-full p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white hover:border-[#376996]/60 transition-all flex flex-col justify-between space-y-4">
+                <RevealSection key={pillar.step} delayMs={idx * 75}>
+                  <div className="edc-editorial-card h-full p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white flex flex-col justify-between space-y-4">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                         <span className="text-[11px] font-mono font-bold text-[#437BC1] uppercase tracking-wider">
@@ -403,10 +459,10 @@ export default function HomePage() {
                     </div>
                     <Link
                       href={pillar.href}
-                      className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#174581] hover:text-[#437BC1] pt-2 transition-colors"
+                      className="group inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#174581] hover:text-[#437BC1] pt-2 transition-colors"
                     >
                       <span>{pillar.linkLabel}</span>
-                      <ArrowRight className="h-3 w-3" />
+                      <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </Link>
                   </div>
                 </RevealSection>
@@ -414,7 +470,7 @@ export default function HomePage() {
             })}
           </div>
 
-          <RevealSection delayMs={120}>
+          <RevealSection delayMs={100}>
             <div className="p-6 sm:p-8 rounded-md border border-[#E2E8F0] bg-white shadow-2xs">
               <VentureLifecycleStepper />
             </div>
@@ -430,7 +486,10 @@ export default function HomePage() {
       {/* =========================================================================
           4. EVENTS & FLAGSHIP CONCLAVES (#FFFFFF)
       ========================================================================= */}
-      <section className="py-16 lg:py-20 bg-white border-b border-[#E2E8F0]">
+      <section
+        id="events"
+        className="scroll-mt-16 py-16 lg:py-20 bg-gradient-to-b from-[#F4F7FB] via-white to-white border-b border-[#E2E8F0]"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <RevealSection>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
@@ -447,10 +506,10 @@ export default function HomePage() {
               </div>
               <Link
                 href="/events"
-                className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
+                className="group edc-cta-motion text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
               >
                 <span>View All Events &amp; Gallery</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </div>
           </RevealSection>
@@ -459,52 +518,89 @@ export default function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {displayEvents.map((evt, idx) => {
                 const lc = computeEventLifecycle(evt, new Date());
+                const mediaSrc = evt.banner_url || evt.poster_url;
+                const canRegister =
+                  lc.can_register &&
+                  lc.lifecycle_status !== 'Completed' &&
+                  lc.lifecycle_status !== 'Cancelled';
+
                 return (
                   <RevealSection key={evt.id} delayMs={idx * 70}>
-                    <div className="h-full p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white flex flex-col justify-between gap-4 hover:border-[#376996]/60 transition-all shadow-2xs">
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
-                          <span className="text-[11px] font-mono font-bold text-[#1D3461] flex items-center gap-1.5">
-                            <Calendar className="h-3.5 w-3.5 text-[#437BC1]" />
-                            {evt.start_time && !isNaN(new Date(evt.start_time).getTime())
-                              ? new Date(evt.start_time).toLocaleDateString('en-IN', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric',
-                                })
-                              : 'Schedule TBA'}
-                          </span>
-                          <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold uppercase ${lc.badge_color_class}`}>
-                            {lc.lifecycle_status.replace(/_/g, ' ')}
-                          </span>
-                        </div>
-
-                        <h3 className="text-base sm:text-lg font-bold text-[#1D3461] font-heading">
-                          {evt.title}
-                        </h3>
-                        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                          {evt.tagline || evt.description}
-                        </p>
-                      </div>
-
-                      <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-3 text-xs">
-                        <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500 truncate">
-                          <span className="flex items-center gap-1 truncate">
-                            <MapPin className="h-3.5 w-3.5 text-[#437BC1] shrink-0" />
-                            {evt.venue || 'HITAM Campus'}
-                          </span>
-                          <span className="hidden sm:inline text-slate-300">·</span>
-                          <span className="hidden sm:flex items-center gap-1">
-                            <Users className="h-3.5 w-3.5 text-[#437BC1] shrink-0" />
-                            Cap {evt.max_registrations}
-                          </span>
-                        </div>
+                    <div className="edc-editorial-card h-full rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white flex flex-col justify-between overflow-hidden shadow-2xs">
+                      {mediaSrc && (
                         <Link
                           href={`/events/${evt.slug}`}
-                          className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] shrink-0"
+                          className="edc-card-image block relative aspect-[16/8] w-full overflow-hidden bg-slate-100 border-b border-[#E2E8F0]"
                         >
-                          Details →
+                          <ProtectedImage
+                            src={mediaSrc}
+                            alt={evt.title}
+                            objectFit="cover"
+                            aspectRatioClass="w-full h-full"
+                            showWatermark={false}
+                            enableAntiCapture={true}
+                          />
                         </Link>
+                      )}
+
+                      <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
+                            <span className="text-[11px] font-mono font-bold text-[#1D3461] flex items-center gap-1.5">
+                              <Calendar className="h-3.5 w-3.5 text-[#437BC1]" />
+                              {evt.start_time && !isNaN(new Date(evt.start_time).getTime())
+                                ? new Date(evt.start_time).toLocaleDateString('en-IN', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric',
+                                  })
+                                : 'Schedule TBA'}
+                            </span>
+                            <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold uppercase ${lc.badge_color_class}`}>
+                              {lc.lifecycle_status.replace(/_/g, ' ')}
+                            </span>
+                          </div>
+
+                          <h3 className="text-base sm:text-lg font-bold text-[#1D3461] font-heading">
+                            {evt.title}
+                          </h3>
+                          <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                            {evt.tagline || evt.description}
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500 min-w-0 truncate">
+                            <span className="flex items-center gap-1 truncate">
+                              <MapPin className="h-3.5 w-3.5 text-[#437BC1] shrink-0" />
+                              {evt.venue || 'HITAM Campus'}
+                            </span>
+                            <span className="hidden sm:inline text-slate-300">·</span>
+                            <span className="hidden sm:flex items-center gap-1 shrink-0">
+                              <Users className="h-3.5 w-3.5 text-[#437BC1] shrink-0" />
+                              Cap {evt.max_registrations}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            {canRegister && (
+                              <button
+                                type="button"
+                                onClick={() => handleRegisterSpecificEvent(evt)}
+                                className="edc-cta-motion px-3 py-1.5 rounded bg-[#1D3461] hover:bg-[#174581] text-white text-[11px] font-semibold cursor-pointer shadow-2xs"
+                              >
+                                Register
+                              </button>
+                            )}
+                            <Link
+                              href={`/events/${evt.slug}`}
+                              className="group inline-flex items-center gap-1 text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] transition-colors shrink-0"
+                            >
+                              <span>Details</span>
+                              <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+                            </Link>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </RevealSection>
@@ -526,7 +622,7 @@ export default function HomePage() {
                 <div className="pt-2">
                   <Link
                     href="/events"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-100 text-xs font-semibold text-[#1D3461] transition-colors"
+                    className="edc-cta-motion inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-100 text-xs font-semibold text-[#1D3461]"
                   >
                     Open Events Directory <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
@@ -540,7 +636,10 @@ export default function HomePage() {
       {/* =========================================================================
           5. STARTUP PORTFOLIO SHOWCASE — "BORN IN HITAM LABS" (BERKELEY SKYDECK)
       ========================================================================= */}
-      <section className="py-16 lg:py-20 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+      <section
+        id="ventures"
+        className="scroll-mt-16 py-16 lg:py-20 bg-gradient-to-b from-white via-[#F8FAFC] to-[#F4F7FB] border-b border-[#E2E8F0]"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <RevealSection>
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#E2E8F0]">
@@ -560,24 +659,29 @@ export default function HomePage() {
                   variant="steel-primary"
                   size="sm"
                   onClick={handleOpenPitchModal}
-                  className="text-xs font-bold gap-1.5"
+                  className="edc-cta-motion text-xs font-bold gap-1.5"
                 >
                   <Layers className="h-3.5 w-3.5" />
                   Apply to Catalyst Cohort
                 </Button>
                 <Link
                   href="/startups"
-                  className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1"
+                  className="group edc-cta-motion text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1"
                 >
                   <span>{currentSite?.homepage.portfolioSection.linkText || 'Explore All Incubated Ventures'}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
               </div>
             </div>
           </RevealSection>
 
-          <RevealSection delayMs={90}>
-            <VentureShowcaseGrid />
+          <RevealSection delayMs={90} onRevealed={handleShowcaseRevealed}>
+            <div
+              className="edc-showcase-scope"
+              data-revealed={showcaseRevealed ? 'true' : 'false'}
+            >
+              <VentureShowcaseGrid />
+            </div>
           </RevealSection>
         </div>
       </section>
@@ -585,7 +689,10 @@ export default function HomePage() {
       {/* =========================================================================
           6. OPPORTUNITIES & TALENT NETWORK (#FFFFFF)
       ========================================================================= */}
-      <section className="py-16 lg:py-20 bg-white border-b border-[#E2E8F0]">
+      <section
+        id="opportunities"
+        className="scroll-mt-16 py-16 lg:py-20 bg-gradient-to-b from-[#F4F7FB] via-white to-white border-b border-[#E2E8F0]"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <RevealSection>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
@@ -603,10 +710,10 @@ export default function HomePage() {
               </div>
               <Link
                 href="/opportunities"
-                className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
+                className="group edc-cta-motion text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
               >
                 <span>{currentSite?.homepage.talentSection.linkText || 'View All Roles & Grants'}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </div>
           </RevealSection>
@@ -620,7 +727,10 @@ export default function HomePage() {
       {/* =========================================================================
           7. GOVERNANCE, MENTORS & STUDENT BOARD (#F8FAFC)
       ========================================================================= */}
-      <section className="py-16 lg:py-20 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+      <section
+        id="governance"
+        className="scroll-mt-16 py-16 lg:py-20 bg-gradient-to-b from-white via-[#F8FAFC] to-[#F4F7FB] border-b border-[#E2E8F0]"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <RevealSection>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
@@ -637,10 +747,10 @@ export default function HomePage() {
               </div>
               <Link
                 href="/team"
-                className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
+                className="group edc-cta-motion text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
               >
                 <span>Meet the Full Team</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </div>
           </RevealSection>
@@ -649,9 +759,9 @@ export default function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {mentors.slice(0, 4).map((member, idx) => (
                 <RevealSection key={member.id} delayMs={idx * 70}>
-                  <div className="h-full p-5 rounded-md border border-[#E2E8F0] bg-white hover:border-[#376996]/60 transition-colors space-y-3 shadow-2xs">
+                  <div className="edc-editorial-card h-full p-5 rounded-md border border-[#E2E8F0] bg-white space-y-3 shadow-2xs">
                     <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+                      <div className="edc-card-image h-12 w-12 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
                         {member.image ? (
                           <ProtectedImage
                             src={member.image}
@@ -689,7 +799,7 @@ export default function HomePage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <RevealSection delayMs={0}>
-                <div className="p-6 rounded-md border border-[#E2E8F0] bg-white space-y-2">
+                <div className="edc-editorial-card p-6 rounded-md border border-[#E2E8F0] bg-white space-y-2">
                   <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#174581]">
                     <ShieldCheck className="h-4 w-4 text-[#437BC1]" />
                     <span>Faculty Advisory &amp; Incubation Senate</span>
@@ -700,7 +810,7 @@ export default function HomePage() {
                 </div>
               </RevealSection>
               <RevealSection delayMs={80}>
-                <div className="p-6 rounded-md border border-[#E2E8F0] bg-white space-y-2">
+                <div className="edc-editorial-card p-6 rounded-md border border-[#E2E8F0] bg-white space-y-2">
                   <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#174581]">
                     <Users className="h-4 w-4 text-[#437BC1]" />
                     <span>Student Steering Committee</span>
@@ -718,8 +828,24 @@ export default function HomePage() {
       {/* =========================================================================
           8. INSTITUTIONAL CONVERSION BANNER (#174581)
       ========================================================================= */}
-      <section className="bg-[#174581] text-white py-14 border-b border-[#376996]/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#174581] to-[#133868] text-white py-14 border-b border-[#376996]/60">
+        <ParallaxLayer
+          speed={0.04}
+          maxOffset={10}
+          className="hidden md:block absolute -inset-4 pointer-events-none opacity-25"
+        >
+          <div
+            aria-hidden="true"
+            className="w-full h-full"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)',
+              backgroundSize: '36px 36px',
+            }}
+          />
+        </ParallaxLayer>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <RevealSection>
             <div className="text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
@@ -736,14 +862,14 @@ export default function HomePage() {
                   variant="white-primary"
                   size="lg"
                   onClick={handleOpenPitchModal}
-                  className="text-xs font-bold gap-2"
+                  className="group edc-cta-motion text-xs font-bold gap-2 shadow-sm hover:shadow-md"
                 >
-                  <Sparkles className="h-4 w-4 text-[#174581]" />
+                  <Sparkles className="h-4 w-4 text-[#174581] transition-transform duration-200 group-hover:scale-110" />
                   {currentSite?.homepage.ctaBanner.buttonText || 'Submit Your Idea'}
                 </Button>
                 <Link
                   href="/contact"
-                  className="inline-flex items-center justify-center rounded-md border border-[#376996] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D3461] transition-colors"
+                  className="edc-cta-motion inline-flex items-center justify-center rounded-md border border-[#376996] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D3461]"
                 >
                   Contact Desk
                 </Link>

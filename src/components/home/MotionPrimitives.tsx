@@ -3,16 +3,53 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-function prefersReducedMotion(): boolean {
+export function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function isSmallTouchViewport(): boolean {
+function isSmallOrTouchDevice(): boolean {
   if (typeof window === 'undefined') return true;
   const narrow = window.innerWidth < 768;
   const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
   return narrow || coarse;
+}
+
+/**
+ * Smoothly scrolls to a homepage anchor section while honoring prefers-reduced-motion.
+ */
+export function scrollToHomepageSection(sectionId: string): void {
+  if (typeof window === 'undefined') return;
+  const target = document.getElementById(sectionId);
+  if (!target) return;
+  target.scrollIntoView({
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    block: 'start',
+  });
+}
+
+// Shared module-level IntersectionObserver so scroll reveals stay lightweight and fire once.
+const observerCallbacks = new WeakMap<Element, () => void>();
+let sharedRevealObserver: IntersectionObserver | null = null;
+
+function getSharedRevealObserver(): IntersectionObserver | null {
+  if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return null;
+  if (!sharedRevealObserver) {
+    sharedRevealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const cb = observerCallbacks.get(entry.target);
+            if (cb) cb();
+            sharedRevealObserver?.unobserve(entry.target);
+            observerCallbacks.delete(entry.target);
+          }
+        }
+      },
+      { threshold: 0.06, rootMargin: '0px 0px -32px 0px' }
+    );
+  }
+  return sharedRevealObserver;
 }
 
 interface RevealSectionProps {
@@ -20,77 +57,94 @@ interface RevealSectionProps {
   className?: string;
   delayMs?: number;
   immediate?: boolean;
+  onRevealed?: () => void;
 }
 
 /**
- * Restrained scroll-triggered reveal wrapper inspired by institutional editorial pacing.
- * Respects prefers-reduced-motion and renders content visibly if observer is unavailable.
+ * Single-shot editorial scroll reveal wrapper.
+ * - Uses GPU-composited opacity & translate3d transitions only
+ * - Never hides above-the-fold content or delays initial paint if observer is unavailable
+ * - Releases will-change immediately after transition completion
  */
 export function RevealSection({
   children,
   className,
   delayMs = 0,
   immediate = false,
+  onRevealed,
 }: RevealSectionProps) {
   const ref = React.useRef<HTMLDivElement | null>(null);
-  const [isVisible, setIsVisible] = React.useState(immediate);
-  const [motionEnabled, setMotionEnabled] = React.useState(false);
+  const onRevealedRef = React.useRef(onRevealed);
+  onRevealedRef.current = onRevealed;
+  const [isVisible, setIsVisible] = React.useState(true);
+  const [animating, setAnimating] = React.useState(false);
 
   React.useEffect(() => {
-    if (immediate || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+    const notify = () => {
+      if (onRevealedRef.current) onRevealedRef.current();
+    };
+
+    if (immediate || prefersReducedMotion()) {
       setIsVisible(true);
-      setMotionEnabled(false);
+      setAnimating(false);
+      notify();
       return;
     }
 
     const el = ref.current;
-    if (!el) {
+    const observer = getSharedRevealObserver();
+    if (!el || !observer) {
       setIsVisible(true);
+      setAnimating(false);
+      notify();
       return;
     }
 
-    // If element is already near or above the fold on mount, reveal immediately without flicker
+    // Keep initially visible / above-the-fold elements immediately shown with zero flicker
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.92) {
+    if (rect.top < window.innerHeight * 0.94) {
       setIsVisible(true);
-      setMotionEnabled(false);
+      setAnimating(false);
+      notify();
       return;
     }
 
-    setMotionEnabled(true);
+    setIsVisible(false);
+    setAnimating(true);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setIsVisible(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
-    );
-
+    observerCallbacks.set(el, () => {
+      setIsVisible(true);
+      notify();
+    });
     observer.observe(el);
-    return () => observer.disconnect();
+
+    return () => {
+      observer.unobserve(el);
+      observerCallbacks.delete(el);
+    };
   }, [immediate]);
+
+  // Drop will-change once reveal finishes so GPU layers are not retained idle
+  React.useEffect(() => {
+    if (!animating || !isVisible) return;
+    const timer = window.setTimeout(() => {
+      setAnimating(false);
+    }, 680 + Math.min(delayMs, 320));
+    return () => window.clearTimeout(timer);
+  }, [animating, isVisible, delayMs]);
 
   return (
     <div
       ref={ref}
-      style={
-        motionEnabled
-          ? {
-              transitionDelay: `${Math.min(delayMs, 320)}ms`,
-            }
-          : undefined
-      }
+      style={{
+        transitionProperty: animating ? 'opacity, transform' : undefined,
+        transitionDuration: animating ? '560ms' : undefined,
+        transitionTimingFunction: animating ? 'cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
+        transitionDelay: animating ? `${Math.min(delayMs, 320)}ms` : undefined,
+        willChange: animating ? 'opacity, transform' : undefined,
+      }}
       className={cn(
-        motionEnabled
-          ? 'transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[opacity,transform]'
-          : '',
-        motionEnabled && !isVisible ? 'opacity-0 translate-y-4' : 'opacity-100 translate-y-0',
+        !isVisible ? 'opacity-0 translate-y-3' : 'opacity-100 translate-y-0',
         className
       )}
     >
@@ -102,7 +156,7 @@ export function RevealSection({
 interface ParallaxLayerProps {
   children: React.ReactNode;
   className?: string;
-  /** Scroll multiplier relative to element viewport center (e.g. 0.06 to 0.14). */
+  /** Scroll multiplier relative to element viewport center (e.g. 0.04 to 0.1). */
   speed?: number;
   /** Maximum vertical travel in pixels (clamped symmetrically). */
   maxOffset?: number;
@@ -111,82 +165,104 @@ interface ParallaxLayerProps {
 }
 
 /**
- * Lightweight GPU-composited scroll parallax layer (`translate3d`).
- * Automatically disables on small viewports, coarse touch pointers, and reduced-motion preferences.
+ * Zero-rerender, requestAnimationFrame-driven GPU scroll parallax layer (`translate3d`).
+ * Mutates element transform directly to eliminate React reconciliation during scrolling.
+ * Automatically disabled on < 768px viewports, coarse touch pointers, and reduced-motion.
  */
 export function ParallaxLayer({
   children,
   className,
-  speed = 0.08,
-  maxOffset = 18,
+  speed = 0.06,
+  maxOffset = 14,
   invert = false,
 }: ParallaxLayerProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const [offsetY, setOffsetY] = React.useState(0);
-  const [enabled, setEnabled] = React.useState(false);
 
   React.useEffect(() => {
-    const evaluateCapability = () => {
-      const canAnimate = !prefersReducedMotion() && !isSmallTouchViewport();
-      setEnabled(canAnimate);
-      if (!canAnimate) setOffsetY(0);
-    };
-
-    evaluateCapability();
+    const el = containerRef.current;
+    if (!el) return;
 
     let rafId: number | null = null;
+    let lastApplied = Number.NaN;
+
+    const resetTransform = () => {
+      if (!el) return;
+      el.style.transform = '';
+      el.style.willChange = 'auto';
+      lastApplied = Number.NaN;
+    };
+
+    const isParallaxActive = () => !prefersReducedMotion() && !isSmallOrTouchDevice();
+
     const updatePosition = () => {
       rafId = null;
-      if (prefersReducedMotion() || isSmallTouchViewport()) {
-        setOffsetY(0);
+      if (!isParallaxActive()) {
+        resetTransform();
         return;
       }
-      const el = containerRef.current;
-      if (!el) return;
 
       const rect = el.getBoundingClientRect();
+      // Skip off-screen updates to keep scrolling effortless
+      if (rect.bottom < -120 || rect.top > window.innerHeight + 120) {
+        return;
+      }
+
       const viewportCenter = window.innerHeight / 2;
       const elementCenter = rect.top + rect.height / 2;
       const deltaFromCenter = elementCenter - viewportCenter;
       const rawOffset = deltaFromCenter * speed * (invert ? -1 : 1);
       const clamped = Math.max(-maxOffset, Math.min(maxOffset, Math.round(rawOffset * 10) / 10));
-      setOffsetY(clamped);
+
+      if (Number.isNaN(lastApplied) || Math.abs(clamped - lastApplied) >= 0.1) {
+        el.style.willChange = 'transform';
+        el.style.transform = `translate3d(0, ${clamped}px, 0)`;
+        lastApplied = clamped;
+      }
     };
 
-    const handleScroll = () => {
+    const scheduleUpdate = () => {
+      if (!isParallaxActive()) {
+        resetTransform();
+        return;
+      }
       if (rafId !== null) return;
       rafId = window.requestAnimationFrame(updatePosition);
     };
 
-    const handleResize = () => {
-      evaluateCapability();
-      handleScroll();
+    const motionQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+
+    const handleCapabilityChange = () => {
+      if (!isParallaxActive()) {
+        resetTransform();
+      } else {
+        scheduleUpdate();
+      }
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleResize, { passive: true });
-    updatePosition();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', handleCapabilityChange, { passive: true });
+    motionQuery?.addEventListener?.('change', handleCapabilityChange);
+
+    if (isParallaxActive()) {
+      updatePosition();
+    } else {
+      resetTransform();
+    }
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', handleCapabilityChange);
+      motionQuery?.removeEventListener?.('change', handleCapabilityChange);
+      resetTransform();
     };
   }, [speed, maxOffset, invert]);
 
   return (
-    <div
-      ref={containerRef}
-      style={
-        enabled
-          ? {
-              transform: `translate3d(0, ${offsetY}px, 0)`,
-              willChange: 'transform',
-            }
-          : undefined
-      }
-      className={cn('transition-transform duration-75 ease-out', className)}
-    >
+    <div ref={containerRef} className={className}>
       {children}
     </div>
   );
