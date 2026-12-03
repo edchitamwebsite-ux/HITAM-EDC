@@ -15,6 +15,7 @@ import {
   Lightbulb,
   Wrench,
   Rocket,
+  Layers,
 } from 'lucide-react';
 import { FlagshipConclaveCard } from '@/components/events/FlagshipConclaveCard';
 import { VentureLifecycleStepper } from '@/components/ui/VentureLifecycleStepper';
@@ -28,19 +29,22 @@ import {
   getStartups,
   getMentors,
   getMakerspaceBays,
+  MakerspaceBay,
   MentorMember,
 } from '@/lib/data-store';
 import { getSiteContent, DEFAULT_SITE_CONTENT, SiteContent } from '@/lib/site-content';
 import { EventItem } from '@/types';
 import { computeEventLifecycle } from '@/lib/event-manager';
 import { ProtectedImage } from '@/components/security/ProtectedImage';
+import { RevealSection, ParallaxLayer } from '@/components/home/MotionPrimitives';
+import { CampusMakerspaceSpotlight } from '@/components/home/CampusMakerspaceSpotlight';
 
 export default function HomePage() {
   const [heroConfig, setHeroConfig] = React.useState<HeroConfig>(DEFAULT_HERO_CONFIG);
   const [siteContent, setSiteContent] = React.useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [publishedEvents, setPublishedEvents] = React.useState<EventItem[]>([]);
   const [startupsCount, setStartupsCount] = React.useState<number>(0);
-  const [baysCount, setBaysCount] = React.useState<number>(6);
+  const [bays, setBays] = React.useState<MakerspaceBay[]>([]);
   const [mentors, setMentors] = React.useState<MentorMember[]>([]);
   const [isMounted, setIsMounted] = React.useState(false);
 
@@ -55,7 +59,7 @@ export default function HomePage() {
     );
     setPublishedEvents(evts);
     setStartupsCount(getStartups().length);
-    setBaysCount(getMakerspaceBays().length || 6);
+    setBays(getMakerspaceBays());
     setMentors(getMentors());
   }, []);
 
@@ -63,7 +67,7 @@ export default function HomePage() {
     setIsMounted(true);
     loadData();
 
-    // Immediately fetch public system_config to ensure instant synchronization with cloud
+    // Sync public system_config from cloud without blocking initial editorial paint
     fetch('/api/system-config')
       .then((res) => res.json())
       .then((json) => {
@@ -141,6 +145,7 @@ export default function HomePage() {
 
   const currentHero = isMounted ? heroConfig : DEFAULT_HERO_CONFIG;
   const currentSite = isMounted ? siteContent : DEFAULT_SITE_CONTENT;
+  const baysCount = bays.length || 6;
 
   const rawStats = currentHero?.stats || DEFAULT_HERO_CONFIG.stats || [];
   const hasNonZeroStats = rawStats.some((s) => s.value && !/^₹?0\+?$/i.test(s.value.trim()));
@@ -175,33 +180,77 @@ export default function HomePage() {
       step: '01',
       title: 'Think · Ideation & Discovery',
       summary: 'Design thinking sprints, problem statement validation, and lean canvas bootcamps.',
+      href: '/about#catalyst',
+      linkLabel: 'Explore Discovery Track',
       icon: Lightbulb,
     },
     {
       step: '02',
       title: 'Build · Prototyping & Labs',
       summary: 'Hands-on Makerspace bay bookings, hardware prototyping, and technical mentor reviews.',
+      href: '/about#makerspace',
+      linkLabel: 'View Campus Labs',
       icon: Wrench,
     },
     {
       step: '03',
       title: 'Launch · Incubation & Scale',
       summary: 'Patent filing support, co-founder team building, and connections to grants and pitch stages.',
+      href: '/startups',
+      linkLabel: 'Browse Student Ventures',
       icon: Rocket,
     },
   ];
 
+  const upcomingHomeEvents = publishedEvents.filter((evt) => {
+    const lc = computeEventLifecycle(evt, new Date());
+    return lc.lifecycle_status !== 'Completed' && lc.lifecycle_status !== 'Cancelled';
+  });
+  const displayEvents =
+    upcomingHomeEvents.length > 0 ? upcomingHomeEvents.slice(0, 4) : publishedEvents.slice(0, 4);
+
   return (
     <div className="flex flex-col min-h-screen bg-white text-slate-700">
       {/* =========================================================================
-          1. INSTITUTIONAL HERO SECTION
+          1. ARCHITECTURAL INSTITUTIONAL HERO WITH SUBTLE PARALLAX DEPTH
       ========================================================================= */}
-      <section className="bg-[#1D3461] text-white py-14 md:py-16 border-b border-[#376996]/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Left Column: Mission & Primary CTAs */}
-            <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#174581] border border-[#376996] text-[11px] font-mono tracking-wider text-slate-200 uppercase">
+      <section className="relative overflow-hidden bg-[#1D3461] text-white pt-14 pb-12 md:pt-20 md:pb-16 border-b border-[#376996]/60">
+        {/* Subtle Parallax Architectural Grid Layer */}
+        <ParallaxLayer
+          speed={0.07}
+          maxOffset={20}
+          className="absolute -inset-6 pointer-events-none opacity-35"
+        >
+          <div
+            aria-hidden="true"
+            className="w-full h-full"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+            }}
+          />
+        </ParallaxLayer>
+
+        {/* Subtle Secondary Parallax Glow Accent */}
+        <ParallaxLayer
+          speed={0.05}
+          maxOffset={14}
+          invert
+          className="hidden md:block absolute right-0 top-0 w-1/2 h-full pointer-events-none"
+        >
+          <div
+            aria-hidden="true"
+            className="w-full h-full bg-gradient-to-bl from-[#437BC1]/20 via-transparent to-transparent"
+          />
+        </ParallaxLayer>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Column: Mission, Editorial Typography & Primary CTAs */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#174581]/90 border border-[#376996] text-[11px] font-mono tracking-wider text-slate-200 uppercase">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B] shrink-0" />
                 <span suppressHydrationWarning>
                   {currentHero?.eyebrow || 'HYDERABAD INSTITUTE OF TECHNOLOGY AND MANAGEMENT · EDC AUTONOMOUS'}
                 </span>
@@ -209,22 +258,22 @@ export default function HomePage() {
 
               <h1
                 suppressHydrationWarning
-                className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-white leading-[1.15] font-heading"
+                className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-white leading-[1.1] font-heading"
               >
                 {currentHero?.headline || 'Ideas Start Here. Ventures Grow Here.'}
               </h1>
 
-              <p suppressHydrationWarning className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
+              <p suppressHydrationWarning className="text-sm sm:text-base lg:text-[17px] text-slate-200 max-w-2xl leading-relaxed">
                 {currentHero?.subheadline ||
                   'EDC HITAM is the student entrepreneurship and innovation hub at HITAM Hyderabad — guiding student builders from early ideas to working prototypes, team formation, and venture incubation.'}
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-1 flex flex-wrap items-center gap-3">
                 <Button
                   variant="white-primary"
                   size="lg"
                   onClick={handleOpenPitchModal}
-                  className="text-xs font-bold gap-2"
+                  className="text-xs sm:text-sm font-bold gap-2 px-5 py-3"
                 >
                   <Sparkles className="h-4 w-4 text-[#174581]" />
                   <span suppressHydrationWarning>{currentHero?.primaryCtaText || 'Pitch Your Idea'}</span>
@@ -234,14 +283,14 @@ export default function HomePage() {
                   variant="outline-dark"
                   size="lg"
                   onClick={handleOpenRegisterModal}
-                  className="text-xs font-semibold gap-1.5"
+                  className="text-xs sm:text-sm font-semibold gap-1.5 px-5 py-3"
                 >
                   <span suppressHydrationWarning>{currentHero?.secondaryCtaText || 'Explore Flagship Conclave'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
 
-              <div className="pt-4 border-t border-[#376996]/60 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300 font-mono">
+              <div className="pt-5 border-t border-[#376996]/60 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-300 font-mono">
                 {(currentHero?.endorsements && currentHero.endorsements.length > 0
                   ? currentHero.endorsements
                   : ['NAAC A+ Accredited', 'Autonomous Institution', '24/7 Green Makerspace']
@@ -253,33 +302,46 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right Column: Featured Conclave Card */}
-            <div className="lg:col-span-5">
-              <FlagshipConclaveCard />
+            {/* Right Column: Framed Conclave Spotlight with Subtle Depth Frame */}
+            <div className="lg:col-span-5 relative">
+              <ParallaxLayer speed={0.04} maxOffset={10} invert className="hidden lg:block">
+                <div
+                  aria-hidden="true"
+                  className="absolute -bottom-3 -right-3 w-full h-full rounded-md border border-[#376996]/70 bg-[#174581]/30 pointer-events-none"
+                />
+              </ParallaxLayer>
+              <div className="relative">
+                <FlagshipConclaveCard />
+              </div>
             </div>
           </div>
 
-          {/* Bottom Key Highlights Strip */}
-          <div className="mt-12 pt-8 border-t border-[#376996]/50">
+          {/* Bottom Key Institutional Highlights Bar */}
+          <div className="mt-14 pt-8 border-t border-[#376996]/50">
             <div
               className={`grid grid-cols-2 ${
                 heroHighlights.length === 5 ? 'md:grid-cols-5' : 'md:grid-cols-4'
               } gap-6`}
             >
               {heroHighlights.map((stat, idx) => (
-                <div key={idx} className="border-l border-[#376996]/60 pl-4 text-left">
+                <div key={idx} className="border-l border-[#376996]/70 pl-4 text-left space-y-1">
                   <span
                     suppressHydrationWarning
-                    className="text-xl sm:text-2xl font-extrabold font-mono block text-white"
+                    className="text-xl sm:text-2xl font-extrabold font-mono block text-white tracking-tight"
                   >
                     {stat.value}
                   </span>
                   <span
                     suppressHydrationWarning
-                    className="text-[11px] font-mono text-slate-300 uppercase tracking-tight mt-0.5 block"
+                    className="text-[11px] font-mono text-slate-200 uppercase tracking-wider block"
                   >
                     {stat.label}
                   </span>
+                  {stat.subtext && (
+                    <span className="text-[11px] text-slate-300/80 hidden sm:block leading-snug">
+                      {stat.subtext}
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
@@ -288,349 +350,406 @@ export default function HomePage() {
       </section>
 
       {/* =========================================================================
-          2. INITIATIVES & VENTURE LIFECYCLE METHODOLOGY (#FFFFFF)
+          2. FOUNDRY PATHWAYS & INTERACTIVE METHODOLOGY (MIT TRUST CENTER PACING)
       ========================================================================= */}
-      <section className="py-14 md:py-16 bg-white border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
-            <div>
-              <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
-                {currentSite?.homepage.methodology.eyebrow || 'Initiatives & Foundry Methodology'}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
-                {currentSite?.homepage.methodology.title || 'From Classroom Prototypes to Campus Startups'}
-              </h2>
+      <section className="py-16 lg:py-20 bg-white border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <RevealSection>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
+              <div className="space-y-2 max-w-2xl">
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block">
+                  01 // {currentSite?.homepage.methodology.eyebrow || 'Initiatives & Foundry Methodology'}
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
+                  {currentSite?.homepage.methodology.title || 'From Classroom Prototypes to Campus Startups'}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  {currentSite?.homepage.methodology.description ||
+                    'A structured campus innovation pathway taking student builders from early discovery and prototyping sprints to formal venture incubation.'}
+                </p>
+              </div>
+              <Link
+                href="/about"
+                className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
+              >
+                <span>Explore Incubation Framework</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-            <Link
-              href="/about"
-              className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
-            >
-              <span>Explore Incubation Framework</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          </RevealSection>
 
           {/* 3-Pillar Initiative Summary */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {pillarsOverview.map((pillar) => {
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {pillarsOverview.map((pillar, idx) => {
               const IconComponent = pillar.icon;
               return (
-                <div
-                  key={pillar.step}
-                  className="p-5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col justify-between space-y-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono font-bold text-[#437BC1]">
-                      Track {pillar.step}
-                    </span>
-                    <IconComponent className="h-4 w-4 text-[#174581]" />
+                <RevealSection key={pillar.step} delayMs={idx * 80}>
+                  <div className="h-full p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white hover:border-[#376996]/60 transition-all flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+                        <span className="text-[11px] font-mono font-bold text-[#437BC1] uppercase tracking-wider">
+                          Track {pillar.step}
+                        </span>
+                        <div className="p-2 rounded bg-white border border-[#E2E8F0] text-[#174581]">
+                          <IconComponent className="h-4 w-4" />
+                        </div>
+                      </div>
+                      <h3 className="text-base font-bold text-[#1D3461] font-heading">
+                        {pillar.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {pillar.summary}
+                      </p>
+                    </div>
+                    <Link
+                      href={pillar.href}
+                      className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#174581] hover:text-[#437BC1] pt-2 transition-colors"
+                    >
+                      <span>{pillar.linkLabel}</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
                   </div>
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-bold text-[#1D3461] font-heading">
-                      {pillar.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {pillar.summary}
-                    </p>
-                  </div>
-                </div>
+                </RevealSection>
               );
             })}
           </div>
 
-          <VentureLifecycleStepper />
+          <RevealSection delayMs={120}>
+            <div className="p-6 sm:p-8 rounded-md border border-[#E2E8F0] bg-white shadow-2xs">
+              <VentureLifecycleStepper />
+            </div>
+          </RevealSection>
         </div>
       </section>
 
       {/* =========================================================================
-          3. EVENTS & FLAGSHIP CONCLAVES (#F8FAFC)
+          3. CAMPUS MAKERSPACE INFRASTRUCTURE (WITH SUBTLE DEPTH PARALLAX)
       ========================================================================= */}
-      <section className="py-14 md:py-16 bg-[#F8FAFC] border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
-                Campus Calendar & Conclaves
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
-                Upcoming Events & Hackathons
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Official summits, design thinking workshops, and prototyping sprints hosted at HITAM.
-              </p>
-            </div>
-            <Link
-              href="/events"
-              className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
-            >
-              <span>View All Events & Gallery</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+      <CampusMakerspaceSpotlight bays={bays} />
 
-          {publishedEvents.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {publishedEvents.slice(0, 4).map((evt) => {
+      {/* =========================================================================
+          4. EVENTS & FLAGSHIP CONCLAVES (#FFFFFF)
+      ========================================================================= */}
+      <section className="py-16 lg:py-20 bg-white border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <RevealSection>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
+              <div>
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
+                  03 // Campus Calendar &amp; Conclaves
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
+                  Events, Workshops &amp; Hackathons
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  Official summits, design thinking workshops, and prototyping sprints hosted at HITAM.
+                </p>
+              </div>
+              <Link
+                href="/events"
+                className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
+              >
+                <span>View All Events &amp; Gallery</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </RevealSection>
+
+          {displayEvents.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {displayEvents.map((evt, idx) => {
                 const lc = computeEventLifecycle(evt, new Date());
                 return (
-                  <div
-                    key={evt.id}
-                    className="p-5 rounded-md border border-[#E2E8F0] bg-white flex flex-col justify-between gap-4 hover:border-[#376996]/50 transition-colors"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
-                        <span className="text-[11px] font-mono font-bold text-[#1D3461] flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5 text-[#437BC1]" />
-                          {evt.start_time && !isNaN(new Date(evt.start_time).getTime())
-                            ? new Date(evt.start_time).toLocaleDateString('en-IN', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })
-                            : 'Schedule TBA'}
-                        </span>
-                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold uppercase ${lc.badge_color_class}`}>
-                          {lc.lifecycle_status.replace(/_/g, ' ')}
-                        </span>
+                  <RevealSection key={evt.id} delayMs={idx * 70}>
+                    <div className="h-full p-6 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-white flex flex-col justify-between gap-4 hover:border-[#376996]/60 transition-all shadow-2xs">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
+                          <span className="text-[11px] font-mono font-bold text-[#1D3461] flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-[#437BC1]" />
+                            {evt.start_time && !isNaN(new Date(evt.start_time).getTime())
+                              ? new Date(evt.start_time).toLocaleDateString('en-IN', {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric',
+                                })
+                              : 'Schedule TBA'}
+                          </span>
+                          <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold uppercase ${lc.badge_color_class}`}>
+                            {lc.lifecycle_status.replace(/_/g, ' ')}
+                          </span>
+                        </div>
+
+                        <h3 className="text-base sm:text-lg font-bold text-[#1D3461] font-heading">
+                          {evt.title}
+                        </h3>
+                        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                          {evt.tagline || evt.description}
+                        </p>
                       </div>
 
-                      <h3 className="text-base font-bold text-[#1D3461] font-heading">
-                        {evt.title}
-                      </h3>
-                      <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                        {evt.tagline || evt.description}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-3 text-xs">
-                      <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500 truncate">
-                        <span className="flex items-center gap-1 truncate">
-                          <MapPin className="h-3.5 w-3.5 text-[#437BC1] shrink-0" />
-                          {evt.venue || 'HITAM Campus'}
-                        </span>
-                        <span className="hidden sm:inline text-slate-300">·</span>
-                        <span className="hidden sm:flex items-center gap-1">
-                          <Users className="h-3.5 w-3.5 text-[#437BC1] shrink-0" />
-                          Cap {evt.max_registrations}
-                        </span>
+                      <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500 truncate">
+                          <span className="flex items-center gap-1 truncate">
+                            <MapPin className="h-3.5 w-3.5 text-[#437BC1] shrink-0" />
+                            {evt.venue || 'HITAM Campus'}
+                          </span>
+                          <span className="hidden sm:inline text-slate-300">·</span>
+                          <span className="hidden sm:flex items-center gap-1">
+                            <Users className="h-3.5 w-3.5 text-[#437BC1] shrink-0" />
+                            Cap {evt.max_registrations}
+                          </span>
+                        </div>
+                        <Link
+                          href={`/events/${evt.slug}`}
+                          className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] shrink-0"
+                        >
+                          Details →
+                        </Link>
                       </div>
-                      <Link
-                        href={`/events/${evt.slug}`}
-                        className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] shrink-0"
-                      >
-                        Details →
-                      </Link>
                     </div>
-                  </div>
+                  </RevealSection>
                 );
               })}
             </div>
           ) : (
-            <div className="rounded-md border border-dashed border-[#CBD5E1] bg-white p-8 text-center space-y-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#437BC1] font-bold block">
-                Events Registry
-              </span>
-              <h3 className="text-sm font-bold text-[#1D3461] font-heading">
-                Upcoming Conclaves & Workshops Will Appear Here
-              </h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Browse the Events Directory to review past conclaves, session schedules, and our campus prototyping gallery.
-              </p>
-              <div className="pt-2">
-                <Link
-                  href="/events"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-semibold text-[#1D3461] transition-colors"
-                >
-                  Open Events Directory <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+            <RevealSection>
+              <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-10 text-center space-y-2.5">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#437BC1] font-bold block">
+                  Events Registry
+                </span>
+                <h3 className="text-base font-bold text-[#1D3461] font-heading">
+                  Upcoming Conclaves &amp; Workshops Will Appear Here
+                </h3>
+                <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                  Browse the Events Directory to review concluded conclaves, session schedules, and our campus prototyping gallery.
+                </p>
+                <div className="pt-2">
+                  <Link
+                    href="/events"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-100 text-xs font-semibold text-[#1D3461] transition-colors"
+                  >
+                    Open Events Directory <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
-            </div>
+            </RevealSection>
           )}
         </div>
       </section>
 
       {/* =========================================================================
-          4. VENTURE SHOWCASE — "BORN IN HITAM LABS" (#FFFFFF)
+          5. STARTUP PORTFOLIO SHOWCASE — "BORN IN HITAM LABS" (BERKELEY SKYDECK)
       ========================================================================= */}
-      <section className="py-14 md:py-16 bg-white border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
-                {siteContent?.homepage.portfolioSection.eyebrow || 'Catalyst Incubation Directory'}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
-                {siteContent?.homepage.portfolioSection.title || 'Born in HITAM Labs'}
-              </h2>
-            </div>
-            <Link
-              href="/startups"
-              className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
-            >
-              <span>{siteContent?.homepage.portfolioSection.linkText || 'Explore All Incubated Ventures'}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <VentureShowcaseGrid />
-        </div>
-      </section>
-
-      {/* =========================================================================
-          5. OPPORTUNITIES & TALENT NETWORK (#F8FAFC)
-      ========================================================================= */}
-      <section className="py-14 md:py-16 bg-[#F8FAFC] border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
-                {siteContent?.homepage.talentSection.eyebrow || 'Student Builder Network'}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
-                {siteContent?.homepage.talentSection.title || 'Open Co-Founder & Technical Roles'}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                {siteContent?.homepage.talentSection.description ||
-                  'Incubated campus startups recruiting student engineers, CAD designers, and product leads.'}
-              </p>
-            </div>
-            <Link
-              href="/opportunities"
-              className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
-            >
-              <span>{siteContent?.homepage.talentSection.linkText || 'View All Roles & Grants'}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <TalentLedger />
-        </div>
-      </section>
-
-      {/* =========================================================================
-          6. GOVERNANCE, MENTORS & STUDENT BOARD (#FFFFFF)
-      ========================================================================= */}
-      <section className="py-14 md:py-16 bg-white border-b border-[#E2E8F0]">
+      <section className="py-16 lg:py-20 bg-[#F8FAFC] border-b border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
-                Leadership & Mentorship
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
-                Governance & Steering Board
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Guided by HITAM faculty coordinators, industry mentors, and an elected student executive committee.
-              </p>
+          <RevealSection>
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#E2E8F0]">
+              <div className="space-y-2 max-w-2xl">
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block">
+                  04 // {currentSite?.homepage.portfolioSection.eyebrow || 'Catalyst Incubation Directory'}
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
+                  {currentSite?.homepage.portfolioSection.title || 'Born in HITAM Labs'}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Student-founded software and hardware teams moving through discovery, prototyping, and campus incubation cohorts with full founder IP ownership.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Button
+                  variant="steel-primary"
+                  size="sm"
+                  onClick={handleOpenPitchModal}
+                  className="text-xs font-bold gap-1.5"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  Apply to Catalyst Cohort
+                </Button>
+                <Link
+                  href="/startups"
+                  className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1"
+                >
+                  <span>{currentSite?.homepage.portfolioSection.linkText || 'Explore All Incubated Ventures'}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
-            <Link
-              href="/team"
-              className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
-            >
-              <span>Meet the Full Team</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          </RevealSection>
+
+          <RevealSection delayMs={90}>
+            <VentureShowcaseGrid />
+          </RevealSection>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          6. OPPORTUNITIES & TALENT NETWORK (#FFFFFF)
+      ========================================================================= */}
+      <section className="py-16 lg:py-20 bg-white border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <RevealSection>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
+              <div>
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
+                  05 // {currentSite?.homepage.talentSection.eyebrow || 'Student Builder Network'}
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
+                  {currentSite?.homepage.talentSection.title || 'Open Co-Founder & Technical Roles'}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  {currentSite?.homepage.talentSection.description ||
+                    'Incubated campus startups recruiting student engineers, CAD designers, and product leads.'}
+                </p>
+              </div>
+              <Link
+                href="/opportunities"
+                className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
+              >
+                <span>{currentSite?.homepage.talentSection.linkText || 'View All Roles & Grants'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </RevealSection>
+
+          <RevealSection delayMs={90}>
+            <TalentLedger />
+          </RevealSection>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          7. GOVERNANCE, MENTORS & STUDENT BOARD (#F8FAFC)
+      ========================================================================= */}
+      <section className="py-16 lg:py-20 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <RevealSection>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
+              <div>
+                <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block mb-1">
+                  06 // Leadership &amp; Mentorship
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D3461] font-heading">
+                  Governance &amp; Steering Board
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  Guided by HITAM faculty coordinators, industry mentors, and an elected student executive committee.
+                </p>
+              </div>
+              <Link
+                href="/team"
+                className="text-xs font-mono font-semibold text-[#437BC1] hover:text-[#174581] flex items-center gap-1 shrink-0"
+              >
+                <span>Meet the Full Team</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </RevealSection>
 
           {mentors.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {mentors.slice(0, 4).map((member) => (
-                <div
-                  key={member.id}
-                  className="p-5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-11 w-11 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
-                      {member.image ? (
-                        <ProtectedImage
-                          src={member.image}
-                          alt={member.name}
-                          objectFit="cover"
-                          aspectRatioClass="w-11 h-11"
-                          showWatermark={false}
-                          enableAntiCapture={true}
-                        />
-                      ) : (
-                        <span>{member.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span>
-                      )}
+              {mentors.slice(0, 4).map((member, idx) => (
+                <RevealSection key={member.id} delayMs={idx * 70}>
+                  <div className="h-full p-5 rounded-md border border-[#E2E8F0] bg-white hover:border-[#376996]/60 transition-colors space-y-3 shadow-2xs">
+                    <div className="flex items-center gap-3">
+                      <div className="h-12 w-12 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+                        {member.image ? (
+                          <ProtectedImage
+                            src={member.image}
+                            alt={member.name}
+                            objectFit="cover"
+                            aspectRatioClass="w-12 h-12"
+                            showWatermark={false}
+                            enableAntiCapture={true}
+                          />
+                        ) : (
+                          <span>{member.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1] block truncate">
+                          {member.category}
+                        </span>
+                        <h3 className="text-sm font-bold text-[#1D3461] font-heading truncate">
+                          {member.name}
+                        </h3>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1] block truncate">
-                        {member.category}
-                      </span>
-                      <h3 className="text-sm font-bold text-[#1D3461] font-heading truncate">
-                        {member.name}
-                      </h3>
+                    <div className="space-y-0.5 pt-1 border-t border-[#E2E8F0]">
+                      <p className="text-xs font-medium text-slate-700">
+                        {member.role}
+                      </p>
+                      <p className="text-[11px] font-mono text-slate-500 truncate">
+                        {member.affiliation || member.department}
+                      </p>
                     </div>
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-xs font-medium text-slate-700">
-                      {member.role}
-                    </p>
-                    <p className="text-[11px] font-mono text-slate-500 truncate">
-                      {member.affiliation || member.department}
-                    </p>
-                  </div>
-                </div>
+                </RevealSection>
               ))}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#174581]">
-                  <ShieldCheck className="h-4 w-4 text-[#437BC1]" />
-                  <span>Faculty Advisory & Incubation Senate</span>
+              <RevealSection delayMs={0}>
+                <div className="p-6 rounded-md border border-[#E2E8F0] bg-white space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#174581]">
+                    <ShieldCheck className="h-4 w-4 text-[#437BC1]" />
+                    <span>Faculty Advisory &amp; Incubation Senate</span>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Academic coordinators and industry advisors overseeing Catalyst venture reviews, patent filing guidance, and campus makerspace safety.
+                  </p>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Academic coordinators and industry advisors overseeing Catalyst venture reviews, patent filing guidance, and campus makerspace safety.
-                </p>
-              </div>
-              <div className="p-5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#174581]">
-                  <Users className="h-4 w-4 text-[#437BC1]" />
-                  <span>Student Steering Committee</span>
+              </RevealSection>
+              <RevealSection delayMs={80}>
+                <div className="p-6 rounded-md border border-[#E2E8F0] bg-white space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#174581]">
+                    <Users className="h-4 w-4 text-[#437BC1]" />
+                    <span>Student Steering Committee</span>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Student operations, event engineering, community outreach, and startup cohort leads coordinating day-to-day EDC initiatives.
+                  </p>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Student operations, event engineering, community outreach, and startup cohort leads coordinating day-to-day EDC initiatives.
-                </p>
-              </div>
+              </RevealSection>
             </div>
           )}
         </div>
       </section>
 
       {/* =========================================================================
-          7. CONVERSION BANNER
+          8. INSTITUTIONAL CONVERSION BANNER (#174581)
       ========================================================================= */}
-      <section className="bg-[#174581] text-white py-12 border-b border-[#376996]/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="space-y-1.5 max-w-2xl">
-            <h3 className="text-xl sm:text-2xl font-bold text-white font-heading tracking-tight">
-              {siteContent?.homepage.ctaBanner.title || 'Have a Problem You Want to Solve?'}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-              {siteContent?.homepage.ctaBanner.description ||
-                'We back student founders from their earliest whiteboard schematics to incorporation. Intellectual property remains 100% student-owned under the EDC Charter.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Button
-              variant="white-primary"
-              size="lg"
-              onClick={handleOpenPitchModal}
-              className="text-xs font-bold gap-2"
-            >
-              <Sparkles className="h-4 w-4 text-[#174581]" />
-              {siteContent?.homepage.ctaBanner.buttonText || 'Submit Your Idea'}
-            </Button>
-            <Link
-              href="/contact"
-              className="inline-flex items-center justify-center rounded-md border border-[#376996] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D3461] transition-colors"
-            >
-              Contact Desk
-            </Link>
-          </div>
+      <section className="bg-[#174581] text-white py-14 border-b border-[#376996]/60">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <RevealSection>
+            <div className="text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div className="space-y-2 max-w-2xl">
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white font-heading tracking-tight">
+                  {currentSite?.homepage.ctaBanner.title || 'Have a Problem You Want to Solve?'}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                  {currentSite?.homepage.ctaBanner.description ||
+                    'We back student founders from their earliest whiteboard schematics to incorporation. Intellectual property remains 100% student-owned under the EDC Charter.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Button
+                  variant="white-primary"
+                  size="lg"
+                  onClick={handleOpenPitchModal}
+                  className="text-xs font-bold gap-2"
+                >
+                  <Sparkles className="h-4 w-4 text-[#174581]" />
+                  {currentSite?.homepage.ctaBanner.buttonText || 'Submit Your Idea'}
+                </Button>
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center justify-center rounded-md border border-[#376996] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1D3461] transition-colors"
+                >
+                  Contact Desk
+                </Link>
+              </div>
+            </div>
+          </RevealSection>
         </div>
       </section>
     </div>
