@@ -7,24 +7,24 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function Badge({ className, variant = "default", ...props }: BadgeProps) {
   const variants = {
-    default: "bg-slate-100 text-slate-700 border-slate-200",
-    navy: "bg-[#1D3461]/10 text-[#1D3461] border-[#1D3461]/25",
-    teal: "bg-teal-50 text-teal-800 border-teal-200",
-    hitam: "bg-teal-50 text-teal-800 border-teal-200", // backward compatibility alias
-    amber: "bg-amber-50 text-amber-800 border-amber-200",
-    danger: "bg-red-50 text-red-700 border-red-200",
-    outline: "bg-white text-slate-700 border-slate-300",
-    glaucous: "bg-[#5A83B5]/15 text-[#174581] border-[#5A83B5]/30",
-    baltic: "bg-[#376996]/15 text-[#1D3461] border-[#376996]/30",
-    steel: "bg-[#437BC1]/15 text-[#174581] border-[#437BC1]/30",
-    azure: "bg-[#174581] text-white border-[#174581]",
-    indigo: "bg-[#1D3461] text-white border-[#1D3461]",
+    default: "bg-white/[0.06] text-[#B4C3CA] border-white/15",
+    navy: "bg-white/[0.08] text-[#F3F6F7] border-white/15",
+    teal: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+    hitam: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+    amber: "bg-amber-500/10 text-amber-300 border-amber-500/25",
+    danger: "bg-rose-500/10 text-rose-300 border-rose-500/25",
+    outline: "bg-transparent text-[#B4C3CA] border-white/20",
+    glaucous: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+    baltic: "bg-white/[0.07] text-[#E4ECEF] border-white/15",
+    steel: "bg-emerald-500/12 text-emerald-300 border-emerald-400/30",
+    azure: "bg-[#102026] text-white border-white/15",
+    indigo: "bg-[#0B1418] text-white border-white/15",
   };
 
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium border font-mono tracking-tight",
+        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border font-mono tracking-tight",
         variants[variant],
         className
       )}

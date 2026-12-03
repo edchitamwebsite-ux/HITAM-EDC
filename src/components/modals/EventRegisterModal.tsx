@@ -15,7 +15,12 @@ export function EventRegisterModal() {
   const [department, setDepartment] = React.useState('CSE');
   const [track, setTrack] = React.useState<EventTeam['track']>('AI/ML & Edge Computing');
 
-  const [activeEventMeta, setActiveEventMeta] = React.useState<{ id: string; title: string; venue: string; dateLabel: string }>({
+  const [activeEventMeta, setActiveEventMeta] = React.useState<{
+    id: string;
+    title: string;
+    venue: string;
+    dateLabel: string;
+  }>({
     id: 'concept-fusion-2026',
     title: 'Concept Fusion 2026',
     venue: 'HITAM Green Campus',
@@ -59,7 +64,11 @@ export function EventRegisterModal() {
           title: target.title,
           venue: target.venue || 'HITAM Green Campus',
           dateLabel: target.start_time
-            ? new Date(target.start_time).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })
+            ? new Date(target.start_time).toLocaleDateString('en-IN', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })
             : hero.conclaveDates,
         });
       } else {
@@ -168,101 +177,88 @@ export function EventRegisterModal() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1D3461]/60 backdrop-blur-xs animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
       <div
-        className="w-full max-w-lg bg-white rounded-md border border-[#E2E8F0] shadow-xl overflow-hidden"
+        className="w-full max-w-lg bg-[#0C1519] rounded-2xl border border-white/15 shadow-2xl overflow-hidden text-[#E4ECEF]"
         role="dialog"
         aria-modal="true"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#091115]">
           <div>
-            <h3 className="text-base font-bold text-[#1D3461] font-heading">
+            <h3 className="text-base font-semibold text-[#F3F6F7] font-heading">
               {activeEventMeta.title} Registration
             </h3>
-            <p className="text-[11px] text-slate-500 font-mono">
+            <p className="text-[11px] text-emerald-400 font-mono">
               Official Registration · {activeEventMeta.venue}
             </p>
           </div>
           <button
+            type="button"
             onClick={() => setIsOpen(false)}
-            className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-200/50"
+            className="p-1.5 rounded-full text-white/55 hover:text-white hover:bg-white/10 cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Content */}
         <div className="p-6">
           {confirmedPass ? (
             <div className="space-y-4">
-              <div className="p-4 rounded border border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
-                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-                  <span className="text-[10px] font-mono uppercase text-[#5A83B5] font-bold">
+              <div className="p-4 rounded-xl border border-white/10 bg-[#070D10] space-y-3">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="text-[10px] font-mono uppercase text-emerald-400 font-semibold">
                     Official Digital Entry Pass
                   </span>
-                  <span className="text-[11px] font-mono font-bold text-[#174581]">
-                    {confirmedPass.reg_code}
-                  </span>
+                  <span className="text-[11px] font-mono font-bold text-white">{confirmedPass.reg_code}</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Lead Attendee:</span>
-                    <strong className="text-[#1D3461]">{confirmedPass.lead_name}</strong>
+                    <span className="text-[#7F939C] text-[10px] block">Lead Attendee:</span>
+                    <strong className="text-[#F3F6F7]">{confirmedPass.lead_name}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Team Name:</span>
-                    <strong className="text-[#1D3461]">{confirmedPass.team_name}</strong>
+                    <span className="text-[#7F939C] text-[10px] block">Team Name:</span>
+                    <strong className="text-[#F3F6F7]">{confirmedPass.team_name}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Department:</span>
-                    <span className="text-slate-700">{confirmedPass.department}</span>
+                    <span className="text-[#7F939C] text-[10px] block">Department:</span>
+                    <span className="text-[#E4ECEF]">{confirmedPass.department}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Status:</span>
-                    <span className="text-[#174581] font-semibold">✓ Confirmed</span>
+                    <span className="text-[#7F939C] text-[10px] block">Status:</span>
+                    <span className="text-emerald-400 font-semibold">✓ Confirmed</span>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-[#7F939C] font-mono">
                   <span>Venue: {activeEventMeta.venue}</span>
                   <span>{activeEventMeta.dateLabel}</span>
                 </div>
               </div>
 
               <div className="flex items-center justify-between gap-3 pt-2">
-                <Button
-                  variant="outline-light"
-                  size="sm"
-                  onClick={() => window.print()}
-                  className="text-xs gap-1.5"
-                >
+                <Button variant="outline-dark" size="sm" onClick={() => window.print()} className="text-xs gap-1.5">
                   <Printer className="h-3.5 w-3.5" />
                   Print Pass
                 </Button>
-                <Button
-                  variant="steel-primary"
-                  size="sm"
-                  onClick={() => setIsOpen(false)}
-                  className="text-xs"
-                >
-                  Close & View Dashboard
+                <Button variant="white-primary" size="sm" onClick={() => setIsOpen(false)} className="text-xs">
+                  Close &amp; View Dashboard
                 </Button>
               </div>
             </div>
           ) : (
             <form onSubmit={handleRegister} className="space-y-3.5">
               {error && (
-                <div className="p-2.5 rounded bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
+                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                   Team Name (or Individual Founder) *
                 </label>
                 <input
@@ -271,107 +267,91 @@ export function EventRegisterModal() {
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
                   placeholder="e.g. NextGen Innovators"
-                  className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
+                  className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
-                    Lead Name *
-                  </label>
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">Lead Name *</label>
                   <input
                     type="text"
                     required
                     value={leadName}
                     onChange={(e) => setLeadName(e.target.value)}
                     placeholder="Full Name"
-                    className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
-                    College Email *
-                  </label>
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">College Email *</label>
                   <input
                     type="email"
                     required
                     value={leadEmail}
                     onChange={(e) => setLeadEmail(e.target.value)}
                     placeholder="rollno@hitam.org"
-                    className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
-                    Phone Number *
-                  </label>
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">Phone Number *</label>
                   <input
                     type="tel"
                     required
                     value={leadPhone}
                     onChange={(e) => setLeadPhone(e.target.value)}
                     placeholder="+91 9876543210"
-                    className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
-                    Department
-                  </label>
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">Department</label>
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1] bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                   >
                     <option value="CSE">Computer Science (CSE)</option>
                     <option value="ECE">Electronics (ECE)</option>
                     <option value="MECH">Mechanical Engg (MECH)</option>
                     <option value="EEE">Electrical Engg (EEE)</option>
-                    <option value="CSBS">CS & Business Systems</option>
+                    <option value="CSBS">CS &amp; Business Systems</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
-                    Pitch Track
-                  </label>
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">Pitch Track</label>
                   <select
                     value={track}
                     onChange={(e) => setTrack(e.target.value as EventTeam['track'])}
-                    className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1] bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                   >
-                    <option value="AI/ML & Edge Computing">AI/ML & Edge Computing</option>
-                    <option value="CleanTech & EV Mobility">CleanTech & EV Mobility</option>
-                    <option value="Smart Cities & IoT">Smart Cities & IoT</option>
-                    <option value="HealthTech & MedDev">HealthTech & MedDev</option>
-                    <option value="Agritech">Agritech & Robotics</option>
+                    <option value="AI/ML & Edge Computing">AI/ML &amp; Edge Computing</option>
+                    <option value="CleanTech & EV Mobility">CleanTech &amp; EV Mobility</option>
+                    <option value="Smart Cities & IoT">Smart Cities &amp; IoT</option>
+                    <option value="HealthTech & MedDev">HealthTech &amp; MedDev</option>
+                    <option value="Agritech">Agritech &amp; Robotics</option>
                     <option value="Open Innovation">Open Innovation</option>
                   </select>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
-                <span className="text-[11px] font-mono text-slate-500">
+              <div className="pt-3 border-t border-white/10 flex items-center justify-between">
+                <span className="text-[11px] font-mono text-[#7F939C]">
                   Registration Fee: Free (Student Access)
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900"
+                    className="px-3 py-1.5 text-xs text-[#9CB0B8] hover:text-white cursor-pointer"
                   >
                     Cancel
                   </button>
-                  <Button
-                    type="submit"
-                    variant="steel-primary"
-                    size="sm"
-                    isLoading={isSubmitting}
-                    className="text-xs"
-                  >
+                  <Button type="submit" variant="white-primary" size="sm" isLoading={isSubmitting} className="text-xs">
                     Confirm Registration
                   </Button>
                 </div>

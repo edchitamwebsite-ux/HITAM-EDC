@@ -304,7 +304,7 @@ export default function StudentDashboardPage() {
 
   if (!isMounted) {
     return (
-      <div className="bg-[#F8FAFC] text-slate-800 min-h-screen pb-24 font-sans flex items-center justify-center p-8">
+      <div className="edc-aurora-surface bg-[#070D10] text-[#E4ECEF] min-h-screen pb-24 font-sans flex items-center justify-center p-8">
         <div className="flex items-center gap-3 font-mono text-xs text-slate-500">
           <div className="h-4 w-4 border-2 border-slate-300 border-t-[#1D3461] rounded-full animate-spin" />
           <span>Synchronizing student workspace...</span>
@@ -314,7 +314,7 @@ export default function StudentDashboardPage() {
   }
 
   return (
-    <div suppressHydrationWarning className="bg-[#F8FAFC] text-slate-800 min-h-screen pb-24 font-sans">
+    <div suppressHydrationWarning className="edc-aurora-surface bg-[#070D10] text-[#E4ECEF] min-h-screen pb-24 font-sans">
       
       {/* Dashboard Top Banner (Editorial Canvas) */}
       <section className="py-8 border-b border-[#E2E8F0] bg-white">

@@ -89,25 +89,26 @@ export function RoleApplyModal() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1D3461]/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div 
-        className="w-full max-w-lg bg-white rounded-md border border-[#E2E8F0] shadow-xl overflow-hidden"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+      <div
+        className="w-full max-w-lg bg-[#0C1519] rounded-2xl border border-white/15 shadow-2xl overflow-hidden text-[#E4ECEF]"
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#091115]">
           <div>
-            <h3 className="text-base font-bold text-[#1D3461] font-heading">
+            <h3 className="text-base font-semibold text-[#F3F6F7] font-heading">
               Apply for Co-Founder / Builder Role
             </h3>
-            <p className="text-[11px] text-slate-500 font-mono">
+            <p className="text-[11px] text-emerald-400 font-mono">
               {roleTitle} · {startupName}
             </p>
           </div>
           <button
+            type="button"
             onClick={() => setIsOpen(false)}
-            className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-200/50"
+            className="p-1.5 rounded-full text-white/55 hover:text-white hover:bg-white/10 cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="h-4 w-4" />
@@ -118,22 +119,17 @@ export function RoleApplyModal() {
         <div className="p-6">
           {isSuccess ? (
             <div className="text-center py-6 space-y-3">
-              <div className="h-10 w-10 rounded-full bg-[#5A83B5]/15 text-[#174581] flex items-center justify-center mx-auto">
+              <div className="h-10 w-10 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
-              <h4 className="text-base font-bold text-[#1D3461] font-heading">
+              <h4 className="text-base font-semibold text-[#F3F6F7] font-heading">
                 Application Transmitted
               </h4>
-              <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
+              <p className="text-xs text-[#9CB0B8] max-w-sm mx-auto leading-relaxed">
                 Your profile has been forwarded directly to {startupName}&apos;s founding team. You will hear back via your registered student email.
               </p>
               <div className="pt-2">
-                <Button
-                  variant="steel-primary"
-                  size="sm"
-                  onClick={() => setIsOpen(false)}
-                  className="text-xs"
-                >
+                <Button variant="white-primary" size="sm" onClick={() => setIsOpen(false)} className="text-xs">
                   Done
                 </Button>
               </div>
@@ -141,15 +137,15 @@ export function RoleApplyModal() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {error && (
-                <div className="p-2.5 rounded bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
+                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Your Full Name *
                   </label>
                   <input
@@ -158,11 +154,11 @@ export function RoleApplyModal() {
                     value={applicantName}
                     onChange={(e) => setApplicantName(e.target.value)}
                     placeholder="e.g. Student Innovator"
-                    className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Student Email *
                   </label>
                   <input
@@ -171,13 +167,13 @@ export function RoleApplyModal() {
                     value={applicantEmail}
                     onChange={(e) => setApplicantEmail(e.target.value)}
                     placeholder="rollno@hitam.org"
-                    className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                   GitHub / LinkedIn / Portfolio Link
                 </label>
                 <input
@@ -185,12 +181,12 @@ export function RoleApplyModal() {
                   value={portfolioUrl}
                   onChange={(e) => setPortfolioUrl(e.target.value)}
                   placeholder="https://github.com/yourhandle"
-                  className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
+                  className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                   Brief Technical Experience / Why You Want to Join
                 </label>
                 <textarea
@@ -198,25 +194,19 @@ export function RoleApplyModal() {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Mention your relevant projects, firmware/software stacks, or previous hackathon work."
-                  className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:ring-1 focus:ring-[#437BC1]"
+                  className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400"
                 />
               </div>
 
-              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-white/10 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900"
+                  className="px-4 py-1.5 text-xs text-[#9CB0B8] hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
-                <Button
-                  type="submit"
-                  variant="steel-primary"
-                  size="sm"
-                  isLoading={isSubmitting}
-                  className="text-xs"
-                >
+                <Button type="submit" variant="white-primary" size="sm" isLoading={isSubmitting} className="text-xs">
                   Send Application
                 </Button>
               </div>

@@ -1,15 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { getEventTeamByQrToken, getEventTeams, EventTeam } from '@/lib/data-store';
 import { DigitalEntryPass } from '@/components/events/DigitalEntryPass';
-import { ArrowLeft, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ShieldAlert } from 'lucide-react';
 
 export default function StandalonePassPage() {
   const params = useParams();
-  const router = useRouter();
   const token = params?.token as string;
 
   const [team, setTeam] = React.useState<EventTeam | null>(null);
@@ -27,11 +26,12 @@ export default function StandalonePassPage() {
     }
 
     const all = getEventTeams();
-    let fallback = all.find(t =>
-      t.qrToken === decoded ||
-      t.inviteCode.toUpperCase() === decoded.toUpperCase() ||
-      (t as any).reg_code === decoded ||
-      t.leadEmail.toLowerCase() === decoded.toLowerCase()
+    let fallback = all.find(
+      (t) =>
+        t.qrToken === decoded ||
+        t.inviteCode.toUpperCase() === decoded.toUpperCase() ||
+        (t as any).reg_code === decoded ||
+        t.leadEmail.toLowerCase() === decoded.toLowerCase()
     );
 
     if (!fallback && typeof window !== 'undefined') {
@@ -39,7 +39,9 @@ export default function StandalonePassPage() {
         const myRegs = JSON.parse(localStorage.getItem('edc_my_registrations') || '[]');
         const allRegs = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
         const combined = [...myRegs, ...allRegs];
-        const regMatch = combined.find((r: any) => r.reg_code === decoded || r.qr_token === decoded || r.id === decoded);
+        const regMatch = combined.find(
+          (r: any) => r.reg_code === decoded || r.qr_token === decoded || r.id === decoded
+        );
         if (regMatch) {
           fallback = {
             id: regMatch.id || regMatch.reg_code,
@@ -51,13 +53,15 @@ export default function StandalonePassPage() {
             leadName: regMatch.lead_name || 'Student Innovator',
             leadEmail: regMatch.lead_email || '',
             leadRollNo: (regMatch.lead_email || '').split('@')[0].toUpperCase(),
-            members: [{
-              id: `mem-${Date.now()}`,
-              name: regMatch.lead_name || 'Student Innovator',
-              email: regMatch.lead_email || '',
-              rollNo: (regMatch.lead_email || '').split('@')[0].toUpperCase(),
-              department: regMatch.department || 'Engineering'
-            }],
+            members: [
+              {
+                id: `mem-${Date.now()}`,
+                name: regMatch.lead_name || 'Student Innovator',
+                email: regMatch.lead_email || '',
+                rollNo: (regMatch.lead_email || '').split('@')[0].toUpperCase(),
+                department: regMatch.department || 'Engineering',
+              },
+            ],
             qrToken: regMatch.qr_token || regMatch.reg_code,
             checkedIn: Boolean(regMatch.attended),
           } as EventTeam;
@@ -71,7 +75,6 @@ export default function StandalonePassPage() {
       return;
     }
 
-    // Authoritative server lookup across devices / fresh browsers
     fetch(`/api/events/pass/${encodeURIComponent(decoded)}`)
       .then((r) => r.json())
       .then((json) => {
@@ -84,15 +87,17 @@ export default function StandalonePassPage() {
         if (active) setLoading(false);
       });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [token]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-8 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#070D10] py-8 px-4 sm:px-6 text-[#E4ECEF]">
       <div className="max-w-md mx-auto mb-4 print:hidden">
         <Link
           href="/events"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#1D3461]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Events
@@ -100,7 +105,7 @@ export default function StandalonePassPage() {
       </div>
 
       {loading ? (
-        <div className="max-w-md mx-auto bg-white border border-[#E2E8F0] p-12 text-center rounded text-slate-400 font-mono text-xs">
+        <div className="max-w-md mx-auto bg-[#0C1519] border border-white/10 p-12 text-center rounded-2xl text-[#9CB0B8] font-mono text-xs">
           Loading signed pass credentials...
         </div>
       ) : team ? (
@@ -108,16 +113,17 @@ export default function StandalonePassPage() {
           <DigitalEntryPass team={team} />
         </div>
       ) : (
-        <div className="max-w-md mx-auto bg-white border border-rose-200 p-8 rounded text-center">
-          <ShieldAlert className="h-10 w-10 text-rose-500 mx-auto mb-3" />
-          <h2 className="text-base font-bold text-slate-800">Pass Not Found</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            No active Conclave entry pass was found matching token: <span className="font-mono font-semibold">{token}</span>
+        <div className="max-w-md mx-auto bg-[#0C1519] border border-rose-500/30 p-8 rounded-2xl text-center">
+          <ShieldAlert className="h-10 w-10 text-rose-400 mx-auto mb-3" />
+          <h2 className="text-base font-semibold text-[#F3F6F7]">Pass Not Found</h2>
+          <p className="text-xs text-[#9CB0B8] mt-1">
+            No active Conclave entry pass was found matching token:{' '}
+            <span className="font-mono font-semibold text-white">{token}</span>
           </p>
           <div className="mt-4">
             <Link
               href="/events/concept-fusion-2026"
-              className="inline-block px-4 py-2 bg-[#1D3461] text-white text-xs font-semibold rounded"
+              className="inline-block px-5 py-2 rounded-full bg-white text-[#0B0F12] hover:bg-white/90 text-xs font-semibold"
             >
               Register Team
             </Link>

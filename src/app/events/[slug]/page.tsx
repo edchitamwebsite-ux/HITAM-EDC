@@ -384,7 +384,7 @@ export default function EventDetailPage() {
   };
 
   return (
-    <div className="bg-slate-50 text-slate-800 min-h-screen pb-20">
+    <div className="edc-aurora-surface bg-[#070D10] text-[#E4ECEF] min-h-screen pb-20">
       
       {/* Top Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">

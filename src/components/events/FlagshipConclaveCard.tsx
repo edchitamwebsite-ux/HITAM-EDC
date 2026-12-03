@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Trophy, MapPin, Users, Calendar } from 'lucide-react';
+import { Trophy, MapPin, Users, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { getHeroConfig, HeroConfig, getEvents } from '@/lib/data-store';
 import { computeEventLifecycle } from '@/lib/event-manager';
@@ -15,7 +15,9 @@ export function FlagshipConclaveCard() {
   const loadData = React.useCallback(() => {
     setConfig(getHeroConfig());
     const evts = getEvents();
-    const activeFeatured = evts.find(e => (e.show_on_homepage || e.is_featured) && e.publication_status === 'Published');
+    const activeFeatured = evts.find(
+      (e) => (e.show_on_homepage || e.is_featured) && e.publication_status === 'Published'
+    );
     setFeaturedEvent(activeFeatured || null);
   }, []);
 
@@ -36,18 +38,32 @@ export function FlagshipConclaveCard() {
     }
   };
 
-  const totalCapacity = featuredEvent ? (featuredEvent.max_registrations || 50) : (config?.conclaveSpotsTotal ?? 50);
-  const registeredTeams = featuredEvent ? (featuredEvent.current_registrations || 0) : (config?.conclaveSpotsRegistered ?? 0);
+  const totalCapacity = featuredEvent ? featuredEvent.max_registrations || 50 : config?.conclaveSpotsTotal ?? 50;
+  const registeredTeams = featuredEvent ? featuredEvent.current_registrations || 0 : config?.conclaveSpotsRegistered ?? 0;
   const spotsLeft = Math.max(0, totalCapacity - registeredTeams);
   const progressPercent = Math.min(100, (registeredTeams / (totalCapacity || 1)) * 100);
-  const prizePool = featuredEvent ? (featuredEvent.prize_pool_inr > 0 ? `₹${featuredEvent.prize_pool_inr.toLocaleString('en-IN')} Prize Pool` : 'Complimentary Entry') : (config?.conclavePrize || '₹2,50,000 Prize Pool');
-  const eventDates = featuredEvent ? (featuredEvent.start_time ? new Date(featuredEvent.start_time).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) : 'December 11, 2026') : (config?.conclaveDates || 'December 11, 2026');
-  const eventVenue = featuredEvent ? (featuredEvent.venue || 'HITAM Green Campus') : 'HITAM Green Campus';
-  const eventTitle = featuredEvent ? featuredEvent.title : (config?.conclaveTitle || 'Concept Fusion 2026');
-  const eventTagline = featuredEvent ? (featuredEvent.tagline || featuredEvent.description) : (config?.conclaveTagline || 'Multidisciplinary innovation sprint bringing hardware prototypes, faculty mentors, and venture capital syndicates under one campus roof.');
+  const prizePool = featuredEvent
+    ? featuredEvent.prize_pool_inr > 0
+      ? `₹${featuredEvent.prize_pool_inr.toLocaleString('en-IN')} Prize Pool`
+      : 'Complimentary Entry'
+    : config?.conclavePrize || '₹2,50,000 Prize Pool';
+  const eventDates = featuredEvent
+    ? featuredEvent.start_time
+      ? new Date(featuredEvent.start_time).toLocaleDateString('en-IN', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : 'December 11, 2026'
+    : config?.conclaveDates || 'December 11, 2026';
+  const eventVenue = featuredEvent ? featuredEvent.venue || 'HITAM Green Campus' : 'HITAM Green Campus';
+  const eventTitle = featuredEvent ? featuredEvent.title : config?.conclaveTitle || 'Concept Fusion 2026';
+  const eventTagline = featuredEvent
+    ? featuredEvent.tagline || featuredEvent.description
+    : config?.conclaveTagline ||
+      'Multidisciplinary innovation sprint bringing hardware prototypes, faculty mentors, and venture leads together.';
   const eventSlug = featuredEvent ? featuredEvent.slug : 'concept-fusion-2026';
 
-  // Compute live deterministic lifecycle
   const virtualEvent: Partial<EventItem> = featuredEvent || {
     title: eventTitle,
     start_time: '2026-12-11T09:00:00Z',
@@ -61,106 +77,97 @@ export function FlagshipConclaveCard() {
   const lifecycle = computeEventLifecycle(virtualEvent);
 
   return (
-    <div className="bg-[#174581] border border-[#376996] rounded-md p-6 text-white shadow-sm flex flex-col justify-between">
-      
-      {/* Top Tag & Status */}
+    <div className="bg-[#0C1519] border border-white/10 rounded-2xl p-6 text-[#F3F6F7] shadow-lg flex flex-col justify-between transition-colors hover:border-emerald-400/25">
       <div>
-        <div className="flex items-center justify-between gap-3 border-b border-[#376996]/60 pb-3 mb-4">
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3.5 mb-4">
           <div className="flex items-center gap-2">
-            <span className={`h-2 w-2 rounded-full ${lifecycle.is_active ? 'bg-emerald-400' : 'bg-[#F59E0B]'}`}></span>
-            <span className="text-[10px] font-mono font-bold tracking-wider text-slate-200 uppercase">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                lifecycle.is_active ? 'bg-emerald-400' : 'bg-amber-400'
+              }`}
+            />
+            <span className="text-[10px] font-mono font-semibold tracking-wider text-white/80 uppercase">
               {lifecycle.lifecycle_status.replace(/_/g, ' ')}
             </span>
           </div>
-          <span className="text-[10px] font-mono text-slate-300 px-2 py-0.5 rounded bg-[#1D3461] border border-[#376996]">
-            {lifecycle.can_register && spotsLeft > 0 ? 'Registrations Open' : lifecycle.lifecycle_status === 'Completed' ? 'Concluded' : '3-Day Immersion'}
+          <span className="text-[10px] font-mono text-emerald-300 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25">
+            {lifecycle.can_register && spotsLeft > 0
+              ? 'Registrations Open'
+              : lifecycle.lifecycle_status === 'Completed'
+              ? 'Concluded'
+              : '3-Day Immersion'}
           </span>
         </div>
 
-        {/* Title & Scope */}
         <div className="space-y-1.5">
-          <h3 className="text-2xl font-bold tracking-tight text-white font-heading">
+          <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F3F6F7] font-heading">
             {eventTitle}
           </h3>
-          <p className="text-xs text-slate-200 leading-relaxed">
-            {eventTagline}
-          </p>
+          <p className="text-xs text-[#9CB0B8] leading-relaxed">{eventTagline}</p>
         </div>
 
-        {/* Metadata Details */}
-        <div className="mt-5 grid grid-cols-2 gap-2 text-xs border-t border-[#376996]/60 pt-4">
-          <div className="flex items-center gap-2 text-slate-200">
-            <Trophy className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
-            <span className="font-mono text-[11px]">{prizePool}</span>
+        <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs border-t border-white/10 pt-4">
+          <div className="flex items-center gap-2 text-[#B4C3CA]">
+            <Trophy className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            <span className="font-mono text-[11px] truncate">{prizePool}</span>
           </div>
-          <div className="flex items-center gap-2 text-slate-200">
-            <MapPin className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
+          <div className="flex items-center gap-2 text-[#B4C3CA]">
+            <MapPin className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
             <span className="truncate text-[11px]">{eventVenue}</span>
           </div>
-          <div className="flex items-center gap-2 text-slate-200">
-            <Calendar className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
+          <div className="flex items-center gap-2 text-[#B4C3CA]">
+            <Calendar className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
             <span className="font-mono text-[11px]">{eventDates}</span>
           </div>
-          <div className="flex items-center gap-2 text-slate-200">
-            <Users className="h-3.5 w-3.5 text-[#5A83B5] shrink-0" />
-            <span className="font-mono text-[11px]">Team Cap: 2–4 Builders</span>
+          <div className="flex items-center gap-2 text-[#B4C3CA]">
+            <Users className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            <span className="font-mono text-[11px]">Team Cap: 2–4</span>
           </div>
         </div>
 
-        {/* Tracks List */}
-        <div className="mt-4 pt-3 border-t border-[#376996]/60">
-          <span className="text-[10px] font-mono text-slate-300 block mb-1.5 uppercase tracking-wide">
-            Evaluated Tracks:
-          </span>
+        <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
-            {['AI/ML & Edge', 'CleanTech & Energy', 'AgriTech & Hardware', 'Biomedical Sensors'].map((track, i) => (
-              <span key={i} className="px-2 py-0.5 rounded bg-[#1D3461] border border-[#376996] text-slate-200">
-                {track}
-              </span>
-            ))}
+            {['AI/ML & Edge', 'CleanTech & Energy', 'AgriTech & Hardware', 'Biomedical Sensors'].map(
+              (track, i) => (
+                <span
+                  key={i}
+                  className="px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-[#B4C3CA]"
+                >
+                  {track}
+                </span>
+              )
+            )}
           </div>
+          <span className="text-[11px] font-mono text-[#9CB0B8]">
+            <strong className="text-white">{spotsLeft}</strong> / {totalCapacity} spots left
+          </span>
         </div>
 
-        {/* Capacity Bar */}
-        <div className="mt-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span className="text-slate-300 text-[11px]">Registration Quota:</span>
-            <span className="text-white font-bold text-[11px]">
-              {spotsLeft} spots remaining ({registeredTeams}/{totalCapacity})
-            </span>
-          </div>
-          <div className="w-full h-1.5 rounded bg-[#1D3461] overflow-hidden border border-[#376996]/60">
-            <div 
-              className="h-full bg-[#5A83B5] rounded transition-all duration-300" 
-              style={{ width: `${progressPercent}%` }} 
-            />
-          </div>
+        <div className="mt-3 w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+          <div
+            className="h-full bg-emerald-400 rounded-full transition-all duration-300"
+            style={{ width: `${progressPercent}%` }}
+          />
         </div>
       </div>
 
-      {/* Action Buttons - Respecting Real Lifecycle Status */}
-      <div suppressHydrationWarning className="mt-6 pt-4 border-t border-[#376996]/60 flex items-center gap-3">
+      <div suppressHydrationWarning className="mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center gap-3">
         {lifecycle.lifecycle_status === 'Completed' ? (
           <Link
             href={`/events/${eventSlug}`}
-            className="flex-1 inline-flex items-center justify-center font-bold rounded-md bg-white hover:bg-slate-100 text-[#1D3461] border border-transparent shadow-sm text-xs gap-1.5 py-2.5 px-4"
+            className="inline-flex items-center justify-center font-semibold rounded-full bg-white hover:bg-white/90 text-[#0B0F12] text-xs gap-1.5 py-2.5 px-6 transition-all"
           >
             Conclave Concluded · View Highlights →
           </Link>
         ) : lifecycle.lifecycle_status === 'Ongoing' ? (
           <Link
             href={`/events/${eventSlug}`}
-            className="flex-1 inline-flex items-center justify-center font-bold rounded-md text-xs gap-1.5 bg-emerald-100 text-emerald-950 hover:bg-emerald-200 border border-transparent shadow-sm py-2.5 px-4"
+            className="inline-flex items-center justify-center font-semibold rounded-full text-xs gap-1.5 bg-emerald-400 text-[#04140F] hover:bg-emerald-300 py-2.5 px-6 transition-all"
           >
             Live Now · Event In Progress →
           </Link>
         ) : lifecycle.can_register && spotsLeft > 0 ? (
-          <Button
-            variant="white-primary"
-            size="md"
-            onClick={handleOpenRegister}
-            className="flex-1 text-xs gap-1.5"
-          >
+          <Button variant="white-primary" size="md" onClick={handleOpenRegister} className="text-xs gap-1.5">
             Register Team →
           </Button>
         ) : spotsLeft <= 0 || lifecycle.registration_status === 'Capacity_Full' ? (
@@ -168,7 +175,7 @@ export function FlagshipConclaveCard() {
             variant="white-primary"
             size="md"
             onClick={handleOpenRegister}
-            className="flex-1 text-xs gap-1.5 bg-amber-100 text-amber-950 hover:bg-amber-200"
+            className="text-xs gap-1.5 bg-amber-300 text-slate-950 hover:bg-amber-200"
           >
             Join Waitlist →
           </Button>
@@ -177,7 +184,7 @@ export function FlagshipConclaveCard() {
             variant="outline-dark"
             size="md"
             disabled
-            className="flex-1 text-xs opacity-60 cursor-not-allowed"
+            className="text-xs opacity-60 cursor-not-allowed"
           >
             Registrations Closed
           </Button>
@@ -185,12 +192,11 @@ export function FlagshipConclaveCard() {
 
         <Link
           href={`/events/${eventSlug}`}
-          className="inline-flex items-center justify-center font-medium rounded-md bg-transparent hover:bg-white/10 text-white border border-[#376996] text-xs py-2 px-3 transition-colors"
+          className="inline-flex items-center justify-center font-medium rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-white border border-white/15 text-xs py-2.5 px-5 transition-colors"
         >
-          Details
+          Event Details
         </Link>
       </div>
-
     </div>
   );
 }

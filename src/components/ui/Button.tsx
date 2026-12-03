@@ -4,16 +4,16 @@ import { Loader2 } from "lucide-react";
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 
-    | "primary" 
-    | "secondary" 
-    | "outline" 
-    | "ghost" 
-    | "danger" 
-    | "teal" 
-    | "navy" 
-    | "steel" 
-    | "azure" 
+  variant?:
+    | "primary"
+    | "secondary"
+    | "outline"
+    | "ghost"
+    | "danger"
+    | "teal"
+    | "navy"
+    | "steel"
+    | "azure"
     | "indigo"
     | "white-primary"
     | "outline-dark"
@@ -25,33 +25,34 @@ export interface ButtonProps
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", isLoading = false, children, disabled, ...props }, ref) => {
-    const baseStyles = "inline-flex items-center justify-center font-medium rounded-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#437BC1] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.99]";
+    const baseStyles =
+      "inline-flex items-center justify-center font-medium rounded-full transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070D10] disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.985]";
 
     const variants = {
-      // High-Contrast Isolated Button Styles
-      "white-primary": "bg-white hover:bg-slate-100 text-[#1D3461] font-bold border border-transparent shadow-sm",
-      "outline-dark": "bg-transparent hover:bg-white/10 text-white font-medium border border-[#376996]",
-      "steel-primary": "bg-[#437BC1] hover:bg-[#174581] text-white font-bold border border-[#174581] shadow-sm",
-      "outline-light": "bg-white hover:bg-slate-50 text-[#1D3461] font-medium border border-[#E2E8F0] shadow-sm",
-      
-      // Standard & Brand Styles
-      primary: "bg-[#437BC1] hover:bg-[#174581] text-white font-semibold border border-[#174581] shadow-sm",
-      steel: "bg-[#437BC1] hover:bg-[#174581] text-white font-semibold border border-[#174581] shadow-sm",
-      azure: "bg-[#174581] hover:bg-[#1D3461] text-white font-semibold border border-[#1D3461] shadow-sm",
-      indigo: "bg-[#1D3461] hover:bg-[#174581] text-white font-semibold border border-[#0d1c38] shadow-sm",
-      navy: "bg-[#1D3461] hover:bg-[#174581] text-white font-semibold border border-[#0d1c38] shadow-sm",
-      secondary: "bg-[#F8FAFC] hover:bg-slate-200 text-slate-800 border border-[#E2E8F0]",
-      outline: "bg-white hover:bg-slate-50 text-slate-800 border border-[#E2E8F0] shadow-sm",
-      ghost: "bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900",
-      danger: "bg-red-600 hover:bg-red-700 text-white border border-red-700 shadow-sm",
-      teal: "bg-[#437BC1] hover:bg-[#174581] text-white border border-[#174581] shadow-sm",
+      // Aurora Cinematic Primary & Pill Variants
+      "white-primary": "bg-white hover:bg-white/90 text-[#0A0E12] font-semibold border border-transparent shadow-sm",
+      "outline-dark": "bg-white/[0.06] hover:bg-white/[0.14] text-white font-medium border border-white/20 backdrop-blur-md",
+      "steel-primary": "bg-emerald-500 hover:bg-emerald-400 text-[#04140F] font-semibold border border-emerald-400/50 shadow-sm",
+      "outline-light": "bg-[#0C1519] hover:bg-[#132127] text-[#F3F6F7] font-medium border border-white/15 shadow-sm",
+
+      // Standard & Semantic Variants adapted for Dark Cinematic Surfaces
+      primary: "bg-emerald-500 hover:bg-emerald-400 text-[#04140F] font-semibold border border-emerald-400/50 shadow-sm",
+      steel: "bg-emerald-500 hover:bg-emerald-400 text-[#04140F] font-semibold border border-emerald-400/50 shadow-sm",
+      azure: "bg-[#102026] hover:bg-[#172C34] text-white font-semibold border border-white/15 shadow-sm",
+      indigo: "bg-[#0A0B0D] hover:bg-[#16191F] text-white font-semibold border border-white/15 shadow-sm",
+      navy: "bg-[#0A0B0D] hover:bg-[#16191F] text-white font-semibold border border-white/15 shadow-sm",
+      secondary: "bg-[#111E24] hover:bg-[#182830] text-[#E4ECEF] border border-white/10",
+      outline: "bg-transparent hover:bg-white/[0.06] text-[#E4ECEF] border border-white/15 shadow-sm",
+      ghost: "bg-transparent hover:bg-white/[0.07] text-[#B4C3CA] hover:text-white",
+      danger: "bg-rose-600 hover:bg-rose-500 text-white border border-rose-500/60 shadow-sm",
+      teal: "bg-emerald-500 hover:bg-emerald-400 text-[#04140F] border border-emerald-400/50 shadow-sm",
     };
 
     const sizes = {
-      sm: "text-xs px-3 py-1.5 min-h-[36px] gap-1.5",
-      md: "text-sm px-4 py-2 min-h-[44px] gap-2",
-      lg: "text-base px-6 py-2.5 min-h-[48px] gap-2.5",
-      icon: "h-9 w-9 p-0",
+      sm: "text-xs px-4 py-1.5 min-h-[36px] gap-1.5",
+      md: "text-sm px-5 py-2 min-h-[42px] gap-2",
+      lg: "text-sm px-7 py-3 min-h-[46px] gap-2.5",
+      icon: "h-10 w-10 p-0",
     };
 
     return (

@@ -1,9 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
-import { Search, Sparkles, ArrowRight, ExternalLink } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { VentureShowcaseGrid } from '@/components/startups/VentureShowcaseGrid';
 import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -27,19 +26,19 @@ export default function StartupsPage() {
   };
 
   return (
-    <div className="bg-white text-slate-700 min-h-screen pb-16">
+    <div className="bg-[#070D10] text-[#E4ECEF] min-h-screen pb-16">
       <PageHeader
         eyebrow={sp.eyebrow}
         title={sp.title}
         description={sp.description}
         actions={
           <Button
-            variant="steel-primary"
+            variant="white-primary"
             size="md"
             onClick={handleOpenPitchModal}
-            className="text-xs font-bold gap-1.5"
+            className="text-xs gap-1.5"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
             {sp.buttonText || 'Pitch Your Venture'}
           </Button>
         }
@@ -48,9 +47,9 @@ export default function StartupsPage() {
       {/* Directory Content */}
       <section className="py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3 text-xs font-mono text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 text-xs font-mono text-[#7F939C]">
             <span>Showing Active Incubated Cohorts (I–IV)</span>
-            <span className="text-[#174581] font-bold">100% Student-Led IP</span>
+            <span className="text-emerald-400 font-semibold">100% Student-Led IP</span>
           </div>
 
           <VentureShowcaseGrid />
