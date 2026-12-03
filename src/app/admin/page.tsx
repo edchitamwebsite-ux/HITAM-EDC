@@ -190,7 +190,7 @@ export default function AdminConsolePage() {
   const [eventsList, setEventsList] = React.useState<EventItem[]>([]);
   const [editingEvent, setEditingEvent] = React.useState<EventItem | null>(null);
   const [isEventModalOpen, setIsEventModalOpen] = React.useState(false);
-  const [selectedEventId, setSelectedEventId] = React.useState<string>('');
+  const [selectedEventId, setSelectedEventId] = React.useState<string>('ALL');
   
   // Advanced Event Modals & Preview States
   const [isPreviewModalOpen, setIsPreviewModalOpen] = React.useState(false);
@@ -412,13 +412,38 @@ export default function AdminConsolePage() {
     setSystemControlsState(getSystemControls());
     setAuditLogs(getAuditLogs());
 
-    // Registrations
-    const savedRegs = localStorage.getItem('edc_all_registrations');
-    if (savedRegs) {
-      try {
-        setRegistrations(JSON.parse(savedRegs));
-      } catch {}
+    // Registrations (merge local registrations with authoritative Supabase event_teams)
+    const teamRegs = getEventTeams().map((t) => ({
+      id: t.id,
+      reg_code: t.inviteCode || t.qrToken,
+      qr_token: t.qrToken,
+      event_id: t.eventId,
+      team_name: t.teamName,
+      reg_type: t.members && t.members.length > 1 ? 'team' : 'individual',
+      lead: {
+        name: t.leadName,
+        email: t.leadEmail,
+        phone: t.leadPhone || 'N/A',
+        college: 'HITAM',
+        department: t.track || 'General',
+      },
+      status: 'Confirmed',
+      attended: Boolean(t.checkedIn),
+      timestamp: t.createdAt || new Date().toISOString(),
+    }));
+    let localRegs: any[] = [];
+    try {
+      const savedRegs = localStorage.getItem('edc_all_registrations');
+      if (savedRegs) localRegs = JSON.parse(savedRegs);
+    } catch {}
+    const mergedByCode = new Map<string, any>();
+    for (const r of [...teamRegs, ...localRegs]) {
+      const key = String(r.reg_code || r.regCode || r.id || '').toUpperCase();
+      if (key && !mergedByCode.has(key)) {
+        mergedByCode.set(key, r);
+      }
     }
+    setRegistrations(Array.from(mergedByCode.values()));
 
     // Collab Requests
     const savedCollabs = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');
@@ -1038,12 +1063,15 @@ export default function AdminConsolePage() {
   const handleIssueVipPass = (e: React.FormEvent) => {
     e.preventDefault();
     if (!vipName || !vipEmail) return;
+    const targetEvent =
+      eventsList.find((ev) => ev.id === selectedEventId || ev.slug === selectedEventId) || eventsList[0];
     const pass = issueAccreditedPass({
       leadName: vipName,
       leadEmail: vipEmail,
       college: vipCollege,
       department: 'Invited Delegate',
-      eventId: selectedEventId || 'concept-fusion-2026',
+      eventId: targetEvent?.id || 'concept-fusion-2026',
+      eventName: targetEvent?.title || 'EDC HITAM Event',
       badgeType: vipBadge,
       teamName: vipTeam || undefined,
     });
@@ -1118,8 +1146,13 @@ export default function AdminConsolePage() {
   };
 
   // Filtered Participants
+  const selectedEvObj = eventsList.find((e) => e.id === selectedEventId || e.slug === selectedEventId);
   const filteredParticipants = registrations.filter((reg) => {
-    const matchesEvent = !selectedEventId || reg.event_id === selectedEventId;
+    const matchesEvent =
+      !selectedEventId ||
+      selectedEventId === 'ALL' ||
+      reg.event_id === selectedEventId ||
+      Boolean(selectedEvObj && (reg.event_id === selectedEvObj.id || reg.event_id === selectedEvObj.slug));
     const matchesStatus = participantStatusFilter === 'All' || reg.status === participantStatusFilter;
     const q = searchParticipant.toLowerCase();
     const matchesSearch = !q || 
@@ -3150,6 +3183,7 @@ export default function AdminConsolePage() {
                     onChange={(e) => setSelectedEventId(e.target.value)}
                     className="p-2 bg-white border border-[#E2E8F0] rounded text-xs font-mono text-slate-900"
                   >
+                    <option value="ALL">All Events ({registrations.length})</option>
                     {eventsList.map((e) => (
                       <option key={e.id} value={e.id}>{e.title}</option>
                     ))}

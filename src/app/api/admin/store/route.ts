@@ -416,6 +416,41 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, message: `Access granted! Verified ${team.team_name}.`, team: updatedTeam });
     }
 
+    // 11. ADMIN ACCREDITED / VIP PASS ISSUANCE
+    if (entity === 'vip_pass') {
+      const leadName = String(data.lead?.name || data.fullName || 'VIP Delegate').trim();
+      const leadEmail = String(data.lead?.email || data.email || 'delegate@hitam.org').trim().toLowerCase();
+      const inviteCode = String(data.reg_code || `EDC-VIP-${Math.floor(1000 + Math.random() * 9000)}`).trim().toUpperCase();
+      const qrToken = String(data.qr_token || `EDC-PASS-${inviteCode}-${Math.floor(10000 + Math.random() * 90000)}`);
+      const eventId = String(data.event_id || 'concept-fusion-2026');
+      const teamName = String(data.team_name || `${leadName} (${data.badge_type || 'VIP Delegate'})`);
+
+      const { data: savedTeam, error: insErr } = await supabase
+        .from('event_teams')
+        .insert({
+          event_id: eventId,
+          event_name: String(data.event_name || 'EDC HITAM Event'),
+          team_name: teamName,
+          invite_code: inviteCode,
+          track: String(data.track || 'Open Innovation'),
+          lead_name: leadName,
+          lead_email: leadEmail,
+          lead_roll_no: String(data.lead?.roll_no || leadEmail.split('@')[0] || 'VIP').toUpperCase(),
+          lead_phone: String(data.lead?.phone || ''),
+          qr_token: qrToken,
+          checked_in: false,
+          amount_paid_inr: 0.0,
+          badge_type: String(data.badge_type || 'VIP Delegate'),
+          status: 'Confirmed',
+        })
+        .select()
+        .single();
+
+      if (insErr) return NextResponse.json({ error: insErr.message }, { status: 500 });
+      await recordAudit(supabase, 'PASS_ISSUE', leadName, `Issued ${data.badge_type || 'VIP Delegate'} Pass (${inviteCode})`);
+      return NextResponse.json({ success: true, data: savedTeam });
+    }
+
     return NextResponse.json({ error: `Unsupported operation: ${entity}/${action}` }, { status: 400 });
   } catch (err: any) {
     console.error('Admin store API error:', err);

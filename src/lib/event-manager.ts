@@ -568,26 +568,29 @@ export function saveEventTemplate(template: EventTemplate): EventTemplate {
   const existingIdx = current.findIndex(t => t.id === template.id);
   let updatedList: EventTemplate[];
   const now = new Date().toISOString();
+  const effectiveId = template.id || `tmpl-${Date.now()}`;
 
+  let savedTemplate: EventTemplate;
   if (existingIdx >= 0) {
-    const updatedTemplate = { 
+    savedTemplate = { 
       ...current[existingIdx], 
-      ...template, 
+      ...template,
+      id: effectiveId,
       updated_at: now,
       version: (current[existingIdx].version || 1) + 1 
     };
     updatedList = [...current];
-    updatedList[existingIdx] = updatedTemplate;
+    updatedList[existingIdx] = savedTemplate;
   } else {
-    const newTemplate: EventTemplate = {
+    savedTemplate = {
       ...template,
-      id: template.id || `tmpl-${Date.now()}`,
+      id: effectiveId,
       created_at: now,
       updated_at: now,
       version: 1,
       is_archived: false,
     };
-    updatedList = [newTemplate, ...current];
+    updatedList = [savedTemplate, ...current];
   }
 
   if (typeof window !== 'undefined') {
@@ -598,18 +601,18 @@ export function saveEventTemplate(template: EventTemplate): EventTemplate {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        id: template.id,
-        name: template.name,
-        description: template.description,
-        category: template.category,
-        is_archived: template.is_archived ?? false,
-        version: template.version ?? 1,
-        structure: template,
+        id: savedTemplate.id,
+        name: savedTemplate.name,
+        description: savedTemplate.description,
+        category: savedTemplate.category,
+        is_archived: savedTemplate.is_archived ?? false,
+        version: savedTemplate.version ?? 1,
+        structure: savedTemplate,
       }),
     }).catch((e: any) => console.warn('Admin template save exception:', e));
   }
 
-  return template;
+  return savedTemplate;
 }
 
 export function duplicateEventTemplate(templateId: string): EventTemplate | null {

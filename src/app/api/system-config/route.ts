@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const supabase = createClient();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('system_config')
       .select(`
         id,
@@ -34,6 +34,16 @@ export async function GET() {
       `)
       .eq('id', 'primary')
       .maybeSingle();
+
+    if (error && (error.message?.includes('column') || error.code === '42703')) {
+      const retry = await supabase
+        .from('system_config')
+        .select('id, headline, subheadline, ticker_text, ticker_active, ticker_urgent, conclave_spots_total, conclave_spots_registered, conclave_prize, conclave_dates, stats, updated_at')
+        .eq('id', 'primary')
+        .maybeSingle();
+      data = retry.data as any;
+      error = retry.error;
+    }
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });

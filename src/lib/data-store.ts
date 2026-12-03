@@ -600,14 +600,6 @@ export async function syncFromSupabase(force = false) {
     const { data: sessionData } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
     const hasActiveSession = isAuthenticated || Boolean(sessionData?.session);
 
-    // 4. Student Pitches (Protected by RLS - query only if non-admin session exists)
-    if (!adminSynced && hasActiveSession) {
-      const { data: pitchesData } = await supabase.from('student_pitches').select('*').order('created_at', { ascending: false });
-      if (pitchesData) {
-        localStorage.setItem('edc_pitches_registry', JSON.stringify(pitchesData));
-      }
-    }
-
     // 7. Event Teams — Protected: Role-scoped fetch via server API to protect student PII
     if (typeof window !== 'undefined' && (hasActiveSession || isVerifiedAdmin)) {
       try {
@@ -626,47 +618,54 @@ export async function syncFromSupabase(force = false) {
       localStorage.removeItem('edc_event_teams');
     }
 
-    // 9. Makerspace Bookings (Authenticated users only)
+    // 4, 9, 10. Student Workspace (Pitches, Makerspace Bookings, Builder Profiles) via authenticated API
     if (hasActiveSession) {
-      const { data: bookingsData } = await supabase.from('makerspace_bookings').select('*').order('date', { ascending: false });
-      if (bookingsData) {
-        const formattedBookings: MakerspaceBooking[] = bookingsData.map((b: any) => ({
-          id: b.id,
-          userId: b.user_id,
-          userName: b.user_name,
-          userEmail: b.user_email,
-          bayId: b.bay_id,
-          bayName: b.bay_name || '',
-          date: b.date,
-          timeSlot: b.time_slot,
-          purpose: b.purpose,
-          status: b.status,
-          createdAt: b.created_at,
-        }));
-        localStorage.setItem('edc_makerspace_bookings', JSON.stringify(formattedBookings));
-      }
-    }
-
-    // 10. Builder Profiles
-    const { data: buildersData } = await supabase.from('builder_profiles').select('*').order('created_at', { ascending: false });
-    if (buildersData) {
-      const formattedBuilders: BuilderProfile[] = buildersData.map((bp: any) => ({
-        id: bp.id,
-        userId: bp.user_id,
-        fullName: bp.full_name,
-        email: bp.email,
-        rollNo: bp.roll_no || '',
-        department: bp.department || '',
-        yearOfStudy: bp.year_of_study || 2026,
-        headline: bp.headline,
-        skills: bp.skills || [],
-        lookingFor: bp.looking_for || [],
-        bio: bp.bio || '',
-        githubUrl: bp.github_url,
-        linkedinUrl: bp.linkedin_url,
-        isOpenToCollaborate: bp.is_open_to_collaborate ?? true,
-      }));
-      localStorage.setItem('edc_builder_profiles', JSON.stringify(formattedBuilders));
+      try {
+        const wsRes = await fetch('/api/student/workspace');
+        if (wsRes.ok) {
+          const ws = await wsRes.json().catch(() => null);
+          if (ws?.success) {
+            if (!adminSynced && Array.isArray(ws.pitches)) {
+              localStorage.setItem('edc_pitches_registry', JSON.stringify(ws.pitches));
+            }
+            if (Array.isArray(ws.bookings)) {
+              const formattedBookings: MakerspaceBooking[] = ws.bookings.map((b: any) => ({
+                id: b.id,
+                userId: b.user_id,
+                userName: b.user_name,
+                userEmail: b.user_email,
+                bayId: b.bay_id,
+                bayName: b.bay_name || '',
+                date: b.date,
+                timeSlot: b.time_slot,
+                purpose: b.purpose,
+                status: b.status,
+                createdAt: b.created_at,
+              }));
+              localStorage.setItem('edc_makerspace_bookings', JSON.stringify(formattedBookings));
+            }
+            if (Array.isArray(ws.builderProfiles)) {
+              const formattedBuilders: BuilderProfile[] = ws.builderProfiles.map((bp: any) => ({
+                id: bp.id,
+                userId: bp.user_id,
+                fullName: bp.full_name,
+                email: bp.email,
+                rollNo: bp.roll_no || '',
+                department: bp.department || '',
+                yearOfStudy: bp.year_of_study || 2026,
+                headline: bp.headline,
+                skills: bp.skills || [],
+                lookingFor: bp.looking_for || [],
+                bio: bp.bio || '',
+                githubUrl: bp.github_url,
+                linkedinUrl: bp.linkedin_url,
+                isOpenToCollaborate: bp.is_open_to_collaborate ?? true,
+              }));
+              localStorage.setItem('edc_builder_profiles', JSON.stringify(formattedBuilders));
+            }
+          }
+        }
+      } catch {}
     }
 
     notifyStoreUpdate('supabase_sync_complete');
@@ -2111,15 +2110,32 @@ export function issueAccreditedPass(params: {
 }): any {
   const name = params.fullName || params.leadName || 'VIP Delegate';
   const email = params.email || params.leadEmail || 'delegate@hitam.org';
-  const passId = `HITAM-PASS-${Math.floor(100000 + Math.random() * 900000)}`;
+  const passId = `EDC-VIP-${Math.floor(1000 + Math.random() * 9000)}`;
+  const qrToken = `EDC-PASS-${passId}-${Math.floor(10000 + Math.random() * 90000)}`;
   const passObj = {
-    id: passId,
+    id: generateUUID(),
+    reg_code: passId,
     regCode: passId,
-    ...params,
+    qr_token: qrToken,
+    event_id: params.eventId || 'concept-fusion-2026',
+    event_name: params.eventName || 'EDC HITAM Event',
+    team_name: params.teamName || `${name} (${params.badgeType})`,
+    badge_type: params.badgeType,
+    reg_type: params.teamName ? 'team' : 'individual',
+    lead: {
+      name,
+      email,
+      phone: params.phone || 'N/A',
+      college: params.college || 'HITAM',
+      department: params.department || 'Invited Delegate',
+      roll_no: params.rollNo || params.leadRollNo || email.split('@')[0].toUpperCase(),
+    },
     fullName: name,
     email,
+    timestamp: new Date().toISOString(),
     issuedAt: new Date().toISOString(),
     status: 'Confirmed',
+    attended: false,
     checkedIn: false,
   };
 
@@ -2132,6 +2148,10 @@ export function issueAccreditedPass(params: {
     localStorage.setItem('edc_all_registrations', JSON.stringify(existing));
     logAdminAction('PASS_ISSUE', name, `Generated ${params.badgeType} Pass (${passId})`);
     notifyStoreUpdate('registrations');
+
+    postAdminStore('vip_pass', 'upsert', passObj).then((res) => {
+      if (!res.success) console.error('Admin VIP pass sync error:', res.error);
+    });
   }
   return passObj;
 }

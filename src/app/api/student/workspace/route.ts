@@ -7,6 +7,33 @@ export const dynamic = 'force-dynamic';
 const isUUID = (str?: string | null): boolean =>
   Boolean(str && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str));
 
+export async function GET(request: Request) {
+  try {
+    const auth = await getAuthenticatedStudentFromRequest(request);
+    if (!auth.authenticated || !auth.email) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
+
+    const supabase = createAdminClient();
+    const email = auth.email.toLowerCase().trim();
+
+    const [{ data: pitches }, { data: bookings }, { data: builders }] = await Promise.all([
+      supabase.from('student_pitches').select('*').ilike('lead_email', email).order('created_at', { ascending: false }),
+      supabase.from('makerspace_bookings').select('*').ilike('user_email', email).order('date', { ascending: false }),
+      supabase.from('builder_profiles').select('*').order('created_at', { ascending: false }),
+    ]);
+
+    return NextResponse.json({
+      success: true,
+      pitches: pitches || [],
+      bookings: bookings || [],
+      builderProfiles: builders || [],
+    });
+  } catch (err: any) {
+    return NextResponse.json({ error: err?.message || 'Server error' }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const auth = await getAuthenticatedStudentFromRequest(request);
