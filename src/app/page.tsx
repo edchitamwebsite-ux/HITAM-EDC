@@ -427,7 +427,7 @@ export default function HomePage() {
             <div className="space-y-2 max-w-2xl">
               <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-[#65A88A] font-semibold tracking-wider">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#D5A45D]" />
-                01 // {currentSite?.homepage.methodology.eyebrow || 'Initiatives & Foundry Methodology'}
+                {currentSite?.homepage.methodology.eyebrow || 'Initiatives & Foundry Methodology'}
               </span>
               <KineticHeading
                 as="h2"
@@ -511,7 +511,7 @@ export default function HomePage() {
             <div>
               <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-[#65A88A] font-semibold tracking-wider mb-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#D5A45D]" />
-                03 // Campus Calendar &amp; Conclaves
+                Campus Calendar &amp; Conclaves
               </span>
               <KineticHeading
                 as="h2"
@@ -668,7 +668,7 @@ export default function HomePage() {
             <div className="space-y-2 max-w-2xl">
               <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-[#102F35] font-semibold tracking-wider">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#65A88A]" />
-                04 // {currentSite?.homepage.portfolioSection.eyebrow || 'Catalyst Incubation Directory'}
+                {currentSite?.homepage.portfolioSection.eyebrow || 'Catalyst Incubation Directory'}
               </span>
               <KineticHeading
                 as="h2"
@@ -715,7 +715,7 @@ export default function HomePage() {
             <div>
               <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-[#65A88A] font-semibold tracking-wider mb-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#D5A45D]" />
-                05 // {currentSite?.homepage.talentSection.eyebrow || 'Student Builder Network'}
+                {currentSite?.homepage.talentSection.eyebrow || 'Student Builder Network'}
               </span>
               <KineticHeading
                 as="h2"
@@ -757,7 +757,7 @@ export default function HomePage() {
             <div>
               <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-[#102F35] font-semibold tracking-wider mb-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#65A88A]" />
-                06 // Leadership &amp; Mentorship
+                Leadership &amp; Mentorship
               </span>
               <KineticHeading
                 as="h2"

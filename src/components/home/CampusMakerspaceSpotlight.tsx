@@ -36,7 +36,7 @@ export function CampusMakerspaceSpotlight({ bays }: CampusMakerspaceSpotlightPro
             <div className="space-y-3">
               <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-[#102F35] font-semibold tracking-wider">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#65A88A]" />
-                02 // Campus Prototyping Infrastructure
+                Campus Prototyping Infrastructure
               </span>
               <KineticHeading
                 as="h2"
