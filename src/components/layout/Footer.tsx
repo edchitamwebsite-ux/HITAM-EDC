@@ -157,11 +157,6 @@ export function Footer() {
                       Patent Legal Aid Program
                     </Link>
                   </li>
-                  <li>
-                    <Link href="/about#maker-bay" className="hover:text-white transition-colors">
-                      24/7 Green Makerspace Labs
-                    </Link>
-                  </li>
                 </>
               )}
               <li>

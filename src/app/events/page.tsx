@@ -389,7 +389,6 @@ export default function EventsDirectoryPage() {
                 Photography, sprint checkpoints, and keynote moments captured across HITAM Entrepreneurship Development Cell conclaves.
               </p>
             </div>
-            <div className="text-xs font-mono text-[#D5A45D]">Click any photo to view full size</div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

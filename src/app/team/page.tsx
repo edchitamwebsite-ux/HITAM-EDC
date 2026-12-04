@@ -53,14 +53,10 @@ export default function TeamPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex items-center justify-between border-b border-[#15191A]/10 pb-3">
             <div>
-              <span className="text-[11px] font-mono uppercase text-[#65A88A] font-semibold">
-                Board Section 01
-              </span>
               <KineticHeading as="h2" className="text-xl sm:text-2xl font-semibold text-[#15191A] font-heading">
                 Faculty Advisory &amp; Incubation Board
               </KineticHeading>
             </div>
-            <span className="text-xs font-mono text-[#424B4D]">HITAM Academic Senate</span>
           </div>
 
           <div className="border border-[#15191A]/10 rounded-2xl overflow-hidden bg-white divide-y divide-[#15191A]/10 shadow-card">
@@ -138,14 +134,10 @@ export default function TeamPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div>
-              <span className="text-[11px] font-mono uppercase text-[#65A88A] font-semibold">
-                Board Section 02
-              </span>
               <KineticHeading as="h2" className="text-xl sm:text-2xl font-semibold text-white font-heading">
                 Executive Council &amp; Student Steering Committee
               </KineticHeading>
             </div>
-            <span className="text-xs font-mono text-[#D5A45D]">Student Leadership</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

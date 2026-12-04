@@ -5225,7 +5225,7 @@ export default function AdminConsolePage() {
                     type="text"
                     value={editingMentor.affiliation || ''}
                     onChange={(e) => setEditingMentor({ ...editingMentor, affiliation: e.target.value })}
-                    placeholder="e.g. HITAM Academic Senate / Batch 2026"
+                    placeholder="e.g. Faculty Council / Executive Committee"
                     className="w-full p-2 bg-slate-50 border border-[#E2E8F0] rounded"
                   />
                 </div>

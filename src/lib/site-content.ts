@@ -243,7 +243,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     pillarsSection: {
       eyebrow: 'Methodology',
       title: 'Four Pillars of Campus Incubation',
-      frameworkTag: 'Catalyst Framework',
+      frameworkTag: '',
       pillars: [
         {
           num: '01',
@@ -336,6 +336,10 @@ function sanitizeSiteBrand(content: SiteContent): SiteContent {
   const cleanPartners = (content.brand?.ecosystemPartners || []).filter(
     (item) => !/t-?hub|ecosystem partner|\b20\d{2}\b/i.test(item)
   );
+  const cleanBannerBadges = (content.aboutPage?.panoramicBanner?.badges || []).filter(
+    (item) => !/t-?hub|innovation hub node/i.test(item)
+  );
+  const rawFrameworkTag = content.aboutPage?.pillarsSection?.frameworkTag || '';
   return {
     ...content,
     brand: {
@@ -346,6 +350,20 @@ function sanitizeSiteBrand(content: SiteContent): SiteContent {
         .trim(),
       accreditations: cleanAcc.length > 0 ? cleanAcc : DEFAULT_SITE_CONTENT.brand.accreditations,
       ecosystemPartners: cleanPartners,
+    },
+    aboutPage: {
+      ...content.aboutPage,
+      panoramicBanner: {
+        ...content.aboutPage?.panoramicBanner,
+        badges:
+          cleanBannerBadges.length > 0
+            ? cleanBannerBadges
+            : DEFAULT_SITE_CONTENT.aboutPage.panoramicBanner.badges,
+      },
+      pillarsSection: {
+        ...content.aboutPage?.pillarsSection,
+        frameworkTag: /catalyst framework/i.test(rawFrameworkTag) ? '' : rawFrameworkTag,
+      },
     },
   };
 }

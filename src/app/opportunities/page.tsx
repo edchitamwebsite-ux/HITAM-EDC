@@ -83,10 +83,6 @@ export default function OpportunitiesPage() {
           {activeTab === 'roles' ? (
             <MaskedReveal immediate>
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#424B4D] border-b border-[#15191A]/10 pb-2">
-                  <span>Direct Applications forwarded to Student Founder Teams</span>
-                  <span className="text-[#102F35] font-semibold">Confidentiality Assured</span>
-                </div>
                 <TalentLedger />
               </div>
             </MaskedReveal>

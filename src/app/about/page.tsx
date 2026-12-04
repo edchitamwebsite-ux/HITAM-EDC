@@ -147,7 +147,6 @@ export default function AboutPage() {
                 {about.pillarsSection.title}
               </KineticHeading>
             </div>
-            <span className="text-xs font-mono text-[#D5A45D]">{about.pillarsSection.frameworkTag}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

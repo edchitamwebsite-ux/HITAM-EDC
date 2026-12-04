@@ -33,13 +33,6 @@ export function TalentLedger() {
 
   return (
     <div className="w-full border border-white/15 rounded-2xl bg-[#15191A] overflow-hidden shadow-elevated text-white">
-      <div className="grid grid-cols-12 px-5 py-3.5 bg-[#0D1112] border-b border-white/10 text-[10px] font-mono uppercase tracking-wider text-white/55 font-semibold">
-        <div className="col-span-5 md:col-span-4">Role &amp; Venture</div>
-        <div className="hidden md:block md:col-span-4">Technical Stack &amp; Stack BOM</div>
-        <div className="hidden lg:block lg:col-span-2">Commitment</div>
-        <div className="col-span-7 md:col-span-4 lg:col-span-2 text-right">Action</div>
-      </div>
-
       <div className="divide-y divide-white/10">
         {roles.length === 0 ? (
           <div className="p-10 text-center space-y-2">

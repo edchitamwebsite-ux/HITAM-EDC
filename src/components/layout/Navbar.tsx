@@ -150,19 +150,21 @@ export function Navbar() {
     <header
       className={`${
         isHome ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
-      } z-50 w-full transition-all duration-300 ${
-        isTransparentHero
-          ? 'bg-transparent border-b border-transparent'
-          : 'bg-[#102F35]/94 backdrop-blur-md border-b border-white/10 shadow-lg'
-      }`}
+      } z-50 w-full px-3 sm:px-6 lg:px-8 pt-2.5 pb-1.5 pointer-events-none transition-all duration-300`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-14">
-        <div className="flex items-center justify-between h-20">
-          {/* Left Cluster: Pure White Official EDC Logo + Left-Aligned Links Matching Aurora Reference */}
-          <div className="flex items-center gap-8 lg:gap-10">
+      <div
+        className={`pointer-events-auto max-w-7xl mx-auto rounded-full px-4 sm:px-6 transition-all duration-300 ${
+          isTransparentHero
+            ? 'bg-[#0B1E22]/50 backdrop-blur-md border border-white/15 shadow-[0_8px_28px_rgba(0,0,0,0.22)]'
+            : 'bg-[#0D252A]/92 backdrop-blur-xl border border-[#65A88A]/25 shadow-[0_12px_34px_rgba(0,0,0,0.34)] ring-1 ring-white/[0.06]'
+        }`}
+      >
+        <div className="flex items-center justify-between h-14">
+          {/* Left Cluster: Pure White Official EDC Logo + Left-Aligned Pill Nav Links */}
+          <div className="flex items-center gap-6 lg:gap-8">
             <Link
               href="/"
-              className="flex items-center gap-2.5 group shrink-0"
+              className="flex items-center gap-2 group shrink-0"
               aria-label={siteContent?.brand.siteName || 'EDC HITAM Home'}
               onClick={() => setIsOpen(false)}
             >
@@ -172,22 +174,22 @@ export function Navbar() {
                 width={158}
                 height={73}
                 unoptimized
-                className="h-9 sm:h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                className="h-7 sm:h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 priority
               />
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-7" aria-label="Main Navigation">
+            <nav className="hidden lg:flex items-center gap-1" aria-label="Main Navigation">
               {navLinks.map((link) => {
                 const active = isActive(link.href);
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`text-[13.5px] font-medium tracking-tight transition-colors py-1 relative ${
+                    className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium tracking-tight transition-all duration-200 ${
                       active
-                        ? 'text-white after:absolute after:-bottom-0.5 after:left-0 after:right-0 after:h-[1.5px] after:bg-[#65A88A]'
-                        : 'text-white/85 hover:text-white'
+                        ? 'text-white bg-white/12 shadow-[inset_0_0_0_1px_rgba(101,168,138,0.35)]'
+                        : 'text-white/80 hover:text-white hover:bg-white/[0.07]'
                     }`}
                   >
                     {link.label}
@@ -198,30 +200,24 @@ export function Navbar() {
           </div>
 
           {/* Right Cluster: Subtle Search/Auth + White Pill-Shaped CTA */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2">
             <button
               type="button"
               onClick={handleOpenCommandPalette}
-              className={`flex items-center justify-center rounded-full text-xs transition-colors cursor-pointer ${
-                isTransparentHero
-                  ? 'h-9 w-9 text-white/80 hover:text-white hover:bg-white/10'
-                  : 'gap-2 px-3 py-1.5 bg-white/[0.08] hover:bg-white/[0.15] text-white/85 hover:text-white border border-white/15'
-              }`}
+              className="h-8 flex items-center justify-center gap-1.5 rounded-full px-2.5 text-xs bg-white/[0.07] hover:bg-white/[0.15] text-white/85 hover:text-white border border-white/15 transition-all cursor-pointer"
               title="Global search (Ctrl+K)"
               aria-label="Open Search"
             >
               <Search className="h-3.5 w-3.5" />
-              {!isTransparentHero && (
-                <kbd className="text-[9px] font-mono text-white/60 hidden xl:inline">⌘K</kbd>
-              )}
+              <kbd className="text-[9px] font-mono text-white/60 hidden xl:inline">⌘K</kbd>
             </button>
 
             <div suppressHydrationWarning className="flex items-center">
               {isAdminLoggedIn ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   <Link
                     href="/admin"
-                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-colors"
+                    className="h-8 inline-flex items-center gap-1.5 rounded-full px-3 text-xs font-medium text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-colors"
                   >
                     <ShieldCheck className="h-3.5 w-3.5 text-[#65A88A]" />
                     Admin
@@ -231,16 +227,16 @@ export function Navbar() {
                     onClick={handleSignOut}
                     title="Sign Out"
                     aria-label="Sign Out"
-                    className="p-2 rounded-full text-white/65 hover:text-rose-300 hover:bg-white/10 transition-colors cursor-pointer"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-full text-white/65 hover:text-rose-300 hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ) : isStudentLoggedIn ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   <Link
                     href="/dashboard"
-                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-colors"
+                    className="h-8 inline-flex items-center gap-1.5 rounded-full px-3 text-xs font-medium text-white bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-colors"
                   >
                     <UserCircle className="h-3.5 w-3.5 text-[#65A88A]" />
                     {currentUserName ? currentUserName.split(' ')[0] : 'Portal'}
@@ -250,7 +246,7 @@ export function Navbar() {
                     onClick={handleSignOut}
                     title="Sign Out"
                     aria-label="Sign Out"
-                    className="p-2 rounded-full text-white/65 hover:text-rose-300 hover:bg-white/10 transition-colors cursor-pointer"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-full text-white/65 hover:text-rose-300 hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                   </button>
@@ -258,24 +254,24 @@ export function Navbar() {
               ) : (
                 <Link
                   href="/auth/login"
-                  className="text-[13px] font-medium text-white/85 hover:text-white transition-colors px-3 py-1.5"
+                  className="text-[12.5px] font-medium text-white/85 hover:text-white hover:bg-white/[0.08] rounded-full transition-colors px-3 py-1.5"
                 >
                   Sign In
                 </Link>
               )}
             </div>
 
-            {/* White Pill-Shaped CTA Button matching Aurora Top-Right Reference */}
+            {/* White Pill-Shaped CTA Button */}
             <Link
               href="/contact"
-              className="rounded-full bg-white hover:bg-[#F5F2E9] text-[#15191A] px-5 py-2.5 text-[13px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.985]"
+              className="rounded-full bg-white hover:bg-[#F5F2E9] text-[#15191A] px-4 py-1.5 text-[12.5px] font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.985]"
             >
               Contact Us
             </Link>
           </div>
 
           {/* Mobile & Tablet Menu Controls */}
-          <div className="flex lg:hidden items-center gap-2">
+          <div className="flex lg:hidden items-center gap-1.5">
             <button
               type="button"
               onClick={handleOpenCommandPalette}
@@ -297,18 +293,18 @@ export function Navbar() {
               aria-label="Toggle Navigation Menu"
               aria-expanded={isOpen}
             >
-              {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {isOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Drawer with Smooth Accordion Transition + Home First */}
+      {/* Mobile Drawer with Smooth Accordion Transition + Rounded Floating Card */}
       <div
         aria-hidden={!isOpen}
-        className={`lg:hidden overflow-hidden transition-all duration-300 ease-out border-t ${
+        className={`pointer-events-auto max-w-7xl mx-auto mt-2 lg:hidden overflow-hidden transition-all duration-300 ease-out rounded-2xl ${
           isOpen
-            ? 'max-h-[85vh] opacity-100 border-white/10 bg-[#102F35]/97 backdrop-blur-xl'
+            ? 'max-h-[85vh] opacity-100 border border-white/15 bg-[#102F35]/97 backdrop-blur-xl shadow-2xl'
             : 'max-h-0 opacity-0 border-transparent pointer-events-none'
         }`}
       >
