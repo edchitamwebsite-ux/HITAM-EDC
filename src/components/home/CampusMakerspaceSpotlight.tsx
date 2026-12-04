@@ -1,10 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, Cpu, ShieldCheck, Wrench } from 'lucide-react';
 import { MakerspaceBay } from '@/lib/data-store';
-import { ProtectedImage } from '@/components/security/ProtectedImage';
 import {
   KineticHeading,
   MaskedReveal,
@@ -108,15 +108,30 @@ export function CampusMakerspaceSpotlight({ bays }: CampusMakerspaceSpotlightPro
               </ParallaxFrame>
 
               <div className="relative rounded-2xl border border-[#15191A]/12 bg-white p-3 shadow-elevated">
-                <ImageMaskReveal className="aspect-[16/10] w-full rounded-xl bg-[#102F35]">
-                  <ProtectedImage
-                    src="/images/events/11july.png"
-                    alt="HITAM student builders prototyping in the Green Makerspace lab"
-                    objectFit="cover"
-                    aspectRatioClass="w-full h-full"
-                    showWatermark={true}
-                    enableAntiCapture={true}
+                <ImageMaskReveal className="aspect-[16/10] w-full rounded-xl bg-[#102F35] relative flex items-center justify-center overflow-hidden">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(213,164,93,0.18),rgba(101,168,138,0.08)_45%,transparent_75%)]"
                   />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-35"
+                  />
+                  <div className="relative z-10 flex flex-col items-center justify-center px-8 py-6 text-center gap-4">
+                    <Image
+                      src="/images/brand/edc-logo-white.png"
+                      alt="Entrepreneurship Development Cell, HITAM Official Logo"
+                      width={340}
+                      height={158}
+                      unoptimized
+                      className="w-56 sm:w-64 lg:w-72 h-auto object-contain drop-shadow-[0_12px_32px_rgba(0,0,0,0.35)]"
+                      priority
+                    />
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#D5A45D]/35 bg-[#15191A]/55 backdrop-blur-sm px-4 py-1 text-[10.5px] font-mono uppercase tracking-[0.2em] text-[#F5F2E9]/90">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#65A88A]" />
+                      HITAM · Venture Foundry &amp; Makerspace
+                    </span>
+                  </div>
                 </ImageMaskReveal>
 
                 <div className="mt-3 px-2 pb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">

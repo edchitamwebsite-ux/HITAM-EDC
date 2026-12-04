@@ -329,13 +329,34 @@ function deepMerge(target: any, source: any): any {
   return output;
 }
 
+function sanitizeSiteBrand(content: SiteContent): SiteContent {
+  const cleanAcc = (content.brand?.accreditations || []).filter(
+    (item) => !/t-?hub|ecosystem partner|\b20\d{2}\b/i.test(item)
+  );
+  const cleanPartners = (content.brand?.ecosystemPartners || []).filter(
+    (item) => !/t-?hub|ecosystem partner|\b20\d{2}\b/i.test(item)
+  );
+  return {
+    ...content,
+    brand: {
+      ...content.brand,
+      copyrightText: (content.brand?.copyrightText || DEFAULT_SITE_CONTENT.brand.copyrightText)
+        .replace(/\b20\d{2}\b[,\s·-]*/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim(),
+      accreditations: cleanAcc.length > 0 ? cleanAcc : DEFAULT_SITE_CONTENT.brand.accreditations,
+      ecosystemPartners: cleanPartners,
+    },
+  };
+}
+
 export function getSiteContent(): SiteContent {
   if (typeof window === 'undefined') return DEFAULT_SITE_CONTENT;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return deepMerge(DEFAULT_SITE_CONTENT, parsed);
+      return sanitizeSiteBrand(deepMerge(DEFAULT_SITE_CONTENT, parsed));
     }
   } catch (err) {}
   return DEFAULT_SITE_CONTENT;

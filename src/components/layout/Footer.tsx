@@ -33,6 +33,23 @@ export function Footer() {
   }, [loadData]);
 
   const brand = content?.brand;
+  const filteredAccreditations = (
+    brand?.accreditations && brand.accreditations.length > 0
+      ? brand.accreditations.filter(
+          (acc) => !/t-?hub|ecosystem partner|\b20\d{2}\b/i.test(acc)
+        )
+      : []
+  );
+  const displayAccreditations =
+    filteredAccreditations.length > 0
+      ? filteredAccreditations
+      : ['NAAC A+ Accredited', 'Autonomous Institution', 'Student Venture Cell'];
+  const cleanCopyright = (
+    brand?.copyrightText || 'Entrepreneurship Development Cell, HITAM. All rights reserved.'
+  )
+    .replace(/\b20\d{2}\b[,\s·-]*/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 
   return (
     <footer className="bg-[#15191A] text-white/75 border-t border-white/10 text-xs">
@@ -66,10 +83,7 @@ export function Footer() {
             </p>
 
             <div className="pt-1 flex flex-wrap gap-2 text-[10px] font-mono">
-              {(brand?.accreditations && brand.accreditations.length > 0
-                ? brand.accreditations
-                : ['NAAC A+ Accredited', 'Autonomous Institution', 'Student Venture Cell']
-              ).map((acc, idx) => (
+              {displayAccreditations.map((acc, idx) => (
                 <span
                   key={idx}
                   className="px-2.5 py-0.5 rounded-full bg-[#102F35] border border-[#65A88A]/30 text-[#F5F2E9]"
@@ -207,10 +221,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-white/55">
-          <p>
-            © {new Date().getFullYear()}{' '}
-            {brand?.copyrightText || 'Entrepreneurship Development Cell, HITAM. All rights reserved.'}
-          </p>
+          <p>© {cleanCopyright}</p>
           <div className="flex items-center gap-5 font-mono">
             <Link href="/dashboard" className="hover:text-white transition-colors">
               Student Portal
