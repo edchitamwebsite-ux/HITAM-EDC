@@ -64,6 +64,7 @@ export function Footer() {
                 height={65}
                 unoptimized
                 className="h-11 w-auto object-contain shrink-0"
+                priority
               />
               <div className="h-8 w-px bg-white/15 shrink-0 hidden sm:block" aria-hidden="true" />
               <div className="flex flex-col">

@@ -149,6 +149,8 @@
   ) {
     --edc-fg: #15191A;
     --edc-muted: #424B4D;
+    --edc-accent-text: #1B6B50;
+    --edc-subtle-text: #475569;
     color: #15191A;
   }
 
@@ -169,6 +171,8 @@
   ) {
     --edc-fg: #FFFFFF;
     --edc-muted: rgba(245, 242, 233, 0.85);
+    --edc-accent-text: #65A88A;
+    --edc-subtle-text: #CBD5E1;
     color: #FFFFFF;
   }
 }
@@ -189,12 +193,16 @@
   [data-surface="dark"] {
     --edc-fg: #FFFFFF;
     --edc-muted: rgba(245, 242, 233, 0.85);
+    --edc-accent-text: #65A88A;
+    --edc-subtle-text: #CBD5E1;
   }
 
   .edc-aurora-surface .bg-white:not(button):not([data-keep-light="true"]),
   [data-surface="dark"] .bg-white:not(button) {
     --edc-fg: #15191A;
     --edc-muted: #424B4D;
+    --edc-accent-text: #1B6B50;
+    --edc-subtle-text: #475569;
     background-color: #FFFFFF !important;
     color: #15191A !important;
   }
@@ -204,6 +212,8 @@
   .edc-aurora-surface .bg-slate-100 {
     --edc-fg: #15191A;
     --edc-muted: #424B4D;
+    --edc-accent-text: #1B6B50;
+    --edc-subtle-text: #475569;
     background-color: #EDE8DC !important;
     color: #15191A !important;
   }
@@ -229,10 +239,20 @@
   .edc-aurora-surface .text-slate-700,
   .edc-aurora-surface .text-slate-600,
   .edc-aurora-surface .text-slate-500,
+  .edc-aurora-surface .text-slate-400,
   [data-surface="dark"] .text-slate-700,
   [data-surface="dark"] .text-slate-600,
   [data-surface="dark"] .text-slate-500 {
     color: var(--edc-muted, #424B4D) !important;
+  }
+
+  /* Ensure muted emerald (#65A88A) & slate-400 meet WCAG AA contrast on light/ivory surfaces while remaining bright on dark */
+  :where(.bg-white, .bg-\[\#F5F2E9\], .bg-\[\#EDE8DC\], .bg-\[\#F8FAFC\], .bg-slate-50, .bg-slate-100, .bg-ivory-section, .edc-aurora-surface, [data-surface="light"]) .text-\[\#65A88A\] {
+    color: var(--edc-accent-text, #1B6B50) !important;
+  }
+
+  :where(.bg-white, .bg-\[\#F5F2E9\], .bg-\[\#EDE8DC\], .bg-\[\#F8FAFC\], .bg-slate-50, .bg-slate-100, .bg-ivory-section, .edc-aurora-surface, [data-surface="light"]) .text-slate-400 {
+    color: var(--edc-subtle-text, #475569) !important;
   }
 
   .edc-aurora-surface .text-\[\#437BC1\],

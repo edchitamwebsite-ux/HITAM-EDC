@@ -441,7 +441,7 @@ export function ProtectedImage({
       {showWatermark && (
         <div
           aria-hidden="true"
-          className="absolute bottom-1.5 right-1.5 z-10 pointer-events-none px-1.5 py-0.5 rounded bg-slate-900/45 text-[9px] font-mono text-white/80 flex items-center gap-1"
+          className="absolute bottom-1.5 right-1.5 z-10 pointer-events-none px-2 py-0.5 rounded bg-[#15191A]/90 border border-white/15 text-[9px] font-mono text-white flex items-center gap-1"
         >
           <Lock className="h-2.5 w-2.5" />
           <span>Protected</span>

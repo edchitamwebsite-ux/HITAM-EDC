@@ -327,6 +327,7 @@ export function Navbar() {
                 height={56}
                 unoptimized
                 className="h-9 w-auto object-contain"
+                priority
               />
             </Link>
             <span className="text-[10px] font-mono uppercase tracking-wider text-[#65A88A]">
