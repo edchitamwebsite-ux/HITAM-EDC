@@ -83,6 +83,7 @@ export function InstitutionalSummarySheet({ isOpen, onClose, metrics }: Institut
           <div className="border-b-2 border-[#102F35] pb-6 text-center space-y-1.5 relative">
             <div className="flex justify-center mb-2">
               <Image
+                unoptimized
                 src="/images/brand/edc-logo-dark.png"
                 alt="EDC HITAM Official Logo"
                 width={154}

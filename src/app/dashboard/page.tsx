@@ -323,6 +323,7 @@ export default function StudentDashboardPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-white/10">
             <div className="flex items-center gap-3">
               <Image
+                unoptimized
                 src="/images/brand/edc-logo-white.png"
                 alt="EDC HITAM Official Logo"
                 width={116}

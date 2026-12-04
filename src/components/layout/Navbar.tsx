@@ -169,9 +169,10 @@ export function Navbar() {
               <Image
                 src="/images/brand/edc-logo-white.png"
                 alt="EDC HITAM Official Logo"
-                width={136}
-                height={63}
-                className="h-7 sm:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                width={158}
+                height={73}
+                unoptimized
+                className="h-9 sm:h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 priority
               />
             </Link>
@@ -324,7 +325,8 @@ export function Navbar() {
                 alt="EDC HITAM Official Logo"
                 width={120}
                 height={56}
-                className="h-8 w-auto object-contain"
+                unoptimized
+                className="h-9 w-auto object-contain"
               />
             </Link>
             <span className="text-[10px] font-mono uppercase tracking-wider text-[#65A88A]">

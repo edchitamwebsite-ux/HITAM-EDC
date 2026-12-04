@@ -45,7 +45,8 @@ export function Footer() {
                 alt="EDC HITAM Official Logo"
                 width={140}
                 height={65}
-                className="h-10 w-auto object-contain shrink-0"
+                unoptimized
+                className="h-11 w-auto object-contain shrink-0"
               />
               <div className="h-8 w-px bg-white/15 shrink-0 hidden sm:block" aria-hidden="true" />
               <div className="flex flex-col">

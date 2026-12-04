@@ -283,22 +283,37 @@ export function TiltCard({ children, className }: TiltCardProps) {
     const el = ref.current;
     if (!el || prefersReducedMotion() || isTouchOrCoarse()) return;
 
-    const rxTo = gsap.quickTo(el, 'rotateX', { duration: 0.35, ease: 'power2.out' });
-    const ryTo = gsap.quickTo(el, 'rotateY', { duration: 0.35, ease: 'power2.out' });
-
-    gsap.set(el, { transformPerspective: 900, transformStyle: 'preserve-3d' });
+    const ctx = gsap.context(() => {
+      gsap.set(el, {
+        transformPerspective: 900,
+        transformStyle: 'preserve-3d',
+        rotationX: 0,
+        rotationY: 0,
+      });
+    }, ref);
 
     const onMove = (e: MouseEvent) => {
       const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       const px = (e.clientX - rect.left) / rect.width - 0.5;
       const py = (e.clientY - rect.top) / rect.height - 0.5;
-      rxTo(-py * 5.2);
-      ryTo(px * 5.2);
+      gsap.to(el, {
+        rotationX: -py * 5.2,
+        rotationY: px * 5.2,
+        duration: 0.35,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      });
     };
 
     const onLeave = () => {
-      rxTo(0);
-      ryTo(0);
+      gsap.to(el, {
+        rotationX: 0,
+        rotationY: 0,
+        duration: 0.45,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      });
     };
 
     el.addEventListener('mousemove', onMove);
@@ -306,6 +321,7 @@ export function TiltCard({ children, className }: TiltCardProps) {
     return () => {
       el.removeEventListener('mousemove', onMove);
       el.removeEventListener('mouseleave', onLeave);
+      ctx.revert();
     };
   }, []);
 

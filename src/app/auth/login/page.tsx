@@ -212,6 +212,7 @@ export default function LoginPage() {
               alt="EDC HITAM Official Logo"
               width={148}
               height={69}
+              unoptimized
               className="h-10 w-auto object-contain"
               priority
             />

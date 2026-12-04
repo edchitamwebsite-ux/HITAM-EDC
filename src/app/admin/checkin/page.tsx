@@ -188,7 +188,8 @@ export default function GateCheckinPage() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <Image
-              src="/images/brand/edc-logo-white.png"
+              unoptimized
+                src="/images/brand/edc-logo-white.png"
               alt="EDC HITAM Official Logo"
               width={86}
               height={40}

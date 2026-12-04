@@ -1200,7 +1200,8 @@ export default function AdminConsolePage() {
             <div className="flex items-center gap-3.5">
               <div className="px-3 py-2 rounded-xl bg-[#15191A]/55 border border-white/15 flex items-center justify-center shrink-0">
                 <NextImage
-                  src="/images/brand/edc-logo-white.png"
+                  unoptimized
+                src="/images/brand/edc-logo-white.png"
                   alt="EDC HITAM Official Logo"
                   width={104}
                   height={48}

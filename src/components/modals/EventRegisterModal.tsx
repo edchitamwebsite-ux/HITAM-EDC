@@ -187,7 +187,8 @@ export function EventRegisterModal() {
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#091115]">
           <div className="flex items-center gap-3 min-w-0">
             <Image
-              src="/images/brand/edc-logo-white.png"
+              unoptimized
+                src="/images/brand/edc-logo-white.png"
               alt="EDC HITAM Official Logo"
               width={92}
               height={43}

@@ -122,6 +122,7 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
             alt="EDC HITAM Official Logo"
             width={168}
             height={78}
+            unoptimized
             className="h-12 sm:h-14 w-auto object-contain"
             priority
           />

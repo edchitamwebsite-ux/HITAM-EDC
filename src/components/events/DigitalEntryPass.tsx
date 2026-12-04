@@ -54,6 +54,7 @@ export function DigitalEntryPass({ team, onPrint, showActions = true }: DigitalE
           <div>
             <div className="mb-2">
               <Image
+                unoptimized
                 src="/images/brand/edc-logo-white.png"
                 alt="EDC HITAM Official Logo"
                 width={106}

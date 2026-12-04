@@ -41,7 +41,8 @@ export default function PasswordRecoveryPage() {
         <Link href="/" className="inline-flex items-center justify-center group mb-4">
           <div className="rounded-2xl bg-[#102F35] border border-white/15 px-5 py-2.5 flex items-center justify-center shadow-sm group-hover:border-[#65A88A]/60 transition-all">
             <Image
-              src="/images/brand/edc-logo-white.png"
+              unoptimized
+                src="/images/brand/edc-logo-white.png"
               alt="EDC HITAM Official Logo"
               width={148}
               height={69}

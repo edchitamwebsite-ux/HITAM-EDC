@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { KineticHeading } from '@/components/motion/MotionPrimitives';
 
@@ -39,10 +40,21 @@ export function PageHeader({
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-2.5">
-            <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-[#65A88A] font-semibold tracking-wider">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D5A45D]" />
-              {eyebrow}
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <Image
+                src="/images/brand/edc-logo-white.png"
+                alt="EDC HITAM Official Logo"
+                width={106}
+                height={49}
+                unoptimized
+                className="h-7 w-auto object-contain opacity-95 shrink-0"
+              />
+              <span className="h-4 w-px bg-white/20 hidden sm:inline-block" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-[#65A88A] font-semibold tracking-wider">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D5A45D]" />
+                {eyebrow}
+              </span>
+            </div>
             <KineticHeading
               as="h1"
               immediate

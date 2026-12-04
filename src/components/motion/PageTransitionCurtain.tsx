@@ -150,6 +150,7 @@ export function PageTransitionCurtain() {
           alt="EDC HITAM Official Logo"
           width={150}
           height={70}
+          unoptimized
           className="h-11 sm:h-12 w-auto object-contain"
         />
         <span className="text-[10px] font-mono uppercase tracking-[0.28em] text-[#D5A45D]">
