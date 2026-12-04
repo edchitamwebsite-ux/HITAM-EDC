@@ -115,12 +115,27 @@ export function Navbar() {
     }
   };
 
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const navLinks = [
     { href: '/about', label: 'Incubation' },
     { href: '/events', label: 'Events' },
     { href: '/startups', label: 'Startup Hub' },
     { href: '/opportunities', label: 'Opportunities' },
     { href: '/team', label: 'Team' },
+  ];
+
+  const mobileNavLinks = [
+    { href: '/', label: 'Home' },
+    ...navLinks,
+    { href: '/community', label: 'Founder Community' },
+    { href: '/contact', label: 'Contact Us' },
   ];
 
   const isActive = (path: string) => {
@@ -138,31 +153,27 @@ export function Navbar() {
       } z-50 w-full transition-all duration-300 ${
         isTransparentHero
           ? 'bg-transparent border-b border-transparent'
-          : 'bg-[#102F35]/92 backdrop-blur-md border-b border-white/10 shadow-lg'
+          : 'bg-[#102F35]/94 backdrop-blur-md border-b border-white/10 shadow-lg'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-14">
         <div className="flex items-center justify-between h-20">
-          {/* Left Cluster: Pure White Logo + Left-Aligned Links Matching Aurora Reference */}
-          <div className="flex items-center gap-9 lg:gap-10">
+          {/* Left Cluster: Pure White Official EDC Logo + Left-Aligned Links Matching Aurora Reference */}
+          <div className="flex items-center gap-8 lg:gap-10">
             <Link
               href="/"
               className="flex items-center gap-2.5 group shrink-0"
               aria-label={siteContent?.brand.siteName || 'EDC HITAM Home'}
+              onClick={() => setIsOpen(false)}
             >
               <Image
-                src="/images/brand/edc-logo.png"
-                alt="EDC HITAM Logo"
-                width={32}
-                height={32}
-                className="h-8 w-8 object-contain brightness-0 invert transition-transform duration-300 group-hover:scale-105"
+                src="/images/brand/edc-logo-white.png"
+                alt="EDC HITAM Official Logo"
+                width={136}
+                height={63}
+                className="h-7 sm:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 priority
               />
-              {!isHome && (
-                <span className="font-semibold text-sm tracking-tight text-white font-heading hidden sm:inline">
-                  {siteContent?.brand.siteName || 'EDCHITAM'}
-                </span>
-              )}
             </Link>
 
             <nav className="hidden lg:flex items-center gap-7" aria-label="Main Navigation">
@@ -291,18 +302,45 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
-      {isOpen && (
-        <div className="lg:hidden border-t border-white/10 bg-[#102F35]/96 backdrop-blur-xl px-6 pt-4 pb-7 space-y-4">
-          <div className="space-y-1">
-            {navLinks.map((link) => (
+      {/* Mobile Drawer with Smooth Accordion Transition + Home First */}
+      <div
+        aria-hidden={!isOpen}
+        className={`lg:hidden overflow-hidden transition-all duration-300 ease-out border-t ${
+          isOpen
+            ? 'max-h-[85vh] opacity-100 border-white/10 bg-[#102F35]/97 backdrop-blur-xl'
+            : 'max-h-0 opacity-0 border-transparent pointer-events-none'
+        }`}
+      >
+        <div className="px-5 pt-4 pb-7 space-y-4 overflow-y-auto max-h-[80vh]">
+          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+            <Link
+              href="/"
+              onClick={() => setIsOpen(false)}
+              className="inline-flex items-center gap-2.5"
+              aria-label="EDC HITAM Home"
+            >
+              <Image
+                src="/images/brand/edc-logo-white.png"
+                alt="EDC HITAM Official Logo"
+                width={120}
+                height={56}
+                className="h-8 w-auto object-contain"
+              />
+            </Link>
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#65A88A]">
+              HITAM Hyderabad
+            </span>
+          </div>
+
+          <nav className="space-y-1" aria-label="Mobile Navigation">
+            {mobileNavLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setIsOpen(false)}
                 className={`flex items-center justify-between py-2.5 px-3.5 rounded-xl text-sm font-medium transition-colors ${
                   isActive(link.href)
-                    ? 'text-white bg-white/10'
+                    ? 'text-white bg-white/12 border border-white/10'
                     : 'text-white/80 hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
@@ -310,31 +348,7 @@ export function Navbar() {
                 <ChevronRight className="h-4 w-4 text-[#65A88A]" />
               </Link>
             ))}
-            <Link
-              href="/community"
-              onClick={() => setIsOpen(false)}
-              className={`flex items-center justify-between py-2.5 px-3.5 rounded-xl text-sm font-medium transition-colors ${
-                isActive('/community')
-                  ? 'text-white bg-white/10'
-                  : 'text-white/80 hover:text-white hover:bg-white/[0.06]'
-              }`}
-            >
-              <span>Founder Community</span>
-              <ChevronRight className="h-4 w-4 text-[#65A88A]" />
-            </Link>
-            <Link
-              href="/contact"
-              onClick={() => setIsOpen(false)}
-              className={`flex items-center justify-between py-2.5 px-3.5 rounded-xl text-sm font-medium transition-colors ${
-                isActive('/contact')
-                  ? 'text-white bg-white/10'
-                  : 'text-white/80 hover:text-white hover:bg-white/[0.06]'
-              }`}
-            >
-              <span>Contact Us</span>
-              <ChevronRight className="h-4 w-4 text-[#65A88A]" />
-            </Link>
-          </div>
+          </nav>
 
           <div className="pt-3 border-t border-white/10 space-y-2.5">
             <button
@@ -343,7 +357,7 @@ export function Navbar() {
                 setIsOpen(false);
                 handleOpenPitchModal();
               }}
-              className="w-full py-2.5 text-center text-xs font-semibold bg-white text-[#15191A] hover:bg-[#F5F2E9] rounded-full cursor-pointer"
+              className="w-full py-2.5 text-center text-xs font-semibold bg-white text-[#15191A] hover:bg-[#F5F2E9] rounded-full cursor-pointer transition-colors"
             >
               JOIN EDC · Submit Idea
             </button>
@@ -351,7 +365,7 @@ export function Navbar() {
               <Link
                 href={isAdminLoggedIn ? '/admin' : isStudentLoggedIn ? '/dashboard' : '/auth/login'}
                 onClick={() => setIsOpen(false)}
-                className="flex-1 py-2 text-center text-xs font-medium text-white bg-white/[0.08] border border-white/15 rounded-full hover:bg-white/15"
+                className="flex-1 py-2 text-center text-xs font-medium text-white bg-white/[0.08] border border-white/15 rounded-full hover:bg-white/15 transition-colors"
               >
                 {isAdminLoggedIn ? 'Admin Console' : isStudentLoggedIn ? 'Student Portal' : 'Sign In'}
               </Link>
@@ -359,7 +373,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="px-4 py-2 text-xs font-medium text-rose-200 bg-rose-500/15 border border-rose-400/30 rounded-full"
+                  className="px-4 py-2 text-xs font-medium text-rose-200 bg-rose-500/15 border border-rose-400/30 rounded-full cursor-pointer"
                 >
                   Sign Out
                 </button>
@@ -367,7 +381,7 @@ export function Navbar() {
             </div>
           </div>
         </div>
-      )}
+      </div>
     </header>
   );
 }

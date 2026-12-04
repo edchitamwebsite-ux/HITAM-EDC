@@ -49,9 +49,9 @@ export const metadata: Metadata = {
       'Catalyzing engineering student founders, hardware makerspaces, deep-tech research, and patent venture creation at HITAM Green Campus.',
     images: [
       {
-        url: '/images/brand/edc-logo.png',
-        width: 800,
-        height: 600,
+        url: '/images/brand/edc-logo-badge.png',
+        width: 512,
+        height: 512,
         alt: 'EDC HITAM Logo',
       },
     ],
@@ -61,11 +61,12 @@ export const metadata: Metadata = {
     title: 'EDC HITAM — Entrepreneurship Development Cell',
     description:
       'Official student innovation hub of HITAM Hyderabad. Conclaves, hardware makerspaces, and startup cohorts.',
-    images: ['/images/brand/edc-logo.png'],
+    images: ['/images/brand/edc-logo-badge.png'],
   },
   icons: {
-    icon: '/images/brand/edc-logo.png',
-    apple: '/images/brand/edc-logo.png',
+    icon: '/images/brand/edc-logo-badge.png',
+    shortcut: '/images/brand/edc-logo-badge.png',
+    apple: '/images/brand/edc-logo-badge.png',
   },
 };
 

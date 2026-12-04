@@ -135,7 +135,7 @@ function LoginFormContent() {
 
         <div className="relative flex items-center justify-center pt-2">
           <div className="border-t border-white/10 w-full" />
-          <span className="bg-[#0C1519] px-3 text-[10px] font-mono font-semibold text-[#7F939C] uppercase tracking-widest whitespace-nowrap">
+          <span className="bg-[#102F35] px-3 text-[10px] font-mono font-semibold text-[#9CB0B8] uppercase tracking-widest whitespace-nowrap">
             or sign in with email
           </span>
           <div className="border-t border-white/10 w-full" />
@@ -205,14 +205,15 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#15191A] bg-grid-pattern flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-white">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="inline-flex items-center gap-3 group mb-4">
-          <div className="h-12 w-12 rounded-2xl bg-[#0C1519] border border-white/15 p-2 flex items-center justify-center shadow-sm group-hover:border-emerald-400/50 transition-all">
+        <Link href="/" className="inline-flex items-center justify-center group mb-4">
+          <div className="rounded-2xl bg-[#102F35] border border-white/15 px-5 py-2.5 flex items-center justify-center shadow-sm group-hover:border-[#65A88A]/60 transition-all">
             <Image
-              src="/images/brand/edc-logo.png"
-              alt="EDC HITAM"
-              width={40}
-              height={40}
-              className="object-contain brightness-0 invert"
+              src="/images/brand/edc-logo-white.png"
+              alt="EDC HITAM Official Logo"
+              width={148}
+              height={69}
+              className="h-10 w-auto object-contain"
+              priority
             />
           </div>
         </Link>

@@ -39,16 +39,15 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10">
           <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-full bg-[#102F35] border border-white/15 p-1.5 flex items-center justify-center shrink-0">
-                <Image
-                  src="/images/brand/edc-logo.png"
-                  alt="EDC Logo"
-                  width={26}
-                  height={26}
-                  className="object-contain brightness-0 invert"
-                />
-              </div>
+            <div className="flex items-center gap-3.5">
+              <Image
+                src="/images/brand/edc-logo-white.png"
+                alt="EDC HITAM Official Logo"
+                width={140}
+                height={65}
+                className="h-10 w-auto object-contain shrink-0"
+              />
+              <div className="h-8 w-px bg-white/15 shrink-0 hidden sm:block" aria-hidden="true" />
               <div className="flex flex-col">
                 <span className="font-semibold text-white text-sm tracking-tight font-heading">
                   {brand?.siteName ? `${brand.siteName} — Incubation Cell` : 'Entrepreneurship Development Cell'}

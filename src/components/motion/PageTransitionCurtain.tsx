@@ -146,11 +146,11 @@ export function PageTransitionCurtain() {
       />
       <div ref={logoRef} className="relative flex flex-col items-center gap-3">
         <Image
-          src="/images/brand/edc-logo.png"
-          alt="EDC HITAM"
-          width={44}
-          height={44}
-          className="h-11 w-11 object-contain brightness-0 invert"
+          src="/images/brand/edc-logo-white.png"
+          alt="EDC HITAM Official Logo"
+          width={150}
+          height={70}
+          className="h-11 sm:h-12 w-auto object-contain"
         />
         <span className="text-[10px] font-mono uppercase tracking-[0.28em] text-[#D5A45D]">
           EDC HITAM

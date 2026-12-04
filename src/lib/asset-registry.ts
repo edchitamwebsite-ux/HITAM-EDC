@@ -18,10 +18,31 @@ export const REPOSITORY_IMAGE_ASSETS: RepositoryAsset[] = [
   // Brand & Identity
   {
     id: 'asset-brand-edc-logo',
-    name: 'EDC HITAM Official Emblem',
+    name: 'EDC HITAM Official Emblem (Master)',
     path: '/images/brand/edc-logo.png',
     category: 'brand',
-    description: 'High-resolution official insignia for navigation and accreditation cards.',
+    description: 'Master official insignia for institutional archives and light cards.',
+  },
+  {
+    id: 'asset-brand-edc-logo-white',
+    name: 'EDC HITAM Official Logo (Transparent White)',
+    path: '/images/brand/edc-logo-white.png',
+    category: 'brand',
+    description: 'Transparent monochrome white lockup for deep teal, charcoal, and transparent hero surfaces.',
+  },
+  {
+    id: 'asset-brand-edc-logo-dark',
+    name: 'EDC HITAM Official Logo (Transparent Navy)',
+    path: '/images/brand/edc-logo-dark.png',
+    category: 'brand',
+    description: 'Transparent official dark navy lockup for warm ivory and white surfaces.',
+  },
+  {
+    id: 'asset-brand-edc-logo-badge',
+    name: 'EDC HITAM Square App Badge & Favicon',
+    path: '/images/brand/edc-logo-badge.png',
+    category: 'brand',
+    description: 'Square ivory-framed emblem for favicons, mobile icons, and OpenGraph cards.',
   },
   {
     id: 'asset-brand-hitam-logo',

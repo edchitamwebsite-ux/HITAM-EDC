@@ -115,14 +115,14 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
       />
 
       {/* Centered Identity Emblem */}
-      <div ref={brandRef} className="absolute z-20 flex flex-col items-center gap-3 text-center px-6">
-        <div className="h-14 w-14 rounded-2xl border border-[#D5A45D]/40 bg-[#102F35]/90 p-2.5 flex items-center justify-center shadow-[0_0_40px_rgba(213,164,93,0.22)]">
+      <div ref={brandRef} className="absolute z-20 flex flex-col items-center gap-3.5 text-center px-6">
+        <div className="rounded-2xl border border-[#D5A45D]/40 bg-[#102F35]/92 px-6 py-3.5 flex items-center justify-center shadow-[0_0_40px_rgba(213,164,93,0.22)]">
           <Image
-            src="/images/brand/edc-logo.png"
-            alt="EDC HITAM"
-            width={40}
-            height={40}
-            className="object-contain brightness-0 invert"
+            src="/images/brand/edc-logo-white.png"
+            alt="EDC HITAM Official Logo"
+            width={168}
+            height={78}
+            className="h-12 sm:h-14 w-auto object-contain"
             priority
           />
         </div>

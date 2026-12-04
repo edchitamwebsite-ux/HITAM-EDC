@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import { X, CheckCircle2, AlertCircle, Briefcase } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
@@ -97,13 +98,23 @@ export function RoleApplyModal() {
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#091115]">
-          <div>
-            <h3 className="text-base font-semibold text-[#F3F6F7] font-heading">
-              Apply for Co-Founder / Builder Role
-            </h3>
-            <p className="text-[11px] text-emerald-400 font-mono">
-              {roleTitle} · {startupName}
-            </p>
+          <div className="flex items-center gap-3 min-w-0">
+            <Image
+              src="/images/brand/edc-logo-white.png"
+              alt="EDC HITAM Official Logo"
+              width={92}
+              height={43}
+              className="h-7 w-auto object-contain shrink-0 hidden sm:block"
+            />
+            <div className="h-6 w-px bg-white/15 shrink-0 hidden sm:block" aria-hidden="true" />
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold text-[#F3F6F7] font-heading truncate">
+                Apply for Co-Founder / Builder Role
+              </h3>
+              <p className="text-[11px] text-[#65A88A] font-mono truncate">
+                {roleTitle} · {startupName}
+              </p>
+            </div>
           </div>
           <button
             type="button"
