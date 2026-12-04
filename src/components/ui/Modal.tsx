@@ -11,6 +11,7 @@ export interface ModalProps {
   description?: string;
   children: React.ReactNode;
   maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl";
+  surface?: "light" | "dark";
 }
 
 export function Modal({
@@ -20,6 +21,7 @@ export function Modal({
   description,
   children,
   maxWidth = "lg",
+  surface = "light",
 }: ModalProps) {
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -58,8 +60,12 @@ export function Modal({
 
       {/* Modal Dialog Content */}
       <div
+        data-surface={surface}
         className={cn(
-          "relative w-full rounded-2xl border border-white/15 bg-[#102F35] shadow-2xl p-6 z-10 text-white",
+          "relative w-full rounded-2xl shadow-2xl p-6 z-10 max-h-[90vh] overflow-y-auto",
+          surface === "dark"
+            ? "border border-white/15 bg-[#102F35] text-white"
+            : "border border-[#E2E8F0] bg-white text-[#15191A]",
           maxWidths[maxWidth]
         )}
         role="dialog"
@@ -69,7 +75,12 @@ export function Modal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#65A88A]"
+          className={cn(
+            "absolute right-4 top-4 p-2 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#65A88A]",
+            surface === "dark"
+              ? "text-white/70 hover:text-white hover:bg-white/10"
+              : "text-slate-500 hover:text-[#15191A] hover:bg-slate-100"
+          )}
           aria-label="Close dialog"
         >
           <X className="h-5 w-5" />
@@ -78,11 +89,26 @@ export function Modal({
         {(title || description) && (
           <div className="mb-5 pr-8">
             {title && (
-              <h3 id={headingId} className="text-xl font-semibold text-white font-heading">
+              <h3
+                id={headingId}
+                className={cn(
+                  "text-xl font-semibold font-heading",
+                  surface === "dark" ? "text-white" : "text-[#15191A]"
+                )}
+              >
                 {title}
               </h3>
             )}
-            {description && <p className="text-sm text-[#F5F2E9]/75 mt-1">{description}</p>}
+            {description && (
+              <p
+                className={cn(
+                  "text-sm mt-1",
+                  surface === "dark" ? "text-[#F5F2E9]/80" : "text-[#424B4D]"
+                )}
+              >
+                {description}
+              </p>
+            )}
           </div>
         )}
 

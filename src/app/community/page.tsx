@@ -233,7 +233,7 @@ export default function CommunityPage() {
         </div>
       </section>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidth="md">
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidth="md" surface="dark">
         <div>
           <div className="mb-4 border-b border-white/10 pb-3">
             <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#65A88A]/15 border border-[#65A88A]/35 text-[10px] font-mono text-[#65A88A] mb-1.5">

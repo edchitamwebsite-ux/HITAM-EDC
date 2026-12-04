@@ -48,6 +48,23 @@
     outline: 2px solid #65A88A;
     outline-offset: 2px;
   }
+
+  /* Native dropdown options always legible black-on-white unless inside an explicit dark select */
+  select option,
+  select optgroup {
+    background-color: #ffffff;
+    color: #15191a;
+  }
+
+  select[class*="bg-[#15191A]"] option,
+  select[class*="bg-[#102F35]"] option,
+  select[class*="bg-[#0C1519]"] option,
+  select[class*="bg-[#070D10]"] option,
+  select[class*="bg-[#091115]"] option,
+  select.bg-slate-900 option {
+    background-color: #15191a;
+    color: #ffffff;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -99,47 +116,193 @@
   box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(101, 168, 138, 0.14);
 }
 
-/* Light Ivory Card Adaptation for Complex Existing Operational Views */
+/* =========================================================================
+   AUTOMATIC SURFACE CONTRAST & LIGHT IVORY ADAPTATION
+   - Light / White / Pastel backgrounds automatically enforce dark #15191A text
+   - Dark Teal / Charcoal / Navy backgrounds automatically enforce light #FFFFFF text
+   - Nearest surface CSS custom properties (--edc-fg, --edc-muted) cascade cleanly
+   ========================================================================= */
+@layer components {
+  :where(
+    .bg-white,
+    .bg-\[\#F5F2E9\],
+    .bg-\[\#EDE8DC\],
+    .bg-\[\#F8FAFC\],
+    .bg-ivory-section,
+    .bg-slate-50,
+    .bg-slate-100,
+    .bg-slate-200,
+    .bg-amber-50,
+    .bg-amber-100,
+    .bg-emerald-50,
+    .bg-emerald-100,
+    .bg-teal-50,
+    .bg-teal-100,
+    .bg-blue-50,
+    .bg-blue-100,
+    .bg-sky-50,
+    .bg-indigo-50,
+    .bg-rose-50,
+    .bg-rose-100,
+    .edc-aurora-surface,
+    [data-surface="light"]
+  ) {
+    --edc-fg: #15191A;
+    --edc-muted: #424B4D;
+    color: #15191A;
+  }
+
+  :where(
+    .bg-\[\#102F35\],
+    .bg-\[\#15191A\],
+    .bg-\[\#070D10\],
+    .bg-\[\#091115\],
+    .bg-\[\#0C1519\],
+    .bg-\[\#1D3461\],
+    .bg-\[\#174581\],
+    .bg-slate-900,
+    .bg-slate-950,
+    .bg-black,
+    .bg-teal-section,
+    .bg-charcoal-section,
+    [data-surface="dark"]
+  ) {
+    --edc-fg: #FFFFFF;
+    --edc-muted: rgba(245, 242, 233, 0.85);
+    color: #FFFFFF;
+  }
+}
+
 @media screen {
   .edc-aurora-surface {
     background-color: #F5F2E9 !important;
+    --edc-fg: #15191A;
+    --edc-muted: #424B4D;
     color: #15191A !important;
   }
-  .edc-aurora-surface .bg-white:not(button):not([data-keep-light="true"]) {
+
+  .edc-aurora-surface .bg-\[\#102F35\],
+  .edc-aurora-surface .bg-\[\#15191A\],
+  .edc-aurora-surface .bg-\[\#1D3461\],
+  .edc-aurora-surface .bg-\[\#174581\],
+  .edc-aurora-surface .bg-slate-900,
+  [data-surface="dark"] {
+    --edc-fg: #FFFFFF;
+    --edc-muted: rgba(245, 242, 233, 0.85);
+  }
+
+  .edc-aurora-surface .bg-white:not(button):not([data-keep-light="true"]),
+  [data-surface="dark"] .bg-white:not(button) {
+    --edc-fg: #15191A;
+    --edc-muted: #424B4D;
     background-color: #FFFFFF !important;
     color: #15191A !important;
   }
+
   .edc-aurora-surface .bg-\[\#F8FAFC\],
   .edc-aurora-surface .bg-slate-50,
   .edc-aurora-surface .bg-slate-100 {
+    --edc-fg: #15191A;
+    --edc-muted: #424B4D;
     background-color: #EDE8DC !important;
+    color: #15191A !important;
   }
+
   .edc-aurora-surface .border-\[\#E2E8F0\],
   .edc-aurora-surface .border-\[\#CBD5E1\],
   .edc-aurora-surface .border-slate-200 {
-    border-color: rgba(21, 25, 26, 0.12) !important;
+    border-color: rgba(21, 25, 26, 0.14) !important;
   }
+
+  /* Smart polarity-aware utility mappings inside aurora & dark surfaces */
   .edc-aurora-surface .text-\[\#1D3461\],
   .edc-aurora-surface .text-navy-900,
   .edc-aurora-surface .text-slate-900,
-  .edc-aurora-surface .text-slate-800 {
-    color: #15191A !important;
+  .edc-aurora-surface .text-slate-800,
+  [data-surface="dark"] .text-\[\#1D3461\],
+  [data-surface="dark"] .text-navy-900,
+  [data-surface="dark"] .text-slate-900,
+  [data-surface="dark"] .text-slate-800 {
+    color: var(--edc-fg, #15191A) !important;
   }
+
   .edc-aurora-surface .text-slate-700,
   .edc-aurora-surface .text-slate-600,
-  .edc-aurora-surface .text-slate-500 {
-    color: #424B4D !important;
+  .edc-aurora-surface .text-slate-500,
+  [data-surface="dark"] .text-slate-700,
+  [data-surface="dark"] .text-slate-600,
+  [data-surface="dark"] .text-slate-500 {
+    color: var(--edc-muted, #424B4D) !important;
   }
+
   .edc-aurora-surface .text-\[\#437BC1\],
   .edc-aurora-surface .text-\[\#174581\] {
-    color: #102F35 !important;
+    color: var(--edc-fg, #102F35) !important;
   }
-  .edc-aurora-surface input:not([type="checkbox"]):not([type="radio"]),
-  .edc-aurora-surface select,
-  .edc-aurora-surface textarea {
+
+  /* Form controls: enforce crisp dark ink on white/light/pastel inputs everywhere */
+  input.bg-white,
+  input.bg-slate-50,
+  input.bg-slate-100,
+  input[class*="bg-[#F8FAFC]"],
+  input[class*="bg-[#F5F2E9]"],
+  select.bg-white,
+  select.bg-slate-50,
+  select.bg-slate-100,
+  select[class*="bg-[#F8FAFC]"],
+  select[class*="bg-[#F5F2E9]"],
+  textarea.bg-white,
+  textarea.bg-slate-50,
+  textarea.bg-slate-100,
+  textarea[class*="bg-[#F8FAFC]"],
+  textarea[class*="bg-[#F5F2E9]"],
+  .edc-aurora-surface input:not([type="checkbox"]):not([type="radio"]):not([class*="bg-[#1"]):not(.bg-slate-900),
+  .edc-aurora-surface select:not([class*="bg-[#1"]):not(.bg-slate-900),
+  .edc-aurora-surface textarea:not([class*="bg-[#1"]):not(.bg-slate-900),
+  [data-surface="light"] input:not([type="checkbox"]):not([type="radio"]):not([class*="bg-[#1"]):not(.bg-slate-900),
+  [data-surface="light"] select:not([class*="bg-[#1"]):not(.bg-slate-900),
+  [data-surface="light"] textarea:not([class*="bg-[#1"]):not(.bg-slate-900) {
     background-color: #FFFFFF !important;
     color: #15191A !important;
-    border-color: rgba(21, 25, 26, 0.18) !important;
+    caret-color: #15191A;
+    color-scheme: light;
+    border-color: rgba(21, 25, 26, 0.2) !important;
+  }
+
+  [data-surface="light"] input::placeholder,
+  [data-surface="light"] textarea::placeholder,
+  .edc-aurora-surface input::placeholder,
+  .edc-aurora-surface textarea::placeholder,
+  input.bg-white::placeholder,
+  input.bg-slate-50::placeholder,
+  textarea.bg-white::placeholder,
+  textarea.bg-slate-50::placeholder {
+    color: #64748B !important;
+    opacity: 1;
+  }
+
+  /* Explicit dark inputs always keep crisp white text */
+  input[class*="bg-[#15191A]"],
+  input[class*="bg-[#102F35]"],
+  input[class*="bg-[#0C1519]"],
+  input[class*="bg-[#091115]"],
+  input[class*="bg-[#070D10]"],
+  input.bg-slate-900,
+  select[class*="bg-[#15191A]"],
+  select[class*="bg-[#102F35]"],
+  select[class*="bg-[#0C1519]"],
+  select[class*="bg-[#091115]"],
+  select[class*="bg-[#070D10]"],
+  select.bg-slate-900,
+  textarea[class*="bg-[#15191A]"],
+  textarea[class*="bg-[#102F35]"],
+  textarea[class*="bg-[#0C1519]"],
+  textarea[class*="bg-[#091115]"],
+  textarea[class*="bg-[#070D10]"],
+  textarea.bg-slate-900 {
+    color: #FFFFFF !important;
+    caret-color: #FFFFFF;
+    color-scheme: dark;
   }
 }
 
