@@ -2,25 +2,14 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { savePitch } from '@/lib/data-store';
 import { STARTUP_SECTORS, STARTUP_STAGES } from '@/lib/constants';
-import { 
-  Sparkles, 
-  ArrowLeft, 
-  CheckCircle2, 
-  AlertCircle, 
-  Rocket, 
-  ShieldCheck,
-  Check
-} from 'lucide-react';
+import { Sparkles, ArrowLeft, AlertCircle, ShieldCheck, Check } from 'lucide-react';
+import { KineticHeading, MaskedReveal, MagneticButton } from '@/components/motion/MotionPrimitives';
 
 export default function SubmitStartupIdeaPage() {
-  const router = useRouter();
-
   const [name, setName] = React.useState('');
   const [tagline, setTagline] = React.useState('');
   const [problem, setProblem] = React.useState('');
@@ -31,7 +20,7 @@ export default function SubmitStartupIdeaPage() {
   const [founderNames, setFounderNames] = React.useState('');
   const [skillsNeeded, setSkillsNeeded] = React.useState('');
   const [deckUrl, setDeckUrl] = React.useState('');
-  
+
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState(false);
@@ -66,8 +55,8 @@ export default function SubmitStartupIdeaPage() {
         sector,
         stage,
         lead_email: leadEmail,
-        founder_names: founderNames.split(',').map(s => s.trim()).filter(Boolean),
-        skills_needed: skillsNeeded.split(',').map(s => s.trim()).filter(Boolean),
+        founder_names: founderNames.split(',').map((s) => s.trim()).filter(Boolean),
+        skills_needed: skillsNeeded.split(',').map((s) => s.trim()).filter(Boolean),
         deck_url: deckUrl.trim(),
         status: 'Under_Review' as const,
       };
@@ -109,23 +98,25 @@ export default function SubmitStartupIdeaPage() {
   };
 
   return (
-    <div className="bg-white text-slate-700 min-h-screen pb-16">
-      
-      <section className="bg-[#F8FAFC] border-b border-[#E2E8F0] py-10 sm:py-12">
+    <div className="bg-[#F5F2E9] text-[#15191A] min-h-screen pb-16">
+      <section className="bg-[#102F35] text-white border-b border-white/10 py-10 sm:py-12">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <Link href="/startups" className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#437BC1] hover:text-[#1D3461] transition-colors">
+          <Link
+            href="/startups"
+            className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#65A88A] hover:text-white transition-colors"
+          >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Startup Hub
           </Link>
 
           <div className="space-y-1.5">
-            <span className="text-[11px] font-mono uppercase text-[#437BC1] font-bold tracking-wider block">
+            <span className="text-[11px] font-mono uppercase text-[#65A88A] font-semibold tracking-wider block">
               Catalyst Venture Foundry
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1D3461] tracking-tight font-heading">
+            <KineticHeading as="h1" immediate className="text-2xl sm:text-3xl font-semibold text-white tracking-tight font-heading">
               Submit Your Startup Idea
-            </h1>
-            <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
+            </KineticHeading>
+            <p className="text-sm text-[#F5F2E9]/80 leading-relaxed max-w-2xl">
               Submit your venture blueprint for faculty evaluation, makerspace bay allocation, and seed grant mentorship.
             </p>
           </div>
@@ -134,244 +125,235 @@ export default function SubmitStartupIdeaPage() {
 
       <section className="py-10">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <Card className="border-[#E2E8F0] bg-white rounded-md p-6 sm:p-8">
-            {success ? (
-              <div className="text-center py-10 space-y-5">
-                <div className="inline-flex p-4 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
-                  <Check className="h-10 w-10" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-[#1D3461] font-heading">Idea Blueprint Submitted</h3>
-                  <p className="mt-2 text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-                    Your venture <strong>{name}</strong> has been logged into the EDC Innovation Registry. The faculty incubation panel will review your application for the upcoming Catalyst Cohort.
-                  </p>
-                </div>
-
-                <div className="pt-4 flex justify-center gap-3">
-                  <Link 
-                    href="/dashboard"
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-md bg-[#1D3461] text-white hover:bg-[#174581] text-xs font-semibold transition-colors"
-                  >
-                    View in My Portal
-                  </Link>
-                  <Link 
-                    href="/startups"
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-md border border-[#E2E8F0] text-[#1D3461] hover:bg-slate-50 text-xs font-semibold transition-colors"
-                  >
-                    Browse Startups
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
-                
-                {error && (
-                  <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                    <span>{error}</span>
+          <MaskedReveal immediate>
+            <Card className="border-[#15191A]/10 bg-white rounded-2xl p-6 sm:p-8 shadow-card">
+              {success ? (
+                <div className="text-center py-10 space-y-5">
+                  <div className="inline-flex p-4 rounded-full bg-[#65A88A]/15 border border-[#65A88A]/40 text-[#102F35]">
+                    <Check className="h-10 w-10" />
                   </div>
-                )}
+                  <div>
+                    <h3 className="text-xl font-semibold text-[#15191A] font-heading">Idea Blueprint Submitted</h3>
+                    <p className="mt-2 text-xs sm:text-sm text-[#424B4D] max-w-md mx-auto leading-relaxed">
+                      Your venture <strong className="text-[#15191A]">{name}</strong> has been logged into the EDC Innovation Registry. The faculty incubation panel will review your application for the upcoming Catalyst Cohort.
+                    </p>
+                  </div>
 
-                {/* Section 1: Basic Identity */}
-                <div className="space-y-4">
-                  <h3 className="text-[11px] font-mono font-bold text-[#437BC1] uppercase tracking-wider">
-                    1. Venture Identity
-                  </h3>
+                  <div className="pt-4 flex justify-center gap-3">
+                    <Link
+                      href="/dashboard"
+                      className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#15191A] text-white hover:bg-[#102F35] text-xs font-semibold transition-colors"
+                    >
+                      View in My Portal
+                    </Link>
+                    <Link
+                      href="/startups"
+                      className="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-[#15191A]/20 text-[#15191A] hover:bg-[#F5F2E9] text-xs font-semibold transition-colors"
+                    >
+                      Browse Startups
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  {error && (
+                    <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                      <span>{error}</span>
+                    </div>
+                  )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-4">
+                    <h3 className="text-[11px] font-mono font-semibold text-[#65A88A] uppercase tracking-wider">
+                      1. Venture Identity
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-medium text-[#15191A] block mb-1">
+                          Startup / Project Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="e.g. NextGen Autonomous Robotics"
+                          className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] placeholder:text-[#424B4D]/60 focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-medium text-[#15191A] block mb-1">
+                          Primary Sector *
+                        </label>
+                        <select
+                          value={sector}
+                          onChange={(e) => setSector(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
+                        >
+                          {STARTUP_SECTORS.map((s) => (
+                            <option key={s.value} value={s.value}>
+                              {s.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
                     <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        Startup / Project Name *
-                      </label>
+                      <label className="text-xs font-medium text-[#15191A] block mb-1">Elevator Tagline *</label>
                       <input
                         type="text"
                         required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. NextGen Autonomous Robotics"
-                        className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
+                        value={tagline}
+                        onChange={(e) => setTagline(e.target.value)}
+                        placeholder="One concise sentence explaining what you build"
+                        className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] placeholder:text-[#424B4D]/60 focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 pt-5 border-t border-[#15191A]/10">
+                    <h3 className="text-[11px] font-mono font-semibold text-[#65A88A] uppercase tracking-wider">
+                      2. Problem &amp; Solution Blueprint
+                    </h3>
+
+                    <div>
+                      <label className="text-xs font-medium text-[#15191A] block mb-1">
+                        What is the specific problem you are solving? *
+                      </label>
+                      <textarea
+                        rows={3}
+                        required
+                        value={problem}
+                        onChange={(e) => setProblem(e.target.value)}
+                        placeholder="Detail who faces this problem and why existing alternatives fall short..."
+                        className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] placeholder:text-[#424B4D]/60 focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        Primary Sector *
+                      <label className="text-xs font-medium text-[#15191A] block mb-1">
+                        Proposed Solution &amp; Architecture *
                       </label>
-                      <select
-                        value={sector}
-                        onChange={(e) => setSector(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
+                      <textarea
+                        rows={3}
+                        required
+                        value={solution}
+                        onChange={(e) => setSolution(e.target.value)}
+                        placeholder="Describe your product, prototype, software stack, or hardware design..."
+                        className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] placeholder:text-[#424B4D]/60 focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-medium text-[#15191A] block mb-1">
+                          Target Market / Audience
+                        </label>
+                        <input
+                          type="text"
+                          value={targetAudience}
+                          onChange={(e) => setTargetAudience(e.target.value)}
+                          placeholder="e.g. Agritech co-ops, clinics, campus teams"
+                          className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] placeholder:text-[#424B4D]/60 focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-medium text-[#15191A] block mb-1">
+                          Current Development Stage
+                        </label>
+                        <select
+                          value={stage}
+                          onChange={(e) => setStage(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
+                        >
+                          {STARTUP_STAGES.map((st) => (
+                            <option key={st.value} value={st.value}>
+                              {st.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 pt-5 border-t border-[#15191A]/10">
+                    <h3 className="text-[11px] font-mono font-semibold text-[#65A88A] uppercase tracking-wider">
+                      3. Team &amp; Collaboration
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-medium text-[#15191A] block mb-1">
+                          Founders / Team Members (comma separated)
+                        </label>
+                        <input
+                          type="text"
+                          value={founderNames}
+                          onChange={(e) => setFounderNames(e.target.value)}
+                          placeholder="e.g. Lead Founder (CSE), Co-Lead (ECE)"
+                          className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] placeholder:text-[#424B4D]/60 focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-medium text-[#15191A] block mb-1">
+                          Skills You Want to Recruit on Campus
+                        </label>
+                        <input
+                          type="text"
+                          value={skillsNeeded}
+                          onChange={(e) => setSkillsNeeded(e.target.value)}
+                          placeholder="e.g. Flutter, Embedded C, UI/UX, Operations"
+                          className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] placeholder:text-[#424B4D]/60 focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-medium text-[#15191A] block mb-1">
+                        Pitch Deck / CAD / Demo Link (Optional)
+                      </label>
+                      <input
+                        type="url"
+                        value={deckUrl}
+                        onChange={(e) => setDeckUrl(e.target.value)}
+                        placeholder="https://drive.google.com/file/..."
+                        className="w-full px-3.5 py-2.5 bg-[#F5F2E9]/70 border border-[#15191A]/15 rounded-xl text-xs text-[#15191A] placeholder:text-[#424B4D]/60 focus:outline-none focus:border-[#65A88A] focus:bg-white transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-5 border-t border-[#15191A]/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <span className="text-[11px] font-mono text-[#424B4D] flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 text-[#65A88A]" />
+                      Protected under EDC Student IP Charter
+                    </span>
+
+                    <div className="flex gap-3 w-full sm:w-auto justify-end">
+                      <Link
+                        href="/startups"
+                        className="inline-flex items-center justify-center px-4 py-2 rounded-full border border-[#15191A]/15 text-[#15191A] hover:bg-[#F5F2E9] text-xs font-medium transition-colors"
                       >
-                        {STARTUP_SECTORS.map((s) => (
-                          <option key={s.value} value={s.value}>{s.label}</option>
-                        ))}
-                      </select>
+                        Cancel
+                      </Link>
+                      <MagneticButton>
+                        <Button type="submit" variant="primary" size="md" isLoading={isSubmitting} className="text-xs px-6 gap-1.5">
+                          <Sparkles className="h-4 w-4 text-[#65A88A]" />
+                          Submit Idea for Evaluation
+                        </Button>
+                      </MagneticButton>
                     </div>
                   </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      Elevator Tagline *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={tagline}
-                      onChange={(e) => setTagline(e.target.value)}
-                      placeholder="One concise sentence explaining what you build"
-                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
-                    />
-                  </div>
-                </div>
-
-                {/* Section 2: Problem & Proposed Solution */}
-                <div className="space-y-4 pt-5 border-t border-[#E2E8F0]">
-                  <h3 className="text-[11px] font-mono font-bold text-[#437BC1] uppercase tracking-wider">
-                    2. Problem & Solution Blueprint
-                  </h3>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      What is the specific problem you are solving? *
-                    </label>
-                    <textarea
-                      rows={3}
-                      required
-                      value={problem}
-                      onChange={(e) => setProblem(e.target.value)}
-                      placeholder="Detail who faces this problem and why existing alternatives fall short..."
-                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      Proposed Solution & Architecture *
-                    </label>
-                    <textarea
-                      rows={3}
-                      required
-                      value={solution}
-                      onChange={(e) => setSolution(e.target.value)}
-                      placeholder="Describe your product, prototype, software stack, or hardware design..."
-                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        Target Market / Audience
-                      </label>
-                      <input
-                        type="text"
-                        value={targetAudience}
-                        onChange={(e) => setTargetAudience(e.target.value)}
-                        placeholder="e.g. Agritech co-ops, clinics, campus teams"
-                        className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        Current Development Stage
-                      </label>
-                      <select
-                        value={stage}
-                        onChange={(e) => setStage(e.target.value)}
-                        className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
-                      >
-                        {STARTUP_STAGES.map((st) => (
-                          <option key={st.value} value={st.value}>{st.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Section 3: Team & Talent Needs */}
-                <div className="space-y-4 pt-5 border-t border-[#E2E8F0]">
-                  <h3 className="text-[11px] font-mono font-bold text-[#437BC1] uppercase tracking-wider">
-                    3. Team & Collaboration
-                  </h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        Founders / Team Members (comma separated)
-                      </label>
-                      <input
-                        type="text"
-                        value={founderNames}
-                        onChange={(e) => setFounderNames(e.target.value)}
-                        placeholder="e.g. Lead Founder (CSE), Co-Lead (ECE)"
-                        className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        Skills You Want to Recruit on Campus
-                      </label>
-                      <input
-                        type="text"
-                        value={skillsNeeded}
-                        onChange={(e) => setSkillsNeeded(e.target.value)}
-                        placeholder="e.g. Flutter, Embedded C, UI/UX, Operations"
-                        className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      Pitch Deck / CAD / Demo Link (Optional)
-                    </label>
-                    <input
-                      type="url"
-                      value={deckUrl}
-                      onChange={(e) => setDeckUrl(e.target.value)}
-                      placeholder="https://drive.google.com/file/..."
-                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] focus:bg-white"
-                    />
-                  </div>
-                </div>
-
-                {/* Submit button */}
-                <div className="pt-5 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <span className="text-[11px] font-mono text-slate-500 flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 text-[#437BC1]" />
-                    Protected under EDC Student IP Charter
-                  </span>
-
-                  <div className="flex gap-3 w-full sm:w-auto justify-end">
-                    <Link 
-                      href="/startups"
-                      className="inline-flex items-center justify-center px-3.5 py-2 rounded-md border border-[#E2E8F0] text-slate-700 hover:bg-slate-50 text-xs font-medium transition-colors"
-                    >
-                      Cancel
-                    </Link>
-                    <Button 
-                      type="submit" 
-                      variant="steel-primary" 
-                      size="md" 
-                      isLoading={isSubmitting}
-                      className="text-xs px-6 gap-1.5"
-                    >
-                      <Sparkles className="h-4 w-4" />
-                      Submit Idea for Evaluation
-                    </Button>
-                  </div>
-                </div>
-
-              </form>
-            )}
-          </Card>
-
+                </form>
+              )}
+            </Card>
+          </MaskedReveal>
         </div>
       </section>
-
     </div>
   );
 }

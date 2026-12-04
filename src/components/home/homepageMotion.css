@@ -1,0 +1,24 @@
+/* ==========================================================================
+   AURORA-ADAPTED EDC HITAM CINEMATIC HERO & PAGE MOTION UTILITIES
+   ========================================================================== */
+
+@keyframes edcSlowPortalDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-0.6%, -0.4%, 0) scale(1.032);
+  }
+}
+
+.edc-hero-video-motion {
+  animation: edcSlowPortalDrift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edc-hero-video-motion {
+    animation: none !important;
+    transform: none !important;
+  }
+}

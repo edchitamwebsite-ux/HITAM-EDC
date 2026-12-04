@@ -4,48 +4,40 @@
 
 @layer base {
   :root {
-    /* 70% Neutral Canvas (Editorial Breathing Room) */
-    --bg-canvas: #FFFFFF;          /* Primary page background */
-    --bg-subtle: #F8FAFC;          /* Alternating section blocks, table headers, inputs */
-    --border-hairline: #E2E8F0;    /* Crisp 1px architectural grid lines */
-    --text-body: #334155;          /* High-readability slate for body copy */
-    --text-muted: #64748B;         /* Secondary metadata & captions */
+    /* Official EDC HITAM Aurora Design Tokens */
+    --edc-teal: #102F35;           /* Deep cinematic teal — dark sections */
+    --edc-ivory: #F5F2E9;          /* Warm ivory — light sections */
+    --edc-charcoal: #15191A;       /* Charcoal — dark surfaces & light-section typography */
+    --edc-sand: #D5A45D;           /* Golden sand — cinematic highlights */
+    --edc-white: #FFFFFF;          /* Pure white — hero typography & primary dark-bg copy */
+    --edc-emerald: #65A88A;        /* Muted emerald — EDC identity accents */
 
-    /* 25% Brand Blue Architecture (Exact Palette) */
-    --edc-indigo: #1D3461;         /* Hero canvas, H1–H3 display headings, institutional footer */
-    --edc-azure: #174581;          /* Announcement bar, dark elevated cards, secondary headers */
-    --edc-baltic: #376996;         /* Dark-surface 1px borders, subheadings, active dividers */
-    --edc-steel: #437BC1;          /* Primary CTAs on white, active tabs, links, focus rings */
-    --edc-glaucous: #5A83B5;       /* Pill badges (12–15% opacity bg), monospace labels, icons */
+    --bg-canvas: #15191A;
+    --bg-subtle: #102F35;
+    --border-hairline: rgba(255, 255, 255, 0.12);
 
-    /* 5% High-Contrast Conversion Pops */
-    --pop-white: #FFFFFF;          /* Primary CTA button fill on dark #1D3461 / #174581 sections */
-    --pop-amber: #F59E0B;          /* Strictly a 6px pulsing live status dot for open registrations */
+    --background: 192 9% 9%;
+    --foreground: 0 0% 100%;
+    --card: 190 54% 14%;
+    --card-foreground: 0 0% 100%;
+    --primary: 153 28% 53%;
+    --primary-foreground: 192 9% 9%;
+    --secondary: 45 35% 94%;
+    --secondary-foreground: 192 9% 9%;
+    --border: 190 30% 20%;
+    --input: 190 30% 20%;
+    --ring: 153 28% 53%;
+  }
 
-    --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
-
-    --background: 0 0% 100%; /* #FFFFFF */
-    --foreground: 215 28% 17%; /* #1e293b */
-
-    --card: 0 0% 100%;
-    --card-foreground: 215 28% 17%;
-
-    --primary: 216 54% 25%; /* #1D3461 */
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 210 40% 98%; /* #f8fafc */
-    --secondary-foreground: 215 28% 17%;
-
-    --border: 214.3 31.8% 91.4%; /* #e2e8f0 */
-    --input: 214.3 31.8% 91.4%;
-    --ring: 215 54% 51%; /* #437BC1 */
+  html {
+    background-color: #15191A;
+    scroll-behavior: auto; /* Handled cleanly by Lenis / reduced-motion */
   }
 
   body {
-    @apply bg-white text-slate-700 antialiased selection:bg-[#437BC1]/20 selection:text-[#1D3461];
+    @apply bg-[#15191A] text-white antialiased selection:bg-[#65A88A]/30 selection:text-white;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: clip;
   }
 
   a:focus-visible,
@@ -53,7 +45,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #437BC1;
+    outline: 2px solid #65A88A;
     outline-offset: 2px;
   }
 }
@@ -67,29 +59,91 @@
   }
 }
 
-/* Institutional Architectural Subtle Grid Pattern */
+/* Dark Architectural Subtle Grid Pattern (#15191A / #102F35) */
 .bg-grid-pattern {
-  background-color: #F8FAFC;
-  background-image: 
-    linear-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+  background-color: #15191A;
+  background-image:
+    linear-gradient(rgba(101, 168, 138, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(101, 168, 138, 0.05) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 
-/* Institutional Card Styling */
+/* Warm Ivory Architectural Surface Utility */
+.bg-ivory-section {
+  background-color: #F5F2E9;
+  color: #15191A;
+}
+
+/* Deep Cinematic Teal Section Utility */
+.bg-teal-section {
+  background-color: #102F35;
+  color: #FFFFFF;
+}
+
+/* Charcoal Section Utility */
+.bg-charcoal-section {
+  background-color: #15191A;
+  color: #FFFFFF;
+}
+
+/* Refined Dark Glass & Surface Card Styling */
 .institutional-card {
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: #102F35;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.35s ease;
 }
 
 .institutional-card:hover {
-  border-color: #CBD5E1;
-  box-shadow: 0 4px 12px -2px rgba(11, 25, 44, 0.07), 0 2px 4px -2px rgba(11, 25, 44, 0.04);
+  border-color: rgba(101, 168, 138, 0.48);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(101, 168, 138, 0.14);
 }
 
-/* Discrete Watermark Overlay for sensitive views */
+/* Light Ivory Card Adaptation for Complex Existing Operational Views */
+@media screen {
+  .edc-aurora-surface {
+    background-color: #F5F2E9 !important;
+    color: #15191A !important;
+  }
+  .edc-aurora-surface .bg-white:not(button):not([data-keep-light="true"]) {
+    background-color: #FFFFFF !important;
+    color: #15191A !important;
+  }
+  .edc-aurora-surface .bg-\[\#F8FAFC\],
+  .edc-aurora-surface .bg-slate-50,
+  .edc-aurora-surface .bg-slate-100 {
+    background-color: #EDE8DC !important;
+  }
+  .edc-aurora-surface .border-\[\#E2E8F0\],
+  .edc-aurora-surface .border-\[\#CBD5E1\],
+  .edc-aurora-surface .border-slate-200 {
+    border-color: rgba(21, 25, 26, 0.12) !important;
+  }
+  .edc-aurora-surface .text-\[\#1D3461\],
+  .edc-aurora-surface .text-navy-900,
+  .edc-aurora-surface .text-slate-900,
+  .edc-aurora-surface .text-slate-800 {
+    color: #15191A !important;
+  }
+  .edc-aurora-surface .text-slate-700,
+  .edc-aurora-surface .text-slate-600,
+  .edc-aurora-surface .text-slate-500 {
+    color: #424B4D !important;
+  }
+  .edc-aurora-surface .text-\[\#437BC1\],
+  .edc-aurora-surface .text-\[\#174581\] {
+    color: #102F35 !important;
+  }
+  .edc-aurora-surface input:not([type="checkbox"]):not([type="radio"]),
+  .edc-aurora-surface select,
+  .edc-aurora-surface textarea {
+    background-color: #FFFFFF !important;
+    color: #15191A !important;
+    border-color: rgba(21, 25, 26, 0.18) !important;
+  }
+}
+
+/* Discrete Watermark Overlay */
 .watermark-container {
   position: relative;
   overflow: hidden;
@@ -106,13 +160,12 @@
   mix-blend-mode: multiply;
 }
 
-/* Print Protection Stylesheet */
 @media print {
   body {
     background: #FFFFFF !important;
     color: #000000 !important;
   }
-  
+
   header,
   footer,
   .no-print,
@@ -130,18 +183,17 @@
   }
 }
 
-/* Smooth Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: #15191A;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #1F4A52;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #65A88A;
 }

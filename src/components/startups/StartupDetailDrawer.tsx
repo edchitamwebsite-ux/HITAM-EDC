@@ -60,12 +60,14 @@ export function StartupDetailDrawer() {
   const handleApplyRole = (roleTitle: string) => {
     setIsOpen(false);
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('open_role_apply_modal', {
-        detail: {
-          roleTitle,
-          startupName: startup.name,
-        }
-      }));
+      window.dispatchEvent(
+        new CustomEvent('open_role_apply_modal', {
+          detail: {
+            roleTitle,
+            startupName: startup.name,
+          },
+        })
+      );
     }
   };
 
@@ -74,45 +76,34 @@ export function StartupDetailDrawer() {
       role="dialog"
       aria-modal="true"
       aria-label={`${startup.name || 'Startup'} details`}
-      className="fixed inset-0 z-50 overflow-hidden bg-[#1D3461]/40 backdrop-blur-xs"
+      className="fixed inset-0 z-50 overflow-hidden bg-black/75 backdrop-blur-md"
       onClick={() => setIsOpen(false)}
     >
       <div className="absolute inset-y-0 right-0 max-w-full flex pl-10" onClick={(e) => e.stopPropagation()}>
-        <div className="w-screen max-w-md bg-white border-l border-[#E2E8F0] shadow-xl flex flex-col justify-between">
-          
-          {/* Header */}
+        <div className="w-screen max-w-md bg-[#102F35] border-l border-white/15 shadow-2xl flex flex-col justify-between text-white">
           <div>
-            <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-white/10 bg-[#091115] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#174581] text-white">
+                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
                   {cohort}
                 </span>
-                <span className="text-xs font-mono text-slate-500">
-                  {sector}
-                </span>
+                <span className="text-xs font-mono text-[#7F939C]">{sector}</span>
               </div>
               <button
                 type="button"
                 aria-label="Close drawer"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+                className="p-1.5 rounded-full text-white/55 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Scrollable Content */}
             <div className="p-6 space-y-6 overflow-y-auto max-h-[calc(100vh-140px)]">
               <div>
-                <h3 className="text-xl font-bold text-[#1D3461] font-heading">
-                  {startup.name}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Founders: {founders}
-                </p>
-                <p className="text-xs text-slate-700 leading-relaxed mt-2.5">
-                  {summary}
-                </p>
+                <h3 className="text-xl font-semibold text-[#F3F6F7] font-heading">{startup.name}</h3>
+                <p className="text-xs text-[#7F939C] mt-0.5">Founders: {founders}</p>
+                <p className="text-xs text-[#B4C3CA] leading-relaxed mt-2.5">{summary}</p>
               </div>
 
               {(safeWebsiteUrl || safeGithubUrl || safeDeckUrl) && (
@@ -122,9 +113,9 @@ export function StartupDetailDrawer() {
                       href={safeWebsiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#437BC1] text-xs font-medium text-[#1D3461] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.05] hover:border-emerald-400/50 text-xs font-medium text-white transition-colors"
                     >
-                      Website <ExternalLink className="h-3 w-3 text-[#437BC1]" />
+                      Website <ExternalLink className="h-3 w-3 text-emerald-400" />
                     </a>
                   )}
                   {safeGithubUrl && (
@@ -132,9 +123,9 @@ export function StartupDetailDrawer() {
                       href={safeGithubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#437BC1] text-xs font-medium text-[#1D3461] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.05] hover:border-emerald-400/50 text-xs font-medium text-white transition-colors"
                     >
-                      Repository <ExternalLink className="h-3 w-3 text-[#437BC1]" />
+                      Repository <ExternalLink className="h-3 w-3 text-emerald-400" />
                     </a>
                   )}
                   {safeDeckUrl && (
@@ -142,33 +133,32 @@ export function StartupDetailDrawer() {
                       href={safeDeckUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#437BC1] text-xs font-medium text-[#1D3461] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.05] hover:border-emerald-400/50 text-xs font-medium text-white transition-colors"
                     >
-                      Pitch Deck <ExternalLink className="h-3 w-3 text-[#437BC1]" />
+                      Pitch Deck <ExternalLink className="h-3 w-3 text-emerald-400" />
                     </a>
                   )}
                 </div>
               )}
 
-              {/* Traction Box */}
-              <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
-                <span className="text-[10px] font-mono uppercase text-[#5A83B5] font-bold block">
+              <div className="p-3.5 rounded-xl bg-[#070D10] border border-white/10 space-y-1">
+                <span className="text-[10px] font-mono uppercase text-emerald-400 font-semibold block">
                   Verified Campus Traction
                 </span>
-                <span className="text-xs font-mono font-bold text-[#1D3461] block">
-                  {traction}
-                </span>
+                <span className="text-xs font-mono font-semibold text-[#F3F6F7] block">{traction}</span>
               </div>
 
-              {/* Engineering Tech Stack */}
               {techStack.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[11px] font-mono uppercase text-slate-400 font-bold block">
-                    Engineering Stack & BOM:
+                  <span className="text-[11px] font-mono uppercase text-[#7F939C] font-semibold block">
+                    Engineering Stack &amp; BOM:
                   </span>
                   <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
                     {techStack.map((tech: string, i: number) => (
-                      <span key={i} className="px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-slate-700">
+                      <span
+                        key={i}
+                        className="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[#B4C3CA]"
+                      >
                         {tech}
                       </span>
                     ))}
@@ -176,23 +166,25 @@ export function StartupDetailDrawer() {
                 </div>
               )}
 
-              {/* Open Roles */}
-              <div className="space-y-2.5 pt-2 border-t border-[#E2E8F0]">
-                <span className="text-[11px] font-mono uppercase text-slate-400 font-bold block">
+              <div className="space-y-2.5 pt-2 border-t border-white/10">
+                <span className="text-[11px] font-mono uppercase text-[#7F939C] font-semibold block">
                   Open Student Roles:
                 </span>
                 {openRoles.length > 0 ? (
                   <div className="space-y-2">
                     {openRoles.map((role: string, idx: number) => (
-                      <div key={idx} className="p-3 rounded-md border border-[#E2E8F0] bg-white flex items-center justify-between text-xs">
+                      <div
+                        key={idx}
+                        className="p-3.5 rounded-xl border border-white/10 bg-[#070D10] flex items-center justify-between text-xs"
+                      >
                         <div>
-                          <strong className="text-[#1D3461] block">{role}</strong>
-                          <span className="text-[10px] text-slate-500 font-mono">HITAM Student Cohort</span>
+                          <strong className="text-[#F3F6F7] block">{role}</strong>
+                          <span className="text-[10px] text-[#7F939C] font-mono">HITAM Student Cohort</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleApplyRole(role)}
-                          className="text-[11px] font-mono font-bold text-[#437BC1] hover:underline cursor-pointer"
+                          className="text-[11px] font-mono font-semibold text-emerald-400 hover:text-emerald-300 hover:underline cursor-pointer"
                         >
                           Apply →
                         </button>
@@ -200,7 +192,7 @@ export function StartupDetailDrawer() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#9CB0B8]">
                     No open student positions listed right now. Reach out via the team or opportunities directory.
                   </p>
                 )}
@@ -208,21 +200,12 @@ export function StartupDetailDrawer() {
             </div>
           </div>
 
-          {/* Footer Action */}
-          <div className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
-            <span className="text-[11px] font-mono text-slate-500">
-              Stage: {stage}
-            </span>
-            <Button
-              variant="outline-light"
-              size="sm"
-              onClick={() => setIsOpen(false)}
-              className="text-xs"
-            >
+          <div className="p-4 border-t border-white/10 bg-[#091115] flex items-center justify-between">
+            <span className="text-[11px] font-mono text-[#7F939C]">Stage: {stage}</span>
+            <Button variant="outline-dark" size="sm" onClick={() => setIsOpen(false)} className="text-xs">
               Close Drawer
             </Button>
           </div>
-
         </div>
       </div>
     </div>

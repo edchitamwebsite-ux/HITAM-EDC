@@ -1191,29 +1191,37 @@ export default function AdminConsolePage() {
       )}
 
       {/* =========================================================================
-          ADMIN TOP HEADER (DARK #1D3461 CANVAS)
+          ADMIN TOP HEADER (AURORA DEEP TEAL #102F35 CANVAS)
       ========================================================================= */}
-      <section className="py-6 border-b border-[#376996]/60 bg-[#1D3461] text-white">
+      <section className="py-7 border-b border-white/15 bg-[#102F35] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-md bg-[#174581] border border-[#376996] text-[#F59E0B]">
-                <ShieldCheck className="h-6 w-6" />
+            <div className="flex items-center gap-3.5">
+              <div className="px-3 py-2 rounded-xl bg-[#15191A]/55 border border-white/15 flex items-center justify-center shrink-0">
+                <NextImage
+                  unoptimized
+                src="/images/brand/edc-logo-white.png"
+                  alt="EDC HITAM Official Logo"
+                  width={104}
+                  height={48}
+                  className="h-8 w-auto object-contain"
+                  priority
+                />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight font-heading">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-semibold tracking-tight font-heading">
                     EDC HITAM Command & Governance Center
                   </h1>
-                  <Badge variant="amber" className="text-[10px] font-mono">Master Admin</Badge>
+                  <Badge variant="amber" className="text-[10px] font-mono rounded-full">Master Admin</Badge>
                   {systemControls.registrationFreeze && (
-                    <span className="text-[10px] font-mono font-bold bg-rose-600/30 text-rose-300 border border-rose-500/50 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono font-bold bg-rose-600/30 text-rose-300 border border-rose-500/50 px-2.5 py-0.5 rounded-full">
                       REGISTRATIONS FROZEN
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-300 mt-0.5 font-mono">
+                <p className="text-xs text-[#F5F2E9]/75 mt-0.5 font-mono">
                   Executive Administration · Total System Governance & Incubation Oversight
                 </p>
               </div>
@@ -1223,7 +1231,7 @@ export default function AdminConsolePage() {
               <Link 
                 href="/" 
                 target="_blank"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-[#376996] text-white hover:bg-[#174581] transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 View Public Website
@@ -1258,7 +1266,7 @@ export default function AdminConsolePage() {
       {/* =========================================================================
           MOBILE SECTION SWITCHER (BELOW LG)
       ========================================================================= */}
-      <section className="lg:hidden border-b border-[#E2E8F0] bg-[#F8FAFC] sticky top-16 z-20 px-4 py-3">
+      <section className="lg:hidden border-b border-[#E2E8F0] bg-[#F5F2E9] sticky top-20 z-20 px-4 py-3">
         <div className="flex items-center justify-between gap-3">
           <label htmlFor="admin-mobile-nav" className="text-[11px] font-mono font-bold uppercase text-slate-500 shrink-0">
             Workspace:
@@ -1309,7 +1317,7 @@ export default function AdminConsolePage() {
           <div className="flex flex-col lg:flex-row gap-8 items-start">
             
             {/* Organized Desktop Sidebar Navigation */}
-            <aside className="hidden lg:block w-64 shrink-0 sticky top-20 space-y-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-4">
+            <aside className="hidden lg:block w-64 shrink-0 sticky top-24 space-y-5 bg-[#F5F2E9] border border-[#E2E8F0] rounded-2xl p-4">
               {[
                 {
                   group: 'Content & Brand',
@@ -1359,14 +1367,14 @@ export default function AdminConsolePage() {
                           key={item.id}
                           type="button"
                           onClick={() => setActiveTab(item.id as any)}
-                          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-semibold transition-colors ${
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                             isActive
-                              ? 'bg-[#1D3461] text-white'
-                              : 'text-slate-600 hover:bg-white hover:text-[#1D3461]'
+                              ? 'bg-[#102F35] text-white'
+                              : 'text-slate-600 hover:bg-white hover:text-[#102F35]'
                           }`}
                         >
                           <span className="flex items-center gap-2 truncate">
-                            <IconComponent className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#5A83B5]' : 'text-slate-400'}`} />
+                            <IconComponent className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#65A88A]' : 'text-slate-400'}`} />
                             <span className="truncate">{item.label}</span>
                           </span>
                           {typeof item.count === 'number' && (

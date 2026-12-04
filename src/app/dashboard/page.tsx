@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -304,7 +305,7 @@ export default function StudentDashboardPage() {
 
   if (!isMounted) {
     return (
-      <div className="bg-[#F8FAFC] text-slate-800 min-h-screen pb-24 font-sans flex items-center justify-center p-8">
+      <div className="edc-aurora-surface bg-[#070D10] text-[#E4ECEF] min-h-screen pb-24 font-sans flex items-center justify-center p-8">
         <div className="flex items-center gap-3 font-mono text-xs text-slate-500">
           <div className="h-4 w-4 border-2 border-slate-300 border-t-[#1D3461] rounded-full animate-spin" />
           <span>Synchronizing student workspace...</span>
@@ -314,15 +315,36 @@ export default function StudentDashboardPage() {
   }
 
   return (
-    <div suppressHydrationWarning className="bg-[#F8FAFC] text-slate-800 min-h-screen pb-24 font-sans">
+    <div suppressHydrationWarning className="edc-aurora-surface bg-[#070D10] text-[#E4ECEF] min-h-screen pb-24 font-sans">
       
-      {/* Dashboard Top Banner (Editorial Canvas) */}
-      <section className="py-8 border-b border-[#E2E8F0] bg-white">
+      {/* Dashboard Top Banner (Aurora Deep Teal Canvas) */}
+      <section className="py-9 border-b border-white/15 bg-[#102F35] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-white/10">
+            <div className="flex items-center gap-3">
+              <Image
+                unoptimized
+                src="/images/brand/edc-logo-white.png"
+                alt="EDC HITAM Official Logo"
+                width={116}
+                height={54}
+                className="h-8 w-auto object-contain shrink-0"
+                priority
+              />
+              <div className="h-5 w-px bg-white/20 hidden sm:block" aria-hidden="true" />
+              <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#D5A45D] font-semibold">
+                Student &amp; Founder Workspace
+              </span>
+            </div>
+            <span className="text-[11px] font-mono text-[#F5F2E9]/75 hidden sm:inline">
+              HITAM Hyderabad · Accredited Innovation Cell
+            </span>
+          </div>
+
           {(!isMounted || !isLoggedIn) && (
-            <div suppressHydrationWarning className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-md mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div suppressHydrationWarning className="bg-[#15191A]/65 border border-[#D5A45D]/40 text-[#F5F2E9] px-4 py-3 rounded-2xl mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <span>You are currently viewing the guest portal. Sign in with your college account to view personalized conclave tickets and lab bay schedules.</span>
-              <Link href="/auth/login" className="font-bold underline text-[#1D3461] hover:text-[#174581] shrink-0">
+              <Link href="/auth/login" className="font-semibold underline text-[#D5A45D] hover:text-white shrink-0">
                 Sign In to College Account →
               </Link>
             </div>
@@ -330,22 +352,22 @@ export default function StudentDashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             
             <div className="flex items-center gap-4">
-              <div suppressHydrationWarning className="h-16 w-16 rounded-md bg-[#1D3461] border border-[#174581] flex items-center justify-center text-white font-bold text-2xl shadow-xs">
+              <div suppressHydrationWarning className="h-16 w-16 rounded-2xl bg-[#15191A]/75 border border-[#D5A45D]/45 flex items-center justify-center text-[#F5F2E9] font-bold text-2xl shadow-sm shrink-0">
                 {userProfile.initials}
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h1 suppressHydrationWarning className="text-xl sm:text-2xl font-bold text-[#1D3461] font-heading tracking-tight">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 suppressHydrationWarning className="text-xl sm:text-2xl font-semibold text-white font-heading tracking-tight">
                     {userProfile.fullName}
                   </h1>
-                  <span suppressHydrationWarning className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#174581]/10 text-[#174581] border border-[#174581]/20">
+                  <span suppressHydrationWarning className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#65A88A]/20 text-[#65A88A] border border-[#65A88A]/40">
                     {userProfile.role}
                   </span>
-                  <span suppressHydrationWarning className="text-[10px] font-mono text-slate-500 font-semibold">
+                  <span suppressHydrationWarning className="text-[10px] font-mono text-[#F5F2E9]/70 font-semibold">
                     [{userProfile.rollNo}]
                   </span>
                 </div>
-                <p suppressHydrationWarning className="text-xs text-slate-500 mt-1 font-mono">
+                <p suppressHydrationWarning className="text-xs text-[#F5F2E9]/75 mt-1 font-mono">
                   {userProfile.college} · {userProfile.department} · {userProfile.email}
                 </p>
               </div>
@@ -355,16 +377,16 @@ export default function StudentDashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsEditProfileModalOpen(true)}
-                className="px-3 py-2 text-xs font-semibold text-[#1D3461] bg-white border border-[#E2E8F0] rounded-md hover:bg-slate-50 cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 rounded-full cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
-                <UserCircle className="h-3.5 w-3.5 text-[#437BC1]" />
+                <UserCircle className="h-3.5 w-3.5 text-[#65A88A]" />
                 <span>Edit Builder Profile</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsBookingModalOpen(true)}
-                className="px-3.5 py-2 text-xs font-bold text-white bg-[#437BC1] hover:bg-[#376996] rounded-md cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 text-xs font-semibold text-[#15191A] bg-[#65A88A] hover:bg-[#57967A] rounded-full cursor-pointer inline-flex items-center gap-1.5 transition-colors shadow-sm"
               >
                 <Cpu className="h-3.5 w-3.5" />
                 <span>Book Lab Bay</span>
@@ -372,9 +394,9 @@ export default function StudentDashboardPage() {
 
               <Link
                 href="/startups/submit"
-                className="px-3.5 py-2 text-xs font-bold text-white bg-[#1D3461] hover:bg-[#174581] rounded-md cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 text-xs font-semibold text-[#15191A] bg-white hover:bg-[#F5F2E9] rounded-full cursor-pointer inline-flex items-center gap-1.5 transition-colors shadow-sm"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
+                <Sparkles className="h-3.5 w-3.5 text-[#D5A45D]" />
                 <span>Submit Pitch</span>
               </Link>
             </div>
@@ -384,14 +406,14 @@ export default function StudentDashboardPage() {
       </section>
 
       {/* Tabs Navigation (Clean Editorial Bar) */}
-      <section className="border-b border-[#E2E8F0] bg-white sticky top-16 z-20">
+      <section className="border-b border-[#E2E8F0] bg-white sticky top-20 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex gap-5 sm:gap-7 overflow-x-auto">
             <button
               onClick={() => setActiveTab('events')}
               className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'events'
-                  ? 'border-[#437BC1] text-[#1D3461]'
+                  ? 'border-[#102F35] text-[#1D3461]'
                   : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
@@ -406,7 +428,7 @@ export default function StudentDashboardPage() {
               onClick={() => setActiveTab('teams')}
               className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'teams'
-                  ? 'border-[#437BC1] text-[#1D3461]'
+                  ? 'border-[#102F35] text-[#1D3461]'
                   : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
@@ -421,7 +443,7 @@ export default function StudentDashboardPage() {
               onClick={() => setActiveTab('startups')}
               className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'startups'
-                  ? 'border-[#437BC1] text-[#1D3461]'
+                  ? 'border-[#102F35] text-[#1D3461]'
                   : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
@@ -436,7 +458,7 @@ export default function StudentDashboardPage() {
               onClick={() => setActiveTab('makerspace')}
               className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'makerspace'
-                  ? 'border-[#437BC1] text-[#1D3461]'
+                  ? 'border-[#102F35] text-[#1D3461]'
                   : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
@@ -451,7 +473,7 @@ export default function StudentDashboardPage() {
               onClick={() => setActiveTab('matchmaking')}
               className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'matchmaking'
-                  ? 'border-[#437BC1] text-[#1D3461]'
+                  ? 'border-[#102F35] text-[#1D3461]'
                   : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
@@ -466,7 +488,7 @@ export default function StudentDashboardPage() {
               onClick={() => setActiveTab('notifications')}
               className={`py-3.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === 'notifications'
-                  ? 'border-[#437BC1] text-[#1D3461]'
+                  ? 'border-[#102F35] text-[#1D3461]'
                   : 'border-transparent text-slate-500 hover:text-[#1D3461]'
               }`}
             >
@@ -608,7 +630,7 @@ export default function StudentDashboardPage() {
                       value={joinTeamCodeInput}
                       onChange={(e) => setJoinTeamCodeInput(e.target.value.toUpperCase())}
                       placeholder="e.g. EDC-CF84"
-                      className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded text-xs font-mono uppercase tracking-wider text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#437BC1]"
+                      className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded text-xs font-mono uppercase tracking-wider text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#102F35]"
                     />
                   </div>
                   <div className="sm:self-end">

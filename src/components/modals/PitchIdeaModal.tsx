@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import { X, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { savePitch, getSystemControls, SystemControls } from '@/lib/data-store';
@@ -123,52 +124,56 @@ export function PitchIdeaModal() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1D3461]/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
       <div
-        className="w-full max-w-2xl bg-white rounded-md border border-[#E2E8F0] shadow-xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="w-full max-w-2xl bg-[#102F35] rounded-2xl border border-white/15 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col text-white"
         role="dialog"
         aria-modal="true"
       >
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC] shrink-0">
-          <div>
-            <h3 className="text-base font-bold text-[#1D3461] font-heading">
-              Confidential Idea Intake
-            </h3>
-            <p className="text-[11px] text-slate-500 font-mono">
-              EDC Catalyst Incubation Intake · HITAM Autonomous
-            </p>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#091115] shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <Image
+              unoptimized
+                src="/images/brand/edc-logo-white.png"
+              alt="EDC HITAM Official Logo"
+              width={92}
+              height={43}
+              className="h-7 w-auto object-contain shrink-0 hidden sm:block"
+            />
+            <div className="h-6 w-px bg-white/15 shrink-0 hidden sm:block" aria-hidden="true" />
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold text-[#F3F6F7] font-heading truncate">
+                Confidential Idea Intake
+              </h3>
+              <p className="text-[11px] text-[#65A88A] font-mono truncate">
+                EDC Catalyst Incubation Intake · HITAM Autonomous
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-200/50"
+            className="p-1.5 rounded-full text-white/55 hover:text-white hover:bg-white/10 cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Modal Body */}
         <div className="p-6 overflow-y-auto">
           {isSuccess ? (
             <div className="text-center py-6 space-y-3">
-              <div className="h-10 w-10 rounded-full bg-[#5A83B5]/15 text-[#174581] flex items-center justify-center mx-auto">
+              <div className="h-10 w-10 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
-              <h4 className="text-base font-bold text-[#1D3461] font-heading">
+              <h4 className="text-base font-semibold text-[#F3F6F7] font-heading">
                 Proposal Received
               </h4>
-              <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
+              <p className="text-xs text-[#9CB0B8] max-w-sm mx-auto leading-relaxed">
                 Your submission is logged for faculty and steering committee evaluation under the EDC Student IP Charter.
               </p>
               <div className="pt-2">
-                <Button
-                  variant="steel-primary"
-                  size="sm"
-                  onClick={() => setIsOpen(false)}
-                  className="text-xs"
-                >
+                <Button variant="white-primary" size="sm" onClick={() => setIsOpen(false)} className="text-xs">
                   Done
                 </Button>
               </div>
@@ -176,7 +181,7 @@ export function PitchIdeaModal() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="p-2.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{error}</span>
                 </div>
@@ -184,7 +189,7 @@ export function PitchIdeaModal() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Working Title / Venture Name *
                   </label>
                   <input
@@ -193,12 +198,12 @@ export function PitchIdeaModal() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Autonomous Robotic Rover"
-                    className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     One-Line Tagline
                   </label>
                   <input
@@ -206,44 +211,48 @@ export function PitchIdeaModal() {
                     value={tagline}
                     onChange={(e) => setTagline(e.target.value)}
                     placeholder="Brief summary of what you are building"
-                    className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Sector Track *
                   </label>
                   <select
                     value={sector}
                     onChange={(e) => setSector(e.target.value)}
-                    className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white focus:outline-none focus:border-emerald-400"
                   >
                     {STARTUP_SECTORS.map((s) => (
-                      <option key={s.value} value={s.value}>{s.label}</option>
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Current Stage
                   </label>
                   <select
                     value={stage}
                     onChange={(e) => setStage(e.target.value)}
-                    className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white focus:outline-none focus:border-emerald-400"
                   >
                     {STARTUP_STAGES.map((st) => (
-                      <option key={st.value} value={st.value}>{st.label}</option>
+                      <option key={st.value} value={st.value}>
+                        {st.label}
+                      </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Lead Founder Email *
                   </label>
                   <input
@@ -252,13 +261,13 @@ export function PitchIdeaModal() {
                     value={founderEmail}
                     onChange={(e) => setFounderEmail(e.target.value)}
                     placeholder="student@hitam.org"
-                    className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                   Specific Problem Statement *
                 </label>
                 <textarea
@@ -267,13 +276,13 @@ export function PitchIdeaModal() {
                   value={problem}
                   onChange={(e) => setProblem(e.target.value)}
                   placeholder="What problem are you solving and who experiences it?"
-                  className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1]"
+                  className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1D3461] mb-1">
-                  Proposed Solution & Architecture *
+                <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
+                  Proposed Solution &amp; Architecture *
                 </label>
                 <textarea
                   rows={2}
@@ -281,13 +290,13 @@ export function PitchIdeaModal() {
                   value={solution}
                   onChange={(e) => setSolution(e.target.value)}
                   placeholder="Describe your product, software/hardware stack, or prototype approach."
-                  className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1]"
+                  className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Team Members / Co-Founders
                   </label>
                   <input
@@ -295,12 +304,12 @@ export function PitchIdeaModal() {
                     value={founderNames}
                     onChange={(e) => setFounderNames(e.target.value)}
                     placeholder="e.g. Member 1 (CSE), Member 2 (ECE)"
-                    className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Skills Needed to Recruit
                   </label>
                   <input
@@ -308,14 +317,14 @@ export function PitchIdeaModal() {
                     value={skillsNeeded}
                     onChange={(e) => setSkillsNeeded(e.target.value)}
                     placeholder="e.g. Embedded C, UI/UX, React"
-                    className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Target Audience / Market
                   </label>
                   <input
@@ -323,12 +332,12 @@ export function PitchIdeaModal() {
                     value={targetAudience}
                     onChange={(e) => setTargetAudience(e.target.value)}
                     placeholder="e.g. Students, Agri co-ops, clinics"
-                    className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1]"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1D3461] mb-1">
+                  <label className="block text-xs font-medium text-[#E4ECEF] mb-1">
                     Pitch Deck / Demo Link (Optional)
                   </label>
                   <input
@@ -336,31 +345,25 @@ export function PitchIdeaModal() {
                     value={deckUrl}
                     onChange={(e) => setDeckUrl(e.target.value)}
                     placeholder="https://drive.google.com/..."
-                    className="w-full px-3 py-2 rounded-md border border-[#E2E8F0] text-xs text-slate-900 focus:outline-none focus:border-[#437BC1] font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-white/15 bg-[#070D10] text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-emerald-400 font-mono"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 flex items-center justify-between text-[11px] text-slate-500 border-t border-[#E2E8F0]">
-                <span className="flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#5A83B5]" />
+              <div className="pt-3 flex items-center justify-between text-[11px] text-[#7F939C] border-t border-white/10">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                   Protected by EDC Student IP Charter
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="px-3 py-1.5 text-slate-600 hover:text-slate-900"
+                    className="px-3 py-1.5 text-[#9CB0B8] hover:text-white cursor-pointer"
                   >
                     Cancel
                   </button>
-                  <Button
-                    type="submit"
-                    variant="steel-primary"
-                    size="sm"
-                    isLoading={isSubmitting}
-                    className="text-xs"
-                  >
+                  <Button type="submit" variant="white-primary" size="sm" isLoading={isSubmitting} className="text-xs">
                     Submit Proposal
                   </Button>
                 </div>

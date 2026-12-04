@@ -51,7 +51,7 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -59,7 +59,7 @@ export function Modal({
       {/* Modal Dialog Content */}
       <div
         className={cn(
-          "relative w-full rounded-md border border-[#E2E8F0] bg-white shadow-modal p-6 z-10 text-slate-800",
+          "relative w-full rounded-2xl border border-white/15 bg-[#102F35] shadow-2xl p-6 z-10 text-white",
           maxWidths[maxWidth]
         )}
         role="dialog"
@@ -69,7 +69,7 @@ export function Modal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 p-2 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#437BC1]"
+          className="absolute right-4 top-4 p-2 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#65A88A]"
           aria-label="Close dialog"
         >
           <X className="h-5 w-5" />
@@ -77,16 +77,16 @@ export function Modal({
 
         {(title || description) && (
           <div className="mb-5 pr-8">
-            {title && <h3 id={headingId} className="text-xl font-bold text-[#1D3461] font-heading">{title}</h3>}
-            {description && (
-              <p className="mt-1 text-sm text-slate-500 leading-relaxed">
-                {description}
-              </p>
+            {title && (
+              <h3 id={headingId} className="text-xl font-semibold text-white font-heading">
+                {title}
+              </h3>
             )}
+            {description && <p className="text-sm text-[#F5F2E9]/75 mt-1">{description}</p>}
           </div>
         )}
 
-        <div className="relative">{children}</div>
+        <div>{children}</div>
       </div>
     </div>
   );

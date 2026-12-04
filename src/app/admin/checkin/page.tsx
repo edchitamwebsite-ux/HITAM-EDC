@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { 
   getEventTeams, 
@@ -174,24 +175,32 @@ export default function GateCheckinPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16 text-slate-800">
+    <div className="min-h-screen bg-[#F5F2E9] pb-16 text-[#15191A]">
       {/* Top Mobile-Optimized Bar */}
-      <header className="sticky top-0 z-30 bg-[#1D3461] text-white border-b border-[#174581] shadow-xs">
-        <div className="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      <header className="sticky top-0 z-30 bg-[#102F35] text-white border-b border-white/15 shadow-xs">
+        <div className="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
             <Link 
               href="/admin" 
-              className="p-1 rounded text-white/80 hover:text-white hover:bg-white/10"
+              className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10"
               title="Return to Admin"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
-            <div>
+            <Image
+              unoptimized
+                src="/images/brand/edc-logo-white.png"
+              alt="EDC HITAM Official Logo"
+              width={86}
+              height={40}
+              className="h-7 w-auto object-contain shrink-0"
+            />
+            <div className="border-l border-white/15 pl-2.5">
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                <h1 className="text-sm font-bold font-heading tracking-tight">Gate Verification Console</h1>
+                <span className="h-2 w-2 rounded-full bg-[#65A88A] animate-pulse" />
+                <h1 className="text-sm font-semibold font-heading tracking-tight">Gate Verification Console</h1>
               </div>
-              <p className="text-[10px] font-mono text-[#5A83B5]">HITAM Green Campus · Conclave Ops</p>
+              <p className="text-[10px] font-mono text-[#F5F2E9]/75">HITAM Green Campus · Conclave Ops</p>
             </div>
           </div>
           <button 

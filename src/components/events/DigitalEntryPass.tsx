@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import QRCode from 'qrcode';
 import { EventTeam } from '@/lib/data-store';
 import { ShieldCheck, Printer, CheckCircle2, AlertTriangle, Users, MapPin, Calendar, Clock, Download, Share2 } from 'lucide-react';
@@ -48,18 +49,28 @@ export function DigitalEntryPass({ team, onPrint, showActions = true }: DigitalE
   return (
     <div className="relative w-full max-w-md mx-auto bg-white border border-[#E2E8F0] rounded-md shadow-sm overflow-hidden text-slate-800 print:shadow-none print:border-black print:m-0 print:max-w-none">
       {/* Top Institutional Header */}
-      <div className="bg-[#1D3461] text-white p-5 border-b border-[#174581] relative">
-        <div className="flex items-start justify-between">
+      <div className="bg-[#102F35] text-white p-5 border-b border-[#65A88A]/30 relative">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-1.5 text-[10px] font-mono tracking-widest uppercase text-[#5A83B5] font-semibold">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#F59E0B]" />
+            <div className="mb-2">
+              <Image
+                unoptimized
+                src="/images/brand/edc-logo-white.png"
+                alt="EDC HITAM Official Logo"
+                width={106}
+                height={49}
+                className="h-7 w-auto object-contain"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 text-[10px] font-mono tracking-widest uppercase text-[#65A88A] font-semibold">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#D5A45D]" />
               <span>HITAM Autonomous · EDCHITAM</span>
             </div>
             <h2 className="text-lg font-bold font-heading text-white tracking-tight mt-0.5">
               Official Entry Pass
             </h2>
           </div>
-          <span className="font-mono text-xs px-2.5 py-1 bg-white/10 rounded border border-white/20 text-white font-bold tracking-wider">
+          <span className="font-mono text-xs px-2.5 py-1 bg-white/10 rounded-full border border-white/20 text-white font-bold tracking-wider shrink-0">
             {team.inviteCode}
           </span>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import { 
   ShieldCheck, 
   Printer, 
@@ -79,17 +80,27 @@ export function InstitutionalSummarySheet({ isOpen, onClose, metrics }: Institut
         <div className="p-8 sm:p-12 space-y-6 bg-white font-sans text-slate-800 print:p-6">
           
           {/* Official Letterhead Header */}
-          <div className="border-b-2 border-[#1D3461] pb-6 text-center space-y-1 relative">
-            <div className="inline-block px-3 py-0.5 mb-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-[10px] font-mono text-[#5A83B5] font-bold tracking-widest uppercase">
+          <div className="border-b-2 border-[#102F35] pb-6 text-center space-y-1.5 relative">
+            <div className="flex justify-center mb-2">
+              <Image
+                unoptimized
+                src="/images/brand/edc-logo-dark.png"
+                alt="EDC HITAM Official Logo"
+                width={154}
+                height={72}
+                className="h-11 w-auto object-contain"
+              />
+            </div>
+            <div className="inline-block px-3 py-0.5 mb-1 bg-[#F5F2E9] border border-[#102F35]/20 rounded text-[10px] font-mono text-[#102F35] font-bold tracking-widest uppercase">
               UGC Autonomous Institution · Approved by AICTE · NAAC Accredited &apos;A+&apos; Grade
             </div>
-            <h1 className="text-xl sm:text-2xl font-black font-heading tracking-tight text-[#1D3461] uppercase">
+            <h1 className="text-xl sm:text-2xl font-black font-heading tracking-tight text-[#15191A] uppercase">
               Hyderabad Institute of Technology and Management
             </h1>
             <p className="text-xs text-slate-600 font-medium">
               Gowdavelly (Village), Medchal (Mandal), Medchal-Malkajgiri Dist., Hyderabad — 501401, Telangana
             </p>
-            <div className="pt-2 text-xs font-bold text-[#174581] font-mono uppercase tracking-wide">
+            <div className="pt-2 text-xs font-bold text-[#102F35] font-mono uppercase tracking-wide">
               Center for Entrepreneurship Development (EDCHITAM) · Institution&apos;s Innovation Council (IIC)
             </div>
           </div>

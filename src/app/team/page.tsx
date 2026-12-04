@@ -2,12 +2,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, Mail, ArrowUpRight, Award } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Mail } from 'lucide-react';
 import { getMentors, MentorMember } from '@/lib/data-store';
 import { getSiteContent, SiteContent, DEFAULT_SITE_CONTENT } from '@/lib/site-content';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ProtectedImage } from '@/components/security/ProtectedImage';
+import { KineticHeading, MaskedReveal, ImageMaskReveal, TiltCard } from '@/components/motion/MotionPrimitives';
 
 export default function TeamPage() {
   const [mentors, setMentors] = React.useState<MentorMember[]>([]);
@@ -27,11 +27,13 @@ export default function TeamPage() {
 
   const team = siteContent?.teamPage || DEFAULT_SITE_CONTENT.teamPage;
 
-  const facultyList = mentors.filter(m => m.category === 'Faculty Advisory' || m.category === 'Industry Mentor');
-  const studentList = mentors.filter(m => m.category === 'Student Steering Committee' || m.category === 'Executive Council');
+  const facultyList = mentors.filter((m) => m.category === 'Faculty Advisory' || m.category === 'Industry Mentor');
+  const studentList = mentors.filter(
+    (m) => m.category === 'Student Steering Committee' || m.category === 'Executive Council'
+  );
 
   return (
-    <div className="bg-white text-slate-700 min-h-screen pb-16">
+    <div className="bg-[#F5F2E9] text-[#15191A] min-h-screen">
       <PageHeader
         eyebrow={team.eyebrow}
         title={team.title}
@@ -39,168 +41,180 @@ export default function TeamPage() {
         actions={
           <Link
             href="/contact"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-[#CBD5E1] bg-white hover:bg-slate-50 text-xs font-semibold text-[#1D3461] transition-colors"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white text-[#15191A] hover:bg-[#F5F2E9] text-xs font-semibold transition-colors shadow-sm"
           >
             Contact Board
           </Link>
         }
       />
 
-      {/* Faculty Governance Board */}
-      <section className="py-12 border-b border-[#E2E8F0]">
+      {/* Faculty Governance Board on Warm Ivory (#F5F2E9) */}
+      <section className="py-12 bg-[#F5F2E9] text-[#15191A] border-b border-[#15191A]/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+          <div className="flex items-center justify-between border-b border-[#15191A]/10 pb-3">
             <div>
-              <span className="text-[11px] font-mono uppercase text-[#5A83B5] font-bold">
+              <span className="text-[11px] font-mono uppercase text-[#65A88A] font-semibold">
                 Board Section 01
               </span>
-              <h2 className="text-xl font-bold text-[#1D3461] font-heading">
-                Faculty Advisory & Incubation Board
-              </h2>
+              <KineticHeading as="h2" className="text-xl sm:text-2xl font-semibold text-[#15191A] font-heading">
+                Faculty Advisory &amp; Incubation Board
+              </KineticHeading>
             </div>
-            <span className="text-xs font-mono text-slate-400">HITAM Academic Senate</span>
+            <span className="text-xs font-mono text-[#424B4D]">HITAM Academic Senate</span>
           </div>
 
-          <div className="border border-[#E2E8F0] rounded-md overflow-hidden bg-white shadow-xs divide-y divide-[#E2E8F0]">
+          <div className="border border-[#15191A]/10 rounded-2xl overflow-hidden bg-white divide-y divide-[#15191A]/10 shadow-card">
             {facultyList.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500 font-mono">
+              <div className="p-8 text-center text-xs text-[#424B4D] font-mono">
                 Faculty advisory board and incubation council appointments for the current session will be announced shortly.
               </div>
             ) : (
-              facultyList.map((item) => (
-              <div key={item.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors">
-                <div className="flex items-start gap-4 max-w-2xl">
-                  <div className="h-16 w-16 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-base flex items-center justify-center shrink-0 overflow-hidden">
-                    {item.image ? (
-                      <ProtectedImage
-                        src={item.image}
-                        alt={item.name}
-                        objectFit="cover"
-                        aspectRatioClass="w-16 h-16"
-                        showWatermark={false}
-                        enableAntiCapture={true}
-                      />
-                    ) : (
-                      <span>{item.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span>
+              facultyList.map((item, idx) => (
+                <MaskedReveal key={item.id} delay={idx * 0.05}>
+                  <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F5F2E9]/60 transition-colors">
+                    <div className="flex items-start gap-4 max-w-2xl">
+                      <div className="h-16 w-16 rounded-xl border border-[#15191A]/15 bg-[#102F35] text-white font-semibold text-base flex items-center justify-center shrink-0 overflow-hidden">
+                        {item.image ? (
+                          <ImageMaskReveal className="w-16 h-16 rounded-xl">
+                            <ProtectedImage
+                              src={item.image}
+                              alt={item.name}
+                              objectFit="cover"
+                              aspectRatioClass="w-16 h-16"
+                              showWatermark={false}
+                              enableAntiCapture={true}
+                            />
+                          </ImageMaskReveal>
+                        ) : (
+                          <span>
+                            {item.name
+                              .split(' ')
+                              .map((n) => n[0])
+                              .slice(0, 2)
+                              .join('')
+                              .toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-mono font-semibold uppercase text-[#65A88A] block">
+                          {item.role} · {item.category}
+                        </span>
+                        <h3 className="text-base font-semibold text-[#15191A] font-heading">{item.name}</h3>
+                        <p className="text-xs text-[#424B4D] font-mono">
+                          {[item.department, item.affiliation].filter(Boolean).join(' · ')}
+                        </p>
+                        {(item.responsibility || item.bio) && (
+                          <p className="text-xs text-[#424B4D] leading-relaxed pt-1">
+                            {item.responsibility || item.bio}
+                          </p>
+                        )}
+                        {item.responsibility && item.bio && item.bio !== item.responsibility && (
+                          <p className="text-[11px] text-[#424B4D]/80 leading-relaxed">{item.bio}</p>
+                        )}
+                      </div>
+                    </div>
+                    {item.email && (
+                      <div className="shrink-0 text-left sm:text-right">
+                        <a
+                          href={`mailto:${item.email}`}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#15191A]/15 bg-[#F5F2E9] text-xs font-mono text-[#15191A] hover:bg-[#102F35] hover:text-white transition-colors"
+                        >
+                          <Mail className="h-3.5 w-3.5 text-[#65A88A]" />
+                          <span>Contact</span>
+                        </a>
+                      </div>
                     )}
                   </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-mono font-bold uppercase text-[#437BC1] block">
-                      {item.role} · {item.category}
-                    </span>
-                    <h3 className="text-base font-bold text-[#1D3461] font-heading">
-                      {item.name}
-                    </h3>
-                    <p className="text-xs text-slate-500 font-mono">
-                      {[item.department, item.affiliation].filter(Boolean).join(' · ')}
-                    </p>
-                    {(item.responsibility || item.bio) && (
-                      <p className="text-xs text-slate-600 leading-relaxed pt-1">
-                        {item.responsibility || item.bio}
-                      </p>
-                    )}
-                    {item.responsibility && item.bio && item.bio !== item.responsibility && (
-                      <p className="text-[11px] text-slate-500 leading-relaxed">
-                        {item.bio}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {item.email && (
-                  <div className="shrink-0 text-left sm:text-right">
-                    <a
-                      href={`mailto:${item.email}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#E2E8F0] bg-white text-xs font-mono text-[#174581] hover:bg-slate-50 transition-colors"
-                    >
-                      <Mail className="h-3.5 w-3.5 text-[#5A83B5]" />
-                      <span>Contact</span>
-                    </a>
-                  </div>
-                )}
-              </div>
-            ))
-          )}
+                </MaskedReveal>
+              ))
+            )}
           </div>
         </div>
       </section>
 
-      {/* Student Steering Group */}
-      <section className="py-12">
+      {/* Student Steering Group on Deep Cinematic Teal (#102F35) */}
+      <section className="py-16 bg-[#102F35] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div>
-              <span className="text-[11px] font-mono uppercase text-[#5A83B5] font-bold">
+              <span className="text-[11px] font-mono uppercase text-[#65A88A] font-semibold">
                 Board Section 02
               </span>
-              <h2 className="text-xl font-bold text-[#1D3461] font-heading">
-                Executive Council & Student Steering Committee
-              </h2>
+              <KineticHeading as="h2" className="text-xl sm:text-2xl font-semibold text-white font-heading">
+                Executive Council &amp; Student Steering Committee
+              </KineticHeading>
             </div>
-            <span className="text-xs font-mono text-slate-400">Student Leadership</span>
+            <span className="text-xs font-mono text-[#D5A45D]">Student Leadership</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {studentList.length === 0 ? (
-              <div className="col-span-full border border-dashed border-[#E2E8F0] rounded-md p-8 text-center text-xs text-slate-500 font-mono bg-[#F8FAFC]">
+              <div className="col-span-full border border-dashed border-white/20 rounded-2xl p-8 text-center text-xs text-[#F5F2E9]/75 font-mono bg-[#15191A]">
                 Student steering committee appointments for the current session will be announced shortly.
               </div>
             ) : (
-              studentList.map((member) => (
-              <div
-                key={member.id}
-                className="p-5 rounded-md border border-[#E2E8F0] bg-white shadow-xs flex items-start gap-4 hover:border-[#376996]/50 transition-colors"
-              >
-                <div className="h-16 w-16 rounded-md border border-[#E2E8F0] bg-[#1D3461] text-white font-bold text-base flex items-center justify-center shrink-0 overflow-hidden">
-                  {member.image ? (
-                    <ProtectedImage
-                      src={member.image}
-                      alt={member.name}
-                      objectFit="cover"
-                      aspectRatioClass="w-16 h-16"
-                      showWatermark={false}
-                      enableAntiCapture={true}
-                    />
-                  ) : (
-                    <span>{member.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span>
-                  )}
-                </div>
+              studentList.map((member, idx) => (
+                <MaskedReveal key={member.id} delay={0.05 * (idx % 4)}>
+                  <TiltCard className="h-full">
+                    <div className="h-full p-5 rounded-2xl border border-white/15 bg-[#15191A] flex items-start gap-4 hover:border-[#65A88A] transition-colors shadow-card">
+                      <div className="h-16 w-16 rounded-xl border border-white/15 bg-[#102F35] text-white font-semibold text-base flex items-center justify-center shrink-0 overflow-hidden">
+                        {member.image ? (
+                          <ImageMaskReveal className="w-16 h-16 rounded-xl">
+                            <ProtectedImage
+                              src={member.image}
+                              alt={member.name}
+                              objectFit="cover"
+                              aspectRatioClass="w-16 h-16"
+                              showWatermark={false}
+                              enableAntiCapture={true}
+                            />
+                          </ImageMaskReveal>
+                        ) : (
+                          <span>
+                            {member.name
+                              .split(' ')
+                              .map((n) => n[0])
+                              .slice(0, 2)
+                              .join('')
+                              .toUpperCase()}
+                          </span>
+                        )}
+                      </div>
 
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-1.5">
-                    <span className="text-[10px] font-mono font-bold text-[#174581] uppercase">
-                      {member.role}
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      {member.department}
-                    </span>
-                  </div>
-                  <h4 className="text-base font-bold text-[#1D3461] font-heading">
-                    {member.name}
-                  </h4>
-                  {member.affiliation && (
-                    <p className="text-[11px] font-mono text-slate-500">{member.affiliation}</p>
-                  )}
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {member.responsibility || member.bio || 'Steering committee operations & leadership.'}
-                  </p>
-                  {member.email && (
-                    <div className="pt-1">
-                      <a
-                        href={`mailto:${member.email}`}
-                        className="text-[11px] font-mono text-[#437BC1] hover:underline"
-                      >
-                        {member.email}
-                      </a>
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-1.5">
+                          <span className="text-[10px] font-mono font-semibold text-[#65A88A] uppercase">
+                            {member.role}
+                          </span>
+                          <span className="text-[10px] font-mono text-[#D5A45D]">{member.department}</span>
+                        </div>
+                        <h4 className="text-base font-semibold text-white font-heading">{member.name}</h4>
+                        {member.affiliation && (
+                          <p className="text-[11px] font-mono text-white/60">{member.affiliation}</p>
+                        )}
+                        <p className="text-xs text-[#F5F2E9]/75 leading-relaxed">
+                          {member.responsibility || member.bio || 'Steering committee operations & leadership.'}
+                        </p>
+                        {member.email && (
+                          <div className="pt-1">
+                            <a
+                              href={`mailto:${member.email}`}
+                              className="text-[11px] font-mono text-[#65A88A] hover:underline"
+                            >
+                              {member.email}
+                            </a>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
+                  </TiltCard>
+                </MaskedReveal>
+              ))
+            )}
           </div>
         </div>
       </section>
-
     </div>
   );
 }
