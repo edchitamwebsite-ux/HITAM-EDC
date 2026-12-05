@@ -13,7 +13,6 @@ import {
   Wrench,
   Rocket,
   Layers,
-  Play,
   Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -37,7 +36,6 @@ import { getSiteContent, DEFAULT_SITE_CONTENT, SiteContent } from '@/lib/site-co
 import { EventItem } from '@/types';
 import { computeEventLifecycle } from '@/lib/event-manager';
 import { ProtectedImage } from '@/components/security/ProtectedImage';
-import { CinematicIntro } from '@/components/motion/CinematicIntro';
 import {
   KineticHeading,
   MaskedReveal,
@@ -46,7 +44,7 @@ import {
   TiltCard,
   HeroSpotlightLayer,
 } from '@/components/motion/MotionPrimitives';
-import { prefersReducedMotion, scrollToSection } from '@/components/motion/MotionSystemProvider';
+import { prefersReducedMotion } from '@/components/motion/MotionSystemProvider';
 import { CampusMakerspaceSpotlight } from '@/components/home/CampusMakerspaceSpotlight';
 import '@/components/home/homepageMotion.css';
 
@@ -58,7 +56,6 @@ export default function HomePage() {
   const [bays, setBays] = React.useState<MakerspaceBay[]>([]);
   const [mentors, setMentors] = React.useState<MentorMember[]>([]);
   const [isMounted, setIsMounted] = React.useState(false);
-  const [introDone, setIntroDone] = React.useState(false);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
 
   const loadData = React.useCallback(() => {
@@ -223,9 +220,6 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#15191A] text-white">
-      {/* Brief Golden Portal Opening Sequence (Session-Level + Instant Skip) */}
-      <CinematicIntro onComplete={() => setIntroDone(true)} />
-
       {/* =========================================================================
           0. EXACT AURORA HERO COMPOSITION — CINEMATIC VIDEO & CONTENT LAYOUT
       ========================================================================= */}
@@ -269,7 +263,7 @@ export default function HomePage() {
         <div className="relative z-10 max-w-7xl mx-auto w-full px-6 sm:px-10 lg:px-14 flex-1 flex items-center">
           <div className="max-w-[580px] space-y-6">
             {/* Glass-Style Badge with 3 Overlapping Muted-Emerald Spheres */}
-            <MaskedReveal immediate delay={introDone ? 0.05 : 0.1}>
+            <MaskedReveal immediate delay={0.05}>
               <div className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/[0.08] backdrop-blur-md px-3.5 py-1.5 shadow-sm">
                 <span className="flex -space-x-1.5" aria-hidden="true">
                   <span className="h-4 w-4 rounded-full bg-[#65A88A] border border-[#102F35]" />
@@ -302,7 +296,7 @@ export default function HomePage() {
               </p>
             </MaskedReveal>
 
-            {/* Magnetic Black Pill Primary CTA + Circular Play Secondary Button */}
+            {/* Magnetic Black Pill Primary CTA */}
             <MaskedReveal immediate delay={0.46}>
               <div className="flex items-center gap-3.5 pt-1">
                 <MagneticButton>
@@ -312,18 +306,6 @@ export default function HomePage() {
                     className="rounded-full bg-[#15191A] hover:bg-[#1E2426] text-white border border-white/15 px-7 py-3.5 text-[13px] font-semibold tracking-wider uppercase shadow-lg transition-all duration-200 active:scale-[0.98] cursor-pointer"
                   >
                     JOIN EDC
-                  </button>
-                </MagneticButton>
-
-                <MagneticButton strength={0.3}>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('ecosystem')}
-                    aria-label="EXPLORE EDC"
-                    title="EXPLORE EDC"
-                    className="h-11 w-11 rounded-full bg-white/[0.16] hover:bg-white/[0.28] border border-white/25 backdrop-blur-md text-white flex items-center justify-center shadow-md transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-white text-white ml-0.5" />
                   </button>
                 </MagneticButton>
               </div>
