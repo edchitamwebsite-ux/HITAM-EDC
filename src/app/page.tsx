@@ -36,6 +36,7 @@ import { getSiteContent, DEFAULT_SITE_CONTENT, SiteContent } from '@/lib/site-co
 import { EventItem } from '@/types';
 import { computeEventLifecycle } from '@/lib/event-manager';
 import { ProtectedImage } from '@/components/security/ProtectedImage';
+import { CinematicIntro } from '@/components/motion/CinematicIntro';
 import {
   KineticHeading,
   MaskedReveal,
@@ -56,6 +57,7 @@ export default function HomePage() {
   const [bays, setBays] = React.useState<MakerspaceBay[]>([]);
   const [mentors, setMentors] = React.useState<MentorMember[]>([]);
   const [isMounted, setIsMounted] = React.useState(false);
+  const [introDone, setIntroDone] = React.useState(false);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
 
   const loadData = React.useCallback(() => {
@@ -220,6 +222,9 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#15191A] text-white">
+      {/* Brief Golden Portal Opening Sequence */}
+      <CinematicIntro onComplete={() => setIntroDone(true)} />
+
       {/* =========================================================================
           0. EXACT AURORA HERO COMPOSITION — CINEMATIC VIDEO & CONTENT LAYOUT
       ========================================================================= */}
@@ -263,7 +268,7 @@ export default function HomePage() {
         <div className="relative z-10 max-w-7xl mx-auto w-full px-6 sm:px-10 lg:px-14 flex-1 flex items-center">
           <div className="max-w-[580px] space-y-6">
             {/* Glass-Style Badge with 3 Overlapping Muted-Emerald Spheres */}
-            <MaskedReveal immediate delay={0.05}>
+            <MaskedReveal immediate delay={introDone ? 0.05 : 0.1}>
               <div className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/[0.08] backdrop-blur-md px-3.5 py-1.5 shadow-sm">
                 <span className="flex -space-x-1.5" aria-hidden="true">
                   <span className="h-4 w-4 rounded-full bg-[#65A88A] border border-[#102F35]" />

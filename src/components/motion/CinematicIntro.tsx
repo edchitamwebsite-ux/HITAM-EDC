@@ -16,7 +16,7 @@ const INTRO_SESSION_KEY = 'edc_aurora_intro_played_v1';
  * - Reveals EDC HITAM emblem on deep charcoal/teal backdrop
  * - Ignites a vertical golden doorway seam & parts cleanly into the full-screen desert hero
  * - Persists completion in sessionStorage so returning visitors land directly on the hero
- * - Includes an instant Skip Intro action and full prefers-reduced-motion bypass
+ * - Includes full prefers-reduced-motion bypass
  */
 export function CinematicIntro({ onComplete }: CinematicIntroProps) {
   const [visible, setVisible] = React.useState(false);
@@ -132,14 +132,6 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
         </span>
       </div>
 
-      {/* Skip Intro Button */}
-      <button
-        type="button"
-        onClick={finishIntro}
-        className="absolute bottom-7 right-7 z-30 rounded-full border border-white/25 bg-[#15191A]/75 hover:bg-white hover:text-[#15191A] backdrop-blur-md px-4 py-1.5 text-[11px] font-mono font-medium text-white transition-colors cursor-pointer"
-      >
-        Skip Intro →
-      </button>
     </div>
   );
 }
