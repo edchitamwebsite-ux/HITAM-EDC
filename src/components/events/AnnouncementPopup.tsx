@@ -28,14 +28,18 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
 
   const checkDismissal = React.useCallback((item: Announcement) => {
     const dismissalKey = `edc_dismissed_announcement_${item.id}_v${item.version}`;
-    const dismissed = localStorage.getItem(dismissalKey);
+    let dismissed: string | null = null;
+    let sessionDismissed: string | null = null;
+    try {
+      dismissed = localStorage.getItem(dismissalKey);
+      sessionDismissed = sessionStorage.getItem(dismissalKey);
+    } catch {}
 
     if (item.repeat_policy === 'always_until_dismissed') {
       if (!dismissed) setIsOpen(true);
     } else if (item.repeat_policy === 'once_ever' || item.repeat_policy === 'on_version_update') {
       if (!dismissed) setIsOpen(true);
     } else if (item.repeat_policy === 'once_per_session') {
-      const sessionDismissed = sessionStorage.getItem(dismissalKey);
       if (!sessionDismissed) setIsOpen(true);
     } else {
       if (!dismissed) setIsOpen(true);
@@ -145,11 +149,13 @@ export function AnnouncementPopup({ initialAnnouncement, userId }: AnnouncementP
     if (!announcement) return;
     const dismissalKey = `edc_dismissed_announcement_${announcement.id}_v${announcement.version}`;
 
-    if (remindLater) {
-      sessionStorage.setItem(dismissalKey, 'remind_later');
-    } else {
-      localStorage.setItem(dismissalKey, new Date().toISOString());
-    }
+    try {
+      if (remindLater) {
+        sessionStorage.setItem(dismissalKey, 'remind_later');
+      } else {
+        localStorage.setItem(dismissalKey, new Date().toISOString());
+      }
+    } catch {}
 
     setIsOpen(false);
 

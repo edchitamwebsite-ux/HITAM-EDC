@@ -2,6 +2,13 @@ import { EventItem, Startup, OpportunityItem } from '@/types';
 import { INSTITUTIONAL_STATS } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 
+function safeSetLocal(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    safeSetLocal(key, value);
+  } catch {}
+}
+
 // ==============================================================================
 // 1. DATA MODELS & TYPES
 // ==============================================================================
@@ -289,7 +296,7 @@ export function notifyStoreUpdate(entity: string) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('edc_store_updated', { detail: { entity, timestamp: Date.now() } }));
     try {
-      localStorage.setItem('edc_store_sync_broadcast', `${entity}_${Date.now()}`);
+      safeSetLocal('edc_store_sync_broadcast', `${entity}_${Date.now()}`);
     } catch {}
   }
 }
@@ -373,7 +380,7 @@ export async function syncFromSupabase(force = false) {
         if (meJson?.authenticated && meJson?.user) {
           isAuthenticated = true;
           isVerifiedAdmin = meJson.role === 'admin';
-          localStorage.setItem('edc_current_user', JSON.stringify(meJson.user));
+          safeSetLocal('edc_current_user', JSON.stringify(meJson.user));
         } else {
           // Clear stale unverified admin claim if server session no longer exists
           try {
@@ -396,7 +403,7 @@ export async function syncFromSupabase(force = false) {
         if (eventsRes.ok) {
           const evJson = await eventsRes.json().catch(() => null);
           if (evJson?.success && Array.isArray(evJson.data)) {
-            localStorage.setItem('edc_events_registry', JSON.stringify(evJson.data));
+            safeSetLocal('edc_events_registry', JSON.stringify(evJson.data));
           }
         }
         if (storeRes.ok) {
@@ -404,11 +411,11 @@ export async function syncFromSupabase(force = false) {
           const d = stJson?.data;
           if (d) {
             adminSynced = true;
-            if (Array.isArray(d.startups)) localStorage.setItem('edc_startups_registry', JSON.stringify(d.startups));
-            if (Array.isArray(d.pitches)) localStorage.setItem('edc_pitches_registry', JSON.stringify(d.pitches));
-            if (Array.isArray(d.mentors)) localStorage.setItem('edc_mentors_registry', JSON.stringify(d.mentors));
+            if (Array.isArray(d.startups)) safeSetLocal('edc_startups_registry', JSON.stringify(d.startups));
+            if (Array.isArray(d.pitches)) safeSetLocal('edc_pitches_registry', JSON.stringify(d.pitches));
+            if (Array.isArray(d.mentors)) safeSetLocal('edc_mentors_registry', JSON.stringify(d.mentors));
             if (Array.isArray(d.roles)) {
-              localStorage.setItem(
+              safeSetLocal(
                 'edc_talent_roles_registry',
                 JSON.stringify(
                   d.roles.map((r: any) => ({
@@ -424,7 +431,7 @@ export async function syncFromSupabase(force = false) {
               );
             }
             if (Array.isArray(d.users)) {
-              localStorage.setItem(
+              safeSetLocal(
                 'edc_users_registry',
                 JSON.stringify(
                   d.users.map((u: any) => ({
@@ -442,7 +449,7 @@ export async function syncFromSupabase(force = false) {
               );
             }
             if (Array.isArray(d.bays) && d.bays.length > 0) {
-              localStorage.setItem(
+              safeSetLocal(
                 'edc_makerspace_bays',
                 JSON.stringify(
                   d.bays.map((b: any) => ({
@@ -457,9 +464,9 @@ export async function syncFromSupabase(force = false) {
                 )
               );
             }
-            if (Array.isArray(d.inquiries)) localStorage.setItem('edc_inquiries', JSON.stringify(d.inquiries));
+            if (Array.isArray(d.inquiries)) safeSetLocal('edc_inquiries', JSON.stringify(d.inquiries));
             if (Array.isArray(d.auditLogs)) {
-              localStorage.setItem(
+              safeSetLocal(
                 'edc_audit_logs',
                 JSON.stringify(
                   d.auditLogs.map((l: any) => ({
@@ -473,8 +480,8 @@ export async function syncFromSupabase(force = false) {
                 )
               );
             }
-            if (Array.isArray(d.grants)) localStorage.setItem('edc_grants_registry', JSON.stringify(d.grants));
-            if (d.systemControls) localStorage.setItem('edc_system_controls', JSON.stringify(d.systemControls));
+            if (Array.isArray(d.grants)) safeSetLocal('edc_grants_registry', JSON.stringify(d.grants));
+            if (d.systemControls) safeSetLocal('edc_system_controls', JSON.stringify(d.systemControls));
           }
         }
       } catch (adminSyncErr) {
@@ -521,7 +528,7 @@ export async function syncFromSupabase(force = false) {
         conclaveDates: configData.conclave_dates || currentLocal.conclaveDates || DEFAULT_HERO_CONFIG.conclaveDates,
         stats: (Array.isArray(statsList) && statsList.length > 0) ? statsList : currentLocal.stats || DEFAULT_HERO_CONFIG.stats,
       };
-      localStorage.setItem('edc_hero_config', JSON.stringify(mergedConfig));
+      safeSetLocal('edc_hero_config', JSON.stringify(mergedConfig));
 
       const mergedControls: SystemControls = {
         maintenanceMode: configData.maintenance_mode ?? false,
@@ -532,13 +539,13 @@ export async function syncFromSupabase(force = false) {
         emergencyAlertMessage: configData.emergency_alert_message || '',
         allowNewSignups: configData.allow_new_signups ?? true,
       };
-      localStorage.setItem('edc_system_controls', JSON.stringify(mergedControls));
+      safeSetLocal('edc_system_controls', JSON.stringify(mergedControls));
 
       if (extraMeta.siteContent && typeof extraMeta.siteContent === 'object') {
-        localStorage.setItem('edc_site_content', JSON.stringify(extraMeta.siteContent));
+        safeSetLocal('edc_site_content', JSON.stringify(extraMeta.siteContent));
       }
       if (Array.isArray(extraMeta.grants)) {
-        localStorage.setItem('edc_grants_registry', JSON.stringify(extraMeta.grants));
+        safeSetLocal('edc_grants_registry', JSON.stringify(extraMeta.grants));
       }
     }
 
@@ -546,25 +553,25 @@ export async function syncFromSupabase(force = false) {
       // 2. Startups
       const { data: startupsData } = await supabase.from('startups').select('*').order('created_at', { ascending: false });
       if (startupsData) {
-        localStorage.setItem('edc_startups_registry', JSON.stringify(startupsData));
+        safeSetLocal('edc_startups_registry', JSON.stringify(startupsData));
       }
 
       // 3. Events (Published only for public)
       const { data: eventsData } = await supabase.from('events').select('*').order('start_time', { ascending: true });
       if (eventsData) {
-        localStorage.setItem('edc_events_registry', JSON.stringify(eventsData));
+        safeSetLocal('edc_events_registry', JSON.stringify(eventsData));
       }
 
       // 5. Mentors
       const { data: mentorsData } = await supabase.from('mentors').select('*');
       if (mentorsData) {
-        localStorage.setItem('edc_mentors_registry', JSON.stringify(mentorsData));
+        safeSetLocal('edc_mentors_registry', JSON.stringify(mentorsData));
       }
 
       // 6. Talent Roles
       const { data: rolesData } = await supabase.from('talent_roles').select('*').order('created_at', { ascending: false });
       if (rolesData) {
-        localStorage.setItem(
+        safeSetLocal(
           'edc_talent_roles_registry',
           JSON.stringify(
             rolesData.map((r: any) => ({
@@ -592,7 +599,7 @@ export async function syncFromSupabase(force = false) {
           assignedStartupName: b.assigned_startup_name,
           equipment: b.equipment || [],
         }));
-        localStorage.setItem('edc_makerspace_bays', JSON.stringify(formattedBays));
+        safeSetLocal('edc_makerspace_bays', JSON.stringify(formattedBays));
       }
     }
 
@@ -607,7 +614,7 @@ export async function syncFromSupabase(force = false) {
         if (teamRes.ok) {
           const teamData = await teamRes.json();
           if (Array.isArray(teamData.teams)) {
-            localStorage.setItem('edc_event_teams', JSON.stringify(teamData.teams));
+            safeSetLocal('edc_event_teams', JSON.stringify(teamData.teams));
           }
         }
       } catch (teamFetchErr) {
@@ -626,7 +633,7 @@ export async function syncFromSupabase(force = false) {
           const ws = await wsRes.json().catch(() => null);
           if (ws?.success) {
             if (!adminSynced && Array.isArray(ws.pitches)) {
-              localStorage.setItem('edc_pitches_registry', JSON.stringify(ws.pitches));
+              safeSetLocal('edc_pitches_registry', JSON.stringify(ws.pitches));
             }
             if (Array.isArray(ws.bookings)) {
               const formattedBookings: MakerspaceBooking[] = ws.bookings.map((b: any) => ({
@@ -642,7 +649,7 @@ export async function syncFromSupabase(force = false) {
                 status: b.status,
                 createdAt: b.created_at,
               }));
-              localStorage.setItem('edc_makerspace_bookings', JSON.stringify(formattedBookings));
+              safeSetLocal('edc_makerspace_bookings', JSON.stringify(formattedBookings));
             }
             if (Array.isArray(ws.builderProfiles)) {
               const formattedBuilders: BuilderProfile[] = ws.builderProfiles.map((bp: any) => ({
@@ -661,7 +668,7 @@ export async function syncFromSupabase(force = false) {
                 linkedinUrl: bp.linkedin_url,
                 isOpenToCollaborate: bp.is_open_to_collaborate ?? true,
               }));
-              localStorage.setItem('edc_builder_profiles', JSON.stringify(formattedBuilders));
+              safeSetLocal('edc_builder_profiles', JSON.stringify(formattedBuilders));
             }
           }
         }
@@ -701,7 +708,7 @@ export async function saveHeroConfigAsync(config: Partial<HeroConfig>): Promise<
   const current = getHeroConfig();
   const updated: HeroConfig = { ...current, ...config };
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_hero_config', JSON.stringify(updated));
+    safeSetLocal('edc_hero_config', JSON.stringify(updated));
     logAdminAction('HERO_CONFIG_SAVE', 'Global Hero & Ticker', 'Updated display headlines and conclave quotas');
     notifyStoreUpdate('hero_config');
 
@@ -729,7 +736,7 @@ export function saveHeroConfig(config: Partial<HeroConfig>): HeroConfig {
   const current = getHeroConfig();
   const updated: HeroConfig = { ...current, ...config };
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_hero_config', JSON.stringify(updated));
+    safeSetLocal('edc_hero_config', JSON.stringify(updated));
     logAdminAction('HERO_CONFIG_SAVE', 'Global Hero & Ticker', 'Updated display headlines and conclave quotas');
     notifyStoreUpdate('hero_config');
 
@@ -801,7 +808,7 @@ export function saveStartup(startup: Partial<Startup> & { name: string }): Start
   }
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_startups_registry', JSON.stringify(updated));
+    safeSetLocal('edc_startups_registry', JSON.stringify(updated));
     logAdminAction('STARTUP_SAVE', fullStartup.name, `Updated venture parameters (${fullStartup.sector}, ${fullStartup.stage})`);
     notifyStoreUpdate('startups');
 
@@ -857,7 +864,7 @@ export async function saveStartupAsync(
     : [fullStartup, ...list];
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_startups_registry', JSON.stringify(updated));
+    safeSetLocal('edc_startups_registry', JSON.stringify(updated));
     logAdminAction('STARTUP_SAVE', fullStartup.name, `Updated venture parameters (${fullStartup.sector}, ${fullStartup.stage})`);
     notifyStoreUpdate('startups');
 
@@ -873,7 +880,7 @@ export function deleteStartup(id: string): Startup[] {
   const updated = list.filter(s => s.id !== id);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_startups_registry', JSON.stringify(updated));
+    safeSetLocal('edc_startups_registry', JSON.stringify(updated));
     if (deletedItem) {
       logAdminAction('STARTUP_DELETE', deletedItem.name, 'Purged venture from incubation catalog');
     }
@@ -996,7 +1003,7 @@ export async function saveEventAsync(
   const { fullEvent, updated } = buildFullEvent(event, list);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_events_registry', JSON.stringify(updated));
+    safeSetLocal('edc_events_registry', JSON.stringify(updated));
     logAdminAction('EVENT_SAVE', fullEvent.title, `Published / modified event ledger item (${fullEvent.status})`);
     notifyStoreUpdate('events');
 
@@ -1017,7 +1024,7 @@ export async function saveEventAsync(
         const refreshed = getEvents().map((item) =>
           item.id === fullEvent.id || item.slug === fullEvent.slug ? { ...item, ...json.data } : item
         );
-        localStorage.setItem('edc_events_registry', JSON.stringify(refreshed));
+        safeSetLocal('edc_events_registry', JSON.stringify(refreshed));
         notifyStoreUpdate('events');
         return { success: true, data: json.data, events: refreshed };
       }
@@ -1038,7 +1045,7 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
   const { fullEvent, updated } = buildFullEvent(event, list);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_events_registry', JSON.stringify(updated));
+    safeSetLocal('edc_events_registry', JSON.stringify(updated));
     logAdminAction('EVENT_SAVE', fullEvent.title, `Published / modified event ledger item (${fullEvent.status})`);
     notifyStoreUpdate('events');
 
@@ -1057,7 +1064,7 @@ export function saveEvent(event: Partial<EventItem> & { title: string }): EventI
           const refreshed = getEvents().map((item) =>
             item.id === fullEvent.id || item.slug === fullEvent.slug ? { ...item, ...json.data } : item
           );
-          localStorage.setItem('edc_events_registry', JSON.stringify(refreshed));
+          safeSetLocal('edc_events_registry', JSON.stringify(refreshed));
           notifyStoreUpdate('events');
         }
       })
@@ -1072,7 +1079,7 @@ export async function deleteEventAsync(id: string): Promise<{ success: boolean; 
   const updated = list.filter(e => e.id !== id);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_events_registry', JSON.stringify(updated));
+    safeSetLocal('edc_events_registry', JSON.stringify(updated));
     if (deletedItem) {
       logAdminAction('EVENT_DELETE', deletedItem.title, 'Removed event from official calendar');
     }
@@ -1100,7 +1107,7 @@ export function deleteEvent(id: string): EventItem[] {
   const updated = list.filter(e => e.id !== id);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_events_registry', JSON.stringify(updated));
+    safeSetLocal('edc_events_registry', JSON.stringify(updated));
     if (deletedItem) {
       logAdminAction('EVENT_DELETE', deletedItem.title, 'Removed event from official calendar');
     }
@@ -1157,7 +1164,7 @@ export function savePitch(pitch: Partial<StudentPitch> & { name: string }): Stud
   }
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_pitches_registry', JSON.stringify(updated));
+    safeSetLocal('edc_pitches_registry', JSON.stringify(updated));
     notifyStoreUpdate('pitches');
   }
   return updated;
@@ -1187,7 +1194,7 @@ export function updatePitchStatus(
   }
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_pitches_registry', JSON.stringify(list));
+    safeSetLocal('edc_pitches_registry', JSON.stringify(list));
     logAdminAction('PITCH_STATUS_UPDATE', pitch.name, `Status shifted to ${status}. ${detailsText}`);
     notifyStoreUpdate('pitches');
 
@@ -1296,7 +1303,7 @@ export function saveMentor(mentor: Partial<MentorMember> & { name: string }): Me
   }
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_mentors_registry', JSON.stringify(updated));
+    safeSetLocal('edc_mentors_registry', JSON.stringify(updated));
     logAdminAction('MENTOR_SAVE', fullMentor.name, `Updated governance role (${fullMentor.category})`);
     notifyStoreUpdate('mentors');
 
@@ -1332,7 +1339,7 @@ export async function saveMentorAsync(
     : [fullMentor, ...list];
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_mentors_registry', JSON.stringify(updated));
+    safeSetLocal('edc_mentors_registry', JSON.stringify(updated));
     logAdminAction('MENTOR_SAVE', fullMentor.name, `Updated governance role (${fullMentor.category})`);
     notifyStoreUpdate('mentors');
 
@@ -1348,7 +1355,7 @@ export function deleteMentor(id: string): MentorMember[] {
   const updated = list.filter(m => m.id !== id);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_mentors_registry', JSON.stringify(updated));
+    safeSetLocal('edc_mentors_registry', JSON.stringify(updated));
     if (deleted) {
       logAdminAction('MENTOR_DELETE', deleted.name, 'Removed from governance directory');
     }
@@ -1398,7 +1405,7 @@ export function saveRole(role: Partial<TalentRole> & { title: string; startup: s
   }
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_talent_roles_registry', JSON.stringify(updated));
+    safeSetLocal('edc_talent_roles_registry', JSON.stringify(updated));
     logAdminAction('ROLE_SAVE', fullRole.title, `Listed for startup ${fullRole.startup}`);
     notifyStoreUpdate('roles');
 
@@ -1415,7 +1422,7 @@ export function deleteRole(id: string): TalentRole[] {
   const updated = list.filter(r => r.id !== id);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_talent_roles_registry', JSON.stringify(updated));
+    safeSetLocal('edc_talent_roles_registry', JSON.stringify(updated));
     if (deleted) {
       logAdminAction('ROLE_DELETE', deleted.title, `Archived talent vacancy for ${deleted.startup}`);
     }
@@ -1506,7 +1513,7 @@ export function createEventTeam(params: {
 
   const updated = [newTeam, ...teams];
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_event_teams', JSON.stringify(updated));
+    safeSetLocal('edc_event_teams', JSON.stringify(updated));
     logAdminAction('TEAM_REGISTER', newTeam.teamName, `Created team for ${newTeam.eventName} (Invite: ${inviteCode})`);
     notifyStoreUpdate('event_teams');
   }
@@ -1545,7 +1552,7 @@ export async function joinEventTeam(inviteCode: string, member: {
         const updated = existingIdx >= 0
           ? teams.map((t, idx) => idx === existingIdx ? data.team : t)
           : [data.team, ...teams];
-        localStorage.setItem('edc_event_teams', JSON.stringify(updated));
+        safeSetLocal('edc_event_teams', JSON.stringify(updated));
         notifyStoreUpdate('event_teams');
       }
       return { success: true, message: data.message, team: data.team };
@@ -1617,7 +1624,7 @@ export function checkinTeam(qrTokenOrInviteCode: string, coordinatorName = 'Coor
   team.checkedInBy = coordinatorName;
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_event_teams', JSON.stringify(teams));
+    safeSetLocal('edc_event_teams', JSON.stringify(teams));
     logAdminAction('PASS_CHECK_IN', team.teamName, `Pass verified at gate by ${coordinatorName} (Invite: ${team.inviteCode})`);
     notifyStoreUpdate('event_teams');
 
@@ -1684,7 +1691,7 @@ export function updateMakerspaceBay(
   list[idx] = { ...list[idx], ...bayUpdates };
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_makerspace_bays', JSON.stringify(list));
+    safeSetLocal('edc_makerspace_bays', JSON.stringify(list));
     logAdminAction('BAY_UPDATE', list[idx].name, `Status: ${list[idx].status}, Assigned: ${list[idx].assignedStartupName || 'None'}`);
     notifyStoreUpdate('makerspace_bays');
 
@@ -1740,7 +1747,7 @@ export function createMakerspaceBooking(booking: {
 
   const updated = [newBooking, ...bookings];
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_makerspace_bookings', JSON.stringify(updated));
+    safeSetLocal('edc_makerspace_bookings', JSON.stringify(updated));
     notifyStoreUpdate('makerspace_bookings');
 
     fetch('/api/student/workspace', {
@@ -1754,7 +1761,7 @@ export function createMakerspaceBooking(booking: {
           const synced = getMakerspaceBookings().map((item) =>
             item.id === newBooking.id ? { ...item, id: json.data.id } : item
           );
-          localStorage.setItem('edc_makerspace_bookings', JSON.stringify(synced));
+          safeSetLocal('edc_makerspace_bookings', JSON.stringify(synced));
           notifyStoreUpdate('makerspace_bookings');
         }
       })
@@ -1771,7 +1778,7 @@ export function cancelMakerspaceBooking(id: string): MakerspaceBooking[] {
   }
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_makerspace_bookings', JSON.stringify(bookings));
+    safeSetLocal('edc_makerspace_bookings', JSON.stringify(bookings));
     notifyStoreUpdate('makerspace_bookings');
 
     fetch('/api/student/workspace', {
@@ -1827,7 +1834,7 @@ export function saveBuilderProfile(profile: Partial<BuilderProfile> & { fullName
   }
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_builder_profiles', JSON.stringify(updated));
+    safeSetLocal('edc_builder_profiles', JSON.stringify(updated));
     notifyStoreUpdate('builder_profiles');
 
     fetch('/api/student/workspace', {
@@ -1879,7 +1886,7 @@ export function saveUser(user: Partial<AdminUserAccount> & { email: string; full
   }
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_users_registry', JSON.stringify(updated));
+    safeSetLocal('edc_users_registry', JSON.stringify(updated));
     logAdminAction('USER_SAVE', fullUser.fullName, `Role: ${fullUser.role}, Status: ${fullUser.status}`);
     notifyStoreUpdate('users');
 
@@ -1896,7 +1903,7 @@ export function deleteUser(id: string): AdminUserAccount[] {
   const updated = list.filter(u => u.id !== id);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_users_registry', JSON.stringify(updated));
+    safeSetLocal('edc_users_registry', JSON.stringify(updated));
     if (deleted) {
       logAdminAction('USER_DELETE', deleted.fullName, `Removed account ${deleted.email}`);
     }
@@ -1916,7 +1923,7 @@ export function updateUserRole(id: string, newRole: AdminUserAccount['role']): A
 
   user.role = newRole;
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_users_registry', JSON.stringify(list));
+    safeSetLocal('edc_users_registry', JSON.stringify(list));
     logAdminAction('USER_ROLE_CHANGE', user.fullName, `Role updated to ${newRole}`);
     notifyStoreUpdate('users');
 
@@ -1934,7 +1941,7 @@ export function toggleUserBan(id: string): AdminUserAccount[] {
 
   user.status = user.status === 'Active' ? 'Suspended' : 'Active';
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_users_registry', JSON.stringify(list));
+    safeSetLocal('edc_users_registry', JSON.stringify(list));
     logAdminAction('USER_STATUS_TOGGLE', user.fullName, `Status shifted to ${user.status}`);
     notifyStoreUpdate('users');
 
@@ -1962,7 +1969,7 @@ export async function saveSystemControlsAsync(
   const updated = { ...current, ...controls };
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_system_controls', JSON.stringify(updated));
+    safeSetLocal('edc_system_controls', JSON.stringify(updated));
     logAdminAction('SYSTEM_CONTROLS_SAVE', 'Core Platform Guardrails', 'Updated maintenance mode or intake flags');
     notifyStoreUpdate('system_controls');
 
@@ -1979,7 +1986,7 @@ export function saveSystemControls(controls: Partial<SystemControls>): SystemCon
   const updated = { ...current, ...controls };
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_system_controls', JSON.stringify(updated));
+    safeSetLocal('edc_system_controls', JSON.stringify(updated));
     logAdminAction('SYSTEM_CONTROLS_SAVE', 'Core Platform Guardrails', 'Updated maintenance mode or intake flags');
     notifyStoreUpdate('system_controls');
 
@@ -2016,7 +2023,7 @@ export function logAdminAction(action: string, target: string, details: string):
 
   const updated = [newEntry, ...logs].slice(0, 50);
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_audit_logs', JSON.stringify(updated));
+    safeSetLocal('edc_audit_logs', JSON.stringify(updated));
     notifyStoreUpdate('audit_logs');
 
     // Audit log recorded locally; server routes maintain authoritative persistent audit trail
@@ -2064,7 +2071,7 @@ export function saveGrant(grant: Partial<OpportunityGrant> & { title: string; or
   }
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_grants_registry', JSON.stringify(updated));
+    safeSetLocal('edc_grants_registry', JSON.stringify(updated));
     logAdminAction('GRANT_SAVE', fullGrant.title, `Configured pipeline from ${fullGrant.organization}`);
     notifyStoreUpdate('grants');
 
@@ -2081,7 +2088,7 @@ export function deleteGrant(id: string): OpportunityGrant[] {
   const updated = list.filter(g => g.id !== id);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_grants_registry', JSON.stringify(updated));
+    safeSetLocal('edc_grants_registry', JSON.stringify(updated));
     if (deleted) {
       logAdminAction('GRANT_DELETE', deleted.title, 'Removed opportunity grant');
     }
@@ -2145,7 +2152,7 @@ export function issueAccreditedPass(params: {
       existing = JSON.parse(localStorage.getItem('edc_all_registrations') || '[]');
     } catch {}
     existing.unshift(passObj);
-    localStorage.setItem('edc_all_registrations', JSON.stringify(existing));
+    safeSetLocal('edc_all_registrations', JSON.stringify(existing));
     logAdminAction('PASS_ISSUE', name, `Generated ${params.badgeType} Pass (${passId})`);
     notifyStoreUpdate('registrations');
 
@@ -2193,7 +2200,7 @@ export async function saveInquiryAsync(inquiry: { name: string; email: string; s
   if (typeof window !== 'undefined') {
     const list = getInquiries();
     const updated = [item, ...list];
-    localStorage.setItem('edc_inquiries', JSON.stringify(updated));
+    safeSetLocal('edc_inquiries', JSON.stringify(updated));
     notifyStoreUpdate('inquiries');
   }
 
@@ -2232,7 +2239,7 @@ export function saveInquiry(inquiry: { name: string; email: string; subject?: st
   if (typeof window !== 'undefined') {
     const list = getInquiries();
     const updated = [item, ...list];
-    localStorage.setItem('edc_inquiries', JSON.stringify(updated));
+    safeSetLocal('edc_inquiries', JSON.stringify(updated));
     notifyStoreUpdate('inquiries');
 
     fetch('/api/inquiries', {
@@ -2254,7 +2261,7 @@ export function deleteInquiry(id: string): InquiryItem[] {
   const deleted = getInquiries().find(i => i.id === id);
   const list = getInquiries().filter(i => i.id !== id);
   if (typeof window !== 'undefined') {
-    localStorage.setItem('edc_inquiries', JSON.stringify(list));
+    safeSetLocal('edc_inquiries', JSON.stringify(list));
     notifyStoreUpdate('inquiries');
 
     postAdminStore('inquiry', 'delete', { id, email: deleted?.email }, id).then((res) => {

@@ -17,7 +17,10 @@ export function AnnouncementBanner({ announcements }: AnnouncementBannerProps) {
 
   const checkAnnouncement = React.useCallback(() => {
     // 1. Check custom admin override
-    const custom = localStorage.getItem('edc_custom_announcement');
+    let custom: string | null = null;
+    try {
+      custom = localStorage.getItem('edc_custom_announcement');
+    } catch {}
     if (custom) {
       try {
         const parsed = JSON.parse(custom);

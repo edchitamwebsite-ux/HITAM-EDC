@@ -90,9 +90,9 @@ export function EventTemplateStudioModal({
 
   const filteredTemplates = templates.filter(t => {
     const matchesSearch = 
-      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.category.toLowerCase().includes(searchQuery.toLowerCase());
+      (t.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (t.description || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (t.category || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === 'all' || t.category === selectedCategory;
     const matchesArchive = showArchived ? true : !t.is_archived;
     return matchesSearch && matchesCategory && matchesArchive;

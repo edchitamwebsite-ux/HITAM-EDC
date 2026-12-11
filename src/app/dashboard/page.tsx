@@ -71,7 +71,7 @@ export default function StudentDashboardPage() {
   const [bookings, setBookings] = React.useState<MakerspaceBooking[]>([]);
   const [isBookingModalOpen, setIsBookingModalOpen] = React.useState(false);
   const [selectedBayId, setSelectedBayId] = React.useState('bay-1');
-  const [bookingDate, setBookingDate] = React.useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [bookingDate, setBookingDate] = React.useState('');
   const [bookingSlot, setBookingSlot] = React.useState('14:00 - 17:00');
   const [bookingPurpose, setBookingPurpose] = React.useState('');
 
@@ -180,6 +180,7 @@ export default function StudentDashboardPage() {
 
   React.useEffect(() => {
     setIsMounted(true);
+    setBookingDate((prev) => prev || new Date(Date.now() + 86400000).toISOString().slice(0, 10));
     loadData();
     const handleUpdate = () => loadData();
     window.addEventListener('edc_store_updated', handleUpdate);
@@ -226,7 +227,7 @@ export default function StudentDashboardPage() {
       userName: userProfile.fullName,
       userEmail: userProfile.email,
       bayId: selectedBayId,
-      bayName: targetBay.name,
+      bayName: targetBay?.name || 'Makerspace Bay',
       date: bookingDate,
       timeSlot: bookingSlot,
       purpose: bookingPurpose.trim(),
@@ -288,7 +289,9 @@ export default function StudentDashboardPage() {
       message: applyMessage.trim() || 'Excited to collaborate on technical prototyping at HITAM Makerspace.',
       timestamp: new Date().toISOString(),
     });
-    localStorage.setItem('edc_collab_requests', JSON.stringify(existingCollabs));
+    try {
+      localStorage.setItem('edc_collab_requests', JSON.stringify(existingCollabs));
+    } catch {}
 
     setApplySuccess(true);
     setTimeout(() => {
@@ -300,7 +303,7 @@ export default function StudentDashboardPage() {
 
   const filteredBuilders = builders.filter(b => {
     if (builderSkillFilter === 'All') return true;
-    return b.skills.some(s => s.toLowerCase().includes(builderSkillFilter.toLowerCase()));
+    return (b.skills || []).some((s) => s.toLowerCase().includes(builderSkillFilter.toLowerCase()));
   });
 
   if (!isMounted) {

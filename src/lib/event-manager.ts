@@ -615,13 +615,22 @@ export function saveEventTemplate(template: EventTemplate): EventTemplate {
   return savedTemplate;
 }
 
+function safeClone<T>(value: T | undefined | null, fallback: T): T {
+  if (value === undefined || value === null) return fallback;
+  try {
+    return JSON.parse(JSON.stringify(value)) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 export function duplicateEventTemplate(templateId: string): EventTemplate | null {
   const templates = getEventTemplates();
   const source = templates.find(t => t.id === templateId);
   if (!source) return null;
 
   const duplicated: EventTemplate = {
-    ...JSON.parse(JSON.stringify(source)),
+    ...safeClone(source, source),
     id: `tmpl-${Date.now()}`,
     name: `${source.name} (Copy)`,
     created_at: new Date().toISOString(),
@@ -724,14 +733,14 @@ export function createEventFromTemplate(
     tags: defaults.tags ? [...defaults.tags] : [],
     about: defaults.about || '',
     sections_order: defaults.sections_order ? [...defaults.sections_order] : ['about', 'agenda', 'speakers', 'prizes', 'rules', 'faqs'],
-    agenda: template.agenda ? JSON.parse(JSON.stringify(template.agenda)) : [],
-    speakers: template.speakers ? JSON.parse(JSON.stringify(template.speakers)) : [],
-    prizes: template.prizes ? JSON.parse(JSON.stringify(template.prizes)) : [],
-    rules: template.rules ? [...template.rules] : [],
-    faqs: template.faqs ? JSON.parse(JSON.stringify(template.faqs)) : [],
-    sponsors: template.sponsors ? JSON.parse(JSON.stringify(template.sponsors)) : [],
-    custom_questions: template.custom_questions ? JSON.parse(JSON.stringify(template.custom_questions)) : [],
-    popup_config: template.popup_config ? JSON.parse(JSON.stringify(template.popup_config)) : { enabled: false },
+    agenda: safeClone(template.agenda, []),
+    speakers: safeClone(template.speakers, []),
+    prizes: safeClone(template.prizes, []),
+    rules: Array.isArray(template.rules) ? [...template.rules] : [],
+    faqs: safeClone(template.faqs, []),
+    sponsors: safeClone(template.sponsors, []),
+    custom_questions: safeClone(template.custom_questions, []),
+    popup_config: safeClone(template.popup_config, { enabled: false }),
     publication_status: 'Draft',
     status: 'Draft',
     is_manual_override: false,

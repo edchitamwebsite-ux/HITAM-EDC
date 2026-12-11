@@ -67,7 +67,9 @@ export function Navbar() {
       .then((me) => {
         if (!me) return;
         if (me.authenticated && me.user) {
-          localStorage.setItem('edc_current_user', JSON.stringify(me.user));
+          try {
+            localStorage.setItem('edc_current_user', JSON.stringify(me.user));
+          } catch {}
           setIsAdminLoggedIn(me.role === 'admin');
           setIsStudentLoggedIn(true);
           setCurrentUserName(me.user.fullName || null);

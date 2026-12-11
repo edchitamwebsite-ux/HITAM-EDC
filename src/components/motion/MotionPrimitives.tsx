@@ -30,7 +30,7 @@ export function KineticHeading({
   immediate = false,
 }: KineticHeadingProps) {
   const ref = React.useRef<HTMLHeadingElement | null>(null);
-  const words = React.useMemo(() => children.trim().split(/\s+/), [children]);
+  const words = React.useMemo(() => String(children ?? '').trim().split(/\s+/).filter(Boolean), [children]);
 
   React.useEffect(() => {
     const el = ref.current;
@@ -54,7 +54,8 @@ export function KineticHeading({
 
       gsap.set(spans, { yPercent: 108, opacity: 0, filter: 'blur(6px)' });
 
-      if (immediate) {
+      const rect = el.getBoundingClientRect();
+      if (immediate || rect.top < window.innerHeight * 0.95) {
         gsap.to(spans, animConfig);
       } else {
         gsap.to(spans, {
@@ -258,6 +259,7 @@ export function MagneticButton({ children, className, strength = 0.24 }: Magneti
     return () => {
       el.removeEventListener('mousemove', onMove);
       el.removeEventListener('mouseleave', onLeave);
+      gsap.killTweensOf(el);
     };
   }, [strength]);
 
@@ -321,6 +323,7 @@ export function TiltCard({ children, className }: TiltCardProps) {
     return () => {
       el.removeEventListener('mousemove', onMove);
       el.removeEventListener('mouseleave', onLeave);
+      gsap.killTweensOf(el);
       ctx.revert();
     };
   }, []);
@@ -352,7 +355,10 @@ export function HeroSpotlightLayer() {
     };
 
     window.addEventListener('mousemove', onMove, { passive: true });
-    return () => window.removeEventListener('mousemove', onMove);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      gsap.killTweensOf(glow);
+    };
   }, []);
 
   return (

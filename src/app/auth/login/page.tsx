@@ -87,7 +87,9 @@ function LoginFormContent() {
       }
 
       if (data.user) {
-        localStorage.setItem('edc_current_user', JSON.stringify(data.user));
+        try {
+          localStorage.setItem('edc_current_user', JSON.stringify(data.user));
+        } catch {}
       }
 
       const targetDestination =

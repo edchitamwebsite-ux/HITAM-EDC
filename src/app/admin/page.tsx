@@ -445,13 +445,21 @@ export default function AdminConsolePage() {
     }
     setRegistrations(Array.from(mergedByCode.values()));
 
-    // Collab Requests
-    const savedCollabs = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');
-    setCollabRequests(savedCollabs);
+    // Collab Requests (safe parse)
+    try {
+      const parsedCollabs = JSON.parse(localStorage.getItem('edc_collab_requests') || '[]');
+      setCollabRequests(Array.isArray(parsedCollabs) ? parsedCollabs : []);
+    } catch {
+      setCollabRequests([]);
+    }
 
-    // Inquiries
-    const savedInquiries = JSON.parse(localStorage.getItem('edc_inquiries') || '[]');
-    setInquiries(savedInquiries);
+    // Inquiries (safe parse)
+    try {
+      const parsedInquiries = JSON.parse(localStorage.getItem('edc_inquiries') || '[]');
+      setInquiries(Array.isArray(parsedInquiries) ? parsedInquiries : []);
+    } catch {
+      setInquiries([]);
+    }
   }, [selectedEventId]);
 
   React.useEffect(() => {
@@ -1051,13 +1059,13 @@ export default function AdminConsolePage() {
   const handleToggleAttendance = (id: string) => {
     const updated = registrations.map(r => r.id === id ? { ...r, attended: !r.attended } : r);
     setRegistrations(updated);
-    localStorage.setItem('edc_all_registrations', JSON.stringify(updated));
+    try { localStorage.setItem('edc_all_registrations', JSON.stringify(updated)); } catch {}
   };
 
   const handleUpdateParticipantStatus = (id: string, newStatus: string) => {
     const updated = registrations.map(r => r.id === id ? { ...r, status: newStatus } : r);
     setRegistrations(updated);
-    localStorage.setItem('edc_all_registrations', JSON.stringify(updated));
+    try { localStorage.setItem('edc_all_registrations', JSON.stringify(updated)); } catch {}
   };
 
   const handleIssueVipPass = (e: React.FormEvent) => {
